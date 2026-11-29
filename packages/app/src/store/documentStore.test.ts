@@ -70,7 +70,9 @@ describe('document store', () => {
     const { s, addResistor } = setup();
     addResistor('a');
     s().beginGesture();
-    s().updateGesture((doc) => moveItems(doc, { components: ['a'], wires: [], cuts: [] }, pos(3, 3)));
+    s().updateGesture((doc) =>
+      moveItems(doc, { components: ['a'], wires: [], cuts: [] }, pos(3, 3)),
+    );
     s().cancelGesture();
     expect(s().history.present.components[0]?.position).toEqual(pos(1, 1));
     expect(s().history.future).toHaveLength(0);

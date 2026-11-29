@@ -3,7 +3,7 @@ import LanguageDetector from 'i18next-browser-languagedetector';
 import { initReactI18next } from 'react-i18next';
 import { FALLBACK_LANGUAGE, LANGUAGES } from './languages';
 
-export { FALLBACK_LANGUAGE, type LanguageCode, LANGUAGES } from './languages';
+export { FALLBACK_LANGUAGE, LANGUAGES, type LanguageCode } from './languages';
 
 const STORAGE_KEY = 'boardsketch.language';
 
