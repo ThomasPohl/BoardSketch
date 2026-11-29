@@ -792,6 +792,38 @@ body {
   margin-top: 1rem;
 }
 
+.optimize-layout {
+  width: min(30rem, calc(100vw - 2rem));
+}
+
+.optimize-layout fieldset {
+  margin: 1rem 0 0;
+}
+
+.placement-progress {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.placement-progress progress {
+  flex: 1;
+}
+
+.placement-variants {
+  margin: 0.75rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.placement-variants li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin: 0.4rem 0;
+}
+
 .optimize-layout p {
   margin: 0 0 0.75rem;
 }
