@@ -1,14 +1,18 @@
 import {
+  addPos,
   type Board,
   type BodyShape,
+  builtinLibrary,
   type ComponentInstance,
   type Conflict,
   type Cut,
   colLabel,
+  type GridPos,
   holeKey,
   type Net,
   nextAlongStrip,
   resolvePins,
+  rotateOffset,
   rowLabel,
   type Wire,
 } from '@board-sketch/core';
@@ -307,7 +311,36 @@ export const ComponentGraphic = memo(function ComponentGraphic({
   );
 });
 
-/** Designator and value, drawn unrotated at the centre of the pins. */
+/** Distance of a pin number from its pad towards the inside of the body, in grid units. */
+const PIN_NUMBER_INSET = 0.6;
+
+/**
+ * Board positions of the pin numbers of an IC: next to each pad, towards the
+ * middle between the pin columns of the unrotated footprint (DIP: inside the body).
+ */
+export function pinNumberPositions(
+  component: ComponentInstance,
+): { pinId: string; pos: GridPos }[] {
+  const cols = component.pins.map((p) => p.offset.col);
+  const mid = (Math.min(...cols) + Math.max(...cols)) / 2;
+  return component.pins.map((pin) => {
+    const inward = Math.sign(mid - pin.offset.col) || 1;
+    const offset = { col: pin.offset.col + inward * PIN_NUMBER_INSET, row: pin.offset.row };
+    return {
+      pinId: pin.id,
+      pos: addPos(component.position, rotateOffset(offset, component.rotation)),
+    };
+  });
+}
+
+/** Pin numbers are shown for ICs, where the pinout is not obvious from the body. */
+const showsPinNumbers = (component: ComponentInstance) =>
+  builtinLibrary.get(component.footprint)?.category === 'ic';
+
+/**
+ * Designator and value, drawn unrotated at the centre of the pins;
+ * for ICs also the pin numbers, so a rotated IC can be read at a glance.
+ */
 export function ComponentLabel({
   component,
   board,
@@ -336,6 +369,17 @@ export function ComponentLabel({
           {component.value}
         </text>
       )}
+      {showsPinNumbers(component) &&
+        pinNumberPositions(component).map(({ pinId, pos }) => (
+          <text
+            key={pinId}
+            className="pin-number"
+            x={displayCol(board, mirrored, pos.col)}
+            y={pos.row}
+          >
+            {pinId}
+          </text>
+        ))}
     </g>
   );
 }
