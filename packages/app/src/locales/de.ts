@@ -383,6 +383,8 @@ export const de = {
       '{{component}}: Beide Pins liegen auf demselben Netz, das Bauteil ist wirkungslos. Trenne den Streifen dazwischen.',
     'ic-possibly-rotated':
       '{{component}}: Versorgungspin {{pins}} ist mit der anderen Versorgung oder einem Ausgang verbunden. Ist das Bauteil verdreht?',
+    'bodies-overlap':
+      '{{component}} und {{other}} überlappen sich. Sie passen dort nicht hin; verschiebe eines davon.',
     'redundant-cut': 'Dieser Schnitt trennt keine Pins und kann entfallen.',
     'redundant-wire': 'Diese Brücke verbindet bereits verbundene Löcher und kann entfallen.',
     cutUnderIc: 'Streifen unter IC trennen',

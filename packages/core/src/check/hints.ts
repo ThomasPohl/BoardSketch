@@ -3,6 +3,7 @@ export type LayoutHintKind =
   | 'ic-rows-shorted'
   | 'pin-shorted-to-itself'
   | 'ic-possibly-rotated'
+  | 'bodies-overlap'
   | 'redundant-cut'
   | 'redundant-wire';
 
@@ -13,6 +14,7 @@ export const HINT_LEVEL: Readonly<Record<LayoutHintKind, LayoutHintLevel>> = {
   'ic-rows-shorted': 'warning',
   'pin-shorted-to-itself': 'warning',
   'ic-possibly-rotated': 'warning',
+  'bodies-overlap': 'warning',
   'redundant-cut': 'info',
   'redundant-wire': 'info',
 };
@@ -24,6 +26,8 @@ export interface LayoutHint {
   readonly componentId?: string;
   /** Affected pins of that component. */
   readonly pinIds?: readonly string[];
+  /** Second part of a pair, e.g. for overlapping bodies. */
+  readonly otherComponentId?: string;
   readonly wireId?: string;
   readonly cutId?: string;
 }

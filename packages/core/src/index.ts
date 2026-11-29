@@ -22,6 +22,7 @@ export {
   type LayoutHintKind,
   type LayoutHintLevel,
 } from './check/hints';
+export { bodyAreas, overlappingBodies } from './check/collision';
 export { cutStripsUnderIcs, isDualInline, needsIcCuts, type OppositePins } from './check/ic-cuts';
 export { checkLayout } from './check/layout';
 export { derive, netAt } from './derive/derive';
