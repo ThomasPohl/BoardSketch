@@ -241,6 +241,9 @@ export const de = {
     cuts: 'Schnitte entfernen, die nichts trennen',
     wires: 'Drähte entfernen, die nichts Neues verbinden',
     trim: 'Platine auf den genutzten Bereich verkleinern',
+    reroute: 'Schnitte und Drähte neu verlegen',
+    rerouteHint:
+      'Ersetzt alle Schnitte und Drähte durch die wenigsten und kürzesten für die aktuelle Platzierung. Deine eigenen Drahtpositionen gehen verloren.',
     board: 'Platine',
     cutsRow: 'Schnitte',
     wiresRow: 'Drähte',

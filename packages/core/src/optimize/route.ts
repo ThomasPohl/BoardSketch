@@ -1,0 +1,212 @@
+import { bodyAreas } from '../check/collision';
+import { derive } from '../derive/derive';
+import { internalLinks, resolvePins } from '../derive/pins';
+import { UnionFind } from '../derive/union-find';
+import { holeAt, holeIndex, isOnBoard, nextAlongStrip } from '../model/board';
+import type { BoardDocument, Cut, Wire } from '../model/document';
+import type { GridPos } from '../model/grid';
+import { type CircuitPin, type PinGroups, partitionKey, pinGroups } from './connectivity';
+
+/*
+ * Stage 2 of the layout optimization: for a fixed placement of the
+ * components, derive the cuts and wires that connect exactly the pins of the
+ * target circuit.
+ *
+ * On stripboard this is nearly deterministic:
+ * - Neighbouring pins on one strip that belong to different nets need a cut
+ *   between them. Each such pair needs its own cut, so no layout can do with
+ *   fewer cuts for this placement.
+ * - The strip pieces that remain are joined by wires: one fewer wire than
+ *   pieces for every net, found as a minimum spanning tree by wire length.
+ */
+
+export interface RouteResult {
+  /** The document with the new cuts and wires; components and board are unchanged. */
+  readonly doc: BoardDocument;
+  /**
+   * Whether the pins of `doc` are connected exactly like the target. `false`
+   * if the placement cannot realise it, e.g. pins of different nets share a hole.
+   */
+  readonly ok: boolean;
+}
+
+/** Penalty (in hole steps) for putting a wire end under a component body. */
+const UNDER_BODY = 4;
+
+interface Candidate {
+  readonly a: number;
+  readonly b: number;
+  readonly cost: number;
+  readonly side: Wire['side'];
+}
+
+/**
+ * Replaces all cuts and wires of `doc` by the minimal set that realises the
+ * circuit `groups` for the current placement.
+ *
+ * @param groups the target circuit, usually `pinGroups(derive(doc))`.
+ * @param newId creates ids for the new cuts and wires.
+ */
+export function routeForPlacement(
+  doc: BoardDocument,
+  groups: PinGroups,
+  newId: () => string,
+): RouteResult {
+  const { board } = doc;
+  const count = board.cols * board.rows;
+  const groupOfPin = new Map<string, number>();
+  groups.forEach((pins, g) => {
+    for (const p of pins) {
+      groupOfPin.set(`${p.componentId}\u0000${p.pinId}`, g);
+    }
+  });
+
+  // --- Pins on the board ---------------------------------------------------
+  const pins: { hole: number; group: number; ref: CircuitPin }[] = [];
+  for (const component of doc.components) {
+    for (const pin of resolvePins(component)) {
+      const group = groupOfPin.get(`${pin.componentId}\u0000${pin.pinId}`);
+      if (group !== undefined && isOnBoard(board, pin.pos)) {
+        pins.push({ hole: holeIndex(board, pin.pos), group, ref: pin });
+      }
+    }
+  }
+  const pinHoles = new Set(pins.map((p) => p.hole));
+
+  // --- Cuts: between neighbouring pins of different nets on one strip -----
+  const lineOf = (hole: number) => {
+    const pos = holeAt(board, hole);
+    return board.stripDirection === 'horizontal' ? pos.row : pos.col;
+  };
+  const along = (pos: GridPos) => (board.stripDirection === 'horizontal' ? pos.col : pos.row);
+  const onStrip = new Map<number, { at: GridPos; group: number }[]>();
+  for (const p of pins) {
+    const at = holeAt(board, p.hole);
+    const line = onStrip.get(lineOf(p.hole)) ?? [];
+    line.push({ at, group: p.group });
+    onStrip.set(lineOf(p.hole), line);
+  }
+  const cuts: Cut[] = [];
+  const gapAfter = new Uint8Array(count);
+  for (const line of [...onStrip.keys()].sort((x, y) => x - y)) {
+    const sorted = (onStrip.get(line) ?? []).sort((x, y) => along(x.at) - along(y.at));
+    for (let i = 0; i + 1 < sorted.length; i++) {
+      const left = sorted[i];
+      const right = sorted[i + 1];
+      // Equal positions are the same hole: nothing can separate them.
+      if (left && right && left.group !== right.group && along(left.at) !== along(right.at)) {
+        cuts.push({ id: newId(), kind: 'gap', at: left.at });
+        gapAfter[holeIndex(board, left.at)] = 1;
+      }
+    }
+  }
+
+  // --- Pieces of copper, joined inside parts -------------------------------
+  const pieces = new UnionFind(count);
+  for (let i = 0; i < count; i++) {
+    const next = nextAlongStrip(board, holeAt(board, i));
+    if (!gapAfter[i] && isOnBoard(board, next)) {
+      pieces.union(i, holeIndex(board, next));
+    }
+  }
+  for (const component of doc.components) {
+    for (const [a, b] of internalLinks(component)) {
+      if (isOnBoard(board, a) && isOnBoard(board, b)) {
+        pieces.union(holeIndex(board, a), holeIndex(board, b));
+      }
+    }
+  }
+  const holesOfPiece = new Map<number, number[]>();
+  for (let i = 0; i < count; i++) {
+    const root = pieces.find(i);
+    const list = holesOfPiece.get(root) ?? [];
+    list.push(i);
+    holesOfPiece.set(root, list);
+  }
+
+  // --- Wires: spanning tree over the pieces of each net --------------------
+  const areas = doc.components.flatMap((c) => bodyAreas(c));
+  const underBody = (hole: number): boolean => {
+    const { col, row } = holeAt(board, hole);
+    return areas.some((a) =>
+      a.kind === 'rect'
+        ? col > a.minX && col < a.maxX && row > a.minY && row < a.maxY
+        : Math.hypot(col - a.x, row - a.y) < a.r,
+    );
+  };
+  const used = new Set<number>(pinHoles);
+  const wires: Wire[] = [];
+
+  /** Cheapest wire between two pieces, on holes that are still free; else a bottom wire. */
+  const bestWire = (pa: number, pb: number): Candidate => {
+    const holesA = holesOfPiece.get(pa) ?? [];
+    const holesB = holesOfPiece.get(pb) ?? [];
+    const best = (usable: (h: number) => boolean, side: Wire['side']): Candidate | undefined => {
+      let result: Candidate | undefined;
+      for (const a of holesA.filter(usable)) {
+        const pa2 = holeAt(board, a);
+        for (const b of holesB.filter(usable)) {
+          const pb2 = holeAt(board, b);
+          const cost =
+            Math.hypot(pa2.col - pb2.col, pa2.row - pb2.row) +
+            (side === 'top' ? UNDER_BODY * (Number(underBody(a)) + Number(underBody(b))) : 0);
+          if (!result || cost < result.cost) {
+            result = { a, b, cost, side };
+          }
+        }
+      }
+      return result;
+    };
+    // Top wires need free holes; a wire soldered on the copper side may use any hole.
+    return best((h) => !used.has(h), 'top') ?? (best(() => true, 'bottom') as Candidate);
+  };
+
+  groups.forEach((_, g) => {
+    const roots = [...new Set(pins.filter((p) => p.group === g).map((p) => pieces.find(p.hole)))];
+    if (roots.length < 2) {
+      return;
+    }
+    const cache = new Map<string, Candidate>();
+    const key = (x: number, y: number) => `${x},${y}`;
+    const connected = new Set<number>([roots[0] as number]);
+    const rest = new Set<number>(roots.slice(1));
+    while (rest.size > 0) {
+      let pick: { from: number; to: number; wire: Candidate } | undefined;
+      for (const from of connected) {
+        for (const to of rest) {
+          let wire = cache.get(key(from, to));
+          // A cached wire may have lost a hole to another wire since.
+          if (wire && wire.side === 'top' && (used.has(wire.a) || used.has(wire.b))) {
+            wire = undefined;
+          }
+          if (!wire) {
+            wire = bestWire(from, to);
+            cache.set(key(from, to), wire);
+          }
+          if (!pick || wire.cost < pick.wire.cost) {
+            pick = { from, to, wire };
+          }
+        }
+      }
+      if (!pick) {
+        break;
+      }
+      const { wire, to } = pick;
+      if (wire.side === 'top') {
+        used.add(wire.a);
+        used.add(wire.b);
+      }
+      wires.push({
+        id: newId(),
+        from: holeAt(board, wire.a),
+        to: holeAt(board, wire.b),
+        side: wire.side,
+      });
+      connected.add(to);
+      rest.delete(to);
+    }
+  });
+
+  const routed: BoardDocument = { ...doc, cuts, wires };
+  return { doc: routed, ok: partitionKey(pinGroups(derive(routed))) === partitionKey(groups) };
+}

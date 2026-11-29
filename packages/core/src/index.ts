@@ -184,8 +184,16 @@ export {
   cleanupLayout,
   trimBoard,
 } from './optimize/cleanup';
-export { connectivityKey, sameCircuit } from './optimize/connectivity';
+export {
+  type CircuitPin,
+  connectivityKey,
+  type PinGroups,
+  partitionKey,
+  pinGroups,
+  sameCircuit,
+} from './optimize/connectivity';
 export { type LayoutMetrics, layoutMetrics } from './optimize/metrics';
+export { type RouteResult, routeForPlacement } from './optimize/route';
 export {
   type Airwire,
   compareWithReference,

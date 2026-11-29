@@ -2,6 +2,7 @@ import { type CleanupOptions, cleanupLayout } from '@board-sketch/core';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { fitView } from '../commands/zoom';
+import { newId } from '../store/derived';
 import { documentStore, useDocument } from '../store/documentStore';
 
 /** Removes waste from the layout and shrinks the board; the circuit stays the same. */
@@ -12,7 +13,11 @@ export function OptimizeDialog({ onClose }: { onClose: () => void }) {
   const [cuts, setCuts] = useState(true);
   const [wires, setWires] = useState(true);
   const [trim, setTrim] = useState(true);
-  const options: CleanupOptions = useMemo(() => ({ cuts, wires, trim }), [cuts, wires, trim]);
+  const [reroute, setReroute] = useState(false);
+  const options: CleanupOptions = useMemo(
+    () => ({ cuts, wires, trim, reroute, newId }),
+    [cuts, wires, trim, reroute],
+  );
   const result = useMemo(() => cleanupLayout(doc, options), [doc, options]);
   const changed = result.doc !== doc;
   const { before, after } = result;
@@ -59,6 +64,10 @@ export function OptimizeDialog({ onClose }: { onClose: () => void }) {
       <label>
         <input type="checkbox" checked={trim} onChange={(e) => setTrim(e.target.checked)} />{' '}
         {t('optimize.trim')}
+      </label>
+      <label title={t('optimize.rerouteHint')}>
+        <input type="checkbox" checked={reroute} onChange={(e) => setReroute(e.target.checked)} />{' '}
+        {t('optimize.reroute')}
       </label>
       {changed ? (
         <table className="optimize-result">

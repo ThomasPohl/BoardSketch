@@ -240,6 +240,9 @@ export const en = {
     cuts: 'Remove cuts that separate nothing',
     wires: 'Remove wires that connect nothing new',
     trim: 'Shrink the board to the used area',
+    reroute: 'Re-route cuts and wires from scratch',
+    rerouteHint:
+      'Replaces all cuts and wires by the fewest and shortest ones for the current placement. Your own wire positions are lost.',
     board: 'Board',
     cutsRow: 'Cuts',
     wiresRow: 'Wires',
