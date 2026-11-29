@@ -87,6 +87,7 @@ export function BoardView({ title }: Props) {
   const placeRotation = useUiStore((s) => s.placeRotation);
   const wireSide = useUiStore((s) => s.wireSide);
   const camera = useUiStore((s) => s.camera);
+  const assembly = useUiStore((s) => s.assembly);
 
   const { board } = doc;
   const mirrored = view === 'bottom';
@@ -400,7 +401,7 @@ export function BoardView({ title }: Props) {
   return (
     <svg
       ref={svgRef}
-      className={`board view-${view} tool-${tool}`}
+      className={`board view-${view} tool-${tool}${assembly ? ' assembly-mode' : ''}`}
       viewBox={`${vb.x} ${vb.y} ${vb.w} ${vb.h}`}
       role="img"
       onPointerDown={onPointerDown}

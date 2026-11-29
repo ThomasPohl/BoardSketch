@@ -43,6 +43,8 @@ export interface UiState {
   readonly schematicCamera: Camera | null;
   /** Signal nets with at least this many pins get labels in the schematic. */
   readonly labelFromPins: number;
+  /** Guided build: the board shows one step at a time. */
+  readonly assembly: boolean;
 
   setHover(pos: GridPos | null): void;
   setPinned(pos: GridPos | null): void;
@@ -55,6 +57,7 @@ export interface UiState {
   setMainView(view: MainView): void;
   setSchematicCamera(camera: Camera | null): void;
   setLabelFromPins(pins: number): void;
+  setAssembly(on: boolean): void;
 }
 
 const same = (a: GridPos | null, b: GridPos | null) => a === b || (!!a && !!b && samePos(a, b));
@@ -71,6 +74,7 @@ export const uiStore = createStore<UiState>()((set, get) => ({
   mainView: 'board',
   schematicCamera: null,
   labelFromPins: DEFAULT_LABEL_FROM_PINS,
+  assembly: false,
   setHover(hover) {
     if (!same(hover, get().hover)) {
       set({ hover });
@@ -102,7 +106,9 @@ export const uiStore = createStore<UiState>()((set, get) => ({
   setMainView(mainView) {
     // Board tools do not apply to the schematic.
     set(
-      mainView === 'schematic' ? { mainView, tool: 'select', placeFootprint: null } : { mainView },
+      mainView === 'schematic'
+        ? { mainView, tool: 'select', placeFootprint: null, assembly: false }
+        : { mainView },
     );
   },
   setSchematicCamera(schematicCamera) {
@@ -110,6 +116,13 @@ export const uiStore = createStore<UiState>()((set, get) => ({
   },
   setLabelFromPins(labelFromPins) {
     set({ labelFromPins });
+  },
+  setAssembly(assembly) {
+    set(
+      assembly
+        ? { assembly, mainView: 'board', tool: 'select', placeFootprint: null, pinned: null }
+        : { assembly },
+    );
   },
 }));
 

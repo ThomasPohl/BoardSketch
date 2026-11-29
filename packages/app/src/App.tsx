@@ -13,6 +13,7 @@ import {
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { BoardView } from './board/BoardView';
+import { AssemblyPanel } from './board/AssemblyPanel';
 import { zoomAt } from './board/camera';
 import { createDemoBoard } from './demo/demoBoard';
 import { hasContent } from './file/autosave';
@@ -413,6 +414,7 @@ export function App() {
   const view = useUiStore((s) => s.view);
   const setView = useUiStore((s) => s.setView);
   const mainView = useUiStore((s) => s.mainView);
+  const assembly = useUiStore((s) => s.assembly);
   useKeyboardShortcuts();
   const files = useFileCommands();
   const [shoppingList, setShoppingList] = useState(false);
@@ -444,6 +446,15 @@ export function App() {
           onClick={() => replaceDocument(createDemoBoard(), files.confirmDiscard)}
         >
           {t('toolbar.example')}
+        </button>
+        <button
+          type="button"
+          className={assembly ? 'active' : undefined}
+          aria-pressed={assembly}
+          title={t('assembly.buttonHint')}
+          onClick={() => uiStore.getState().setAssembly(!assembly)}
+        >
+          {t('assembly.button')}
         </button>
         <button type="button" onClick={() => setShoppingList(true)} title={t('bom.buttonHint')}>
           {t('bom.button')}
@@ -486,6 +497,7 @@ export function App() {
           <>
             <ToolBar />
             <BoardView title={t('board.title')} />
+            {assembly && <AssemblyPanel />}
           </>
         ) : (
           <SchematicView />
