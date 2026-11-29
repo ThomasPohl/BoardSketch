@@ -187,6 +187,13 @@ export {
   trimBoard,
 } from './optimize/cleanup';
 export {
+  type AspectChange,
+  compareLayouts,
+  LAYOUT_ASPECTS,
+  type LayoutAspect,
+  type LayoutComparison,
+} from './optimize/compare';
+export {
   type CircuitPin,
   connectivityKey,
   type PinGroups,
@@ -194,13 +201,6 @@ export {
   pinGroups,
   sameCircuit,
 } from './optimize/connectivity';
-export {
-  type AspectChange,
-  compareLayouts,
-  LAYOUT_ASPECTS,
-  type LayoutAspect,
-  type LayoutComparison,
-} from './optimize/compare';
 export { type LayoutMetrics, layoutMetrics } from './optimize/metrics';
 export {
   type BoardSizeMode,
