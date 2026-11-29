@@ -4,8 +4,10 @@ import {
   builtinLibrary,
   type ComponentInstance,
   colorCode,
+  cutStripsUnderIcs,
   GRID_PITCH_MM,
   isSelectionEmpty,
+  needsIcCuts,
   NO_PART,
   type ParamDef,
   parseResistance,
@@ -28,7 +30,7 @@ import { type KeyboardEvent, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { formatOhms, mm, optionLabel } from '../i18n/format';
 import { footprintName, paramName } from '../i18n/names';
-import { useDerived } from '../store/derived';
+import { newId, useDerived } from '../store/derived';
 import { documentStore, useDocument, useSelection } from '../store/documentStore';
 
 export const MIN_BOARD = 2;
@@ -244,6 +246,7 @@ function ComponentSection({ component }: { component: ComponentInstance }) {
   const { t } = useTranslation();
   const model = useDerived();
   const { apply } = documentStore.getState();
+  const doc = useDocument();
   const def = builtinLibrary.get(component.footprint);
   const outdated = model.outdatedComponents.includes(component.id);
 
@@ -285,6 +288,17 @@ function ComponentSection({ component }: { component: ComponentInstance }) {
       ))}
       {def === resistorAxial && <ResistorInfo component={component} />}
       <PartSelect component={component} />
+      {needsIcCuts(doc, component) && (
+        <p className="warning">
+          {t('check.ic-rows-shorted-short')}{' '}
+          <button
+            type="button"
+            onClick={() => apply((d) => cutStripsUnderIcs(d, [component.id], newId))}
+          >
+            {t('check.cutUnderIc')}
+          </button>
+        </p>
+      )}
       {!def && <p className="warning">{t('inspector.unknownFootprint')}</p>}
       {outdated && (
         <p className="warning">
