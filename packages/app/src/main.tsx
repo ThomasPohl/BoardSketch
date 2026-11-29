@@ -3,8 +3,8 @@ import { createRoot } from 'react-dom/client';
 import { App } from './App';
 import { createDemoBoard } from './demo/demoBoard';
 import { openSharedLink, restoreSession, startAutosave } from './file/fileActions';
-import { persistUiSettings } from './store/uiSettings';
 import i18n from './i18n';
+import { persistUiSettings } from './store/uiSettings';
 import './styles.css';
 
 const root = document.getElementById('root');

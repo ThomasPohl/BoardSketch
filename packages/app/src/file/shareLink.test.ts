@@ -1,5 +1,4 @@
 import { createFile, parseFile, serializeFile } from '@board-sketch/core';
-import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { createDemoBoard } from '../demo/demoBoard';
 import { decodeShare, encodeShare, LONG_LINK, sharedFromHash, shareUrl } from './shareLink';
@@ -23,22 +22,31 @@ describe('share links', () => {
     expect(shareUrl('https://example.org/BoardSketch/', encoded).length).toBeLessThan(LONG_LINK);
   });
 
-  it('round-trips arbitrary titles and values (property)', async () => {
-    await fc.assert(
-      fc.asyncProperty(fc.string(), fc.string(), async (title, value) => {
-        const doc = createDemoBoard();
-        const first = doc.components[0];
-        const changed = first
-          ? { ...doc, components: [{ ...first, value }, ...doc.components.slice(1)] }
-          : doc;
-        const file = createFile(changed, { ...meta, title });
-        const result = await decodeShare(await encodeShare(file));
-        // Decoding validates like opening a file, so compare with a parsed copy.
-        const expected = parseFile(serializeFile(file));
-        expect(result).toEqual(expected);
-      }),
-      { numRuns: 30 },
-    );
+  it('round-trips arbitrary titles and values', async () => {
+    // Deterministic pseudo-random strings, including non-ASCII characters and emoji.
+    let seed = 42;
+    const random = () => {
+      seed = (seed * 1103515245 + 12345) % 2 ** 31;
+      return seed / 2 ** 31;
+    };
+    const char = () => {
+      if (random() < 0.7) {
+        return String.fromCodePoint(32 + Math.floor(random() * 95));
+      }
+      const code = Math.floor(random() * 0x1f600);
+      // Lone surrogates are not valid text.
+      return String.fromCodePoint(code >= 0xd800 && code < 0xe000 ? code + 0x800 : code);
+    };
+    const text = () => Array.from({ length: Math.floor(random() * 20) }, char).join('');
+    for (let run = 0; run < 30; run++) {
+      const doc = createDemoBoard();
+      const value = text();
+      const components = doc.components.map((c, i) => (i === 0 ? { ...c, value } : c));
+      const file = createFile({ ...doc, components }, { ...meta, title: text() });
+      const result = await decodeShare(await encodeShare(file));
+      // Decoding validates like opening a file, so compare with a parsed copy.
+      expect(result).toEqual(parseFile(serializeFile(file)));
+    }
   });
 
   it('reports broken links as an error instead of throwing', async () => {
