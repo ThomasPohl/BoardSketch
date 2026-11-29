@@ -10,6 +10,7 @@ import { documentStore } from '../store/documentStore';
 import { uiStore } from '../store/uiStore';
 import { hasContent, type KeyValueStorage, readAutosave, writeAutosave } from './autosave';
 import { fileStore } from './fileStore';
+import { decodeShare, encodeShare, LONG_LINK, sharedFromHash, shareUrl } from './shareLink';
 
 export const APP_VERSION = '0.1.0';
 export const GENERATOR = `BoardSketch ${APP_VERSION}`;
@@ -120,7 +121,11 @@ export const currentFileText = (): string => serializeFile(currentFile());
 
 /** Lets the browser download `text` as a file called `name`. */
 export function downloadText(name: string, text: string, type: string) {
-  const blob = new Blob([text], { type });
+  downloadBlob(name, new Blob([text], { type }));
+}
+
+/** Lets the browser download binary data as a file called `name`. */
+export function downloadBlob(name: string, blob: Blob) {
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
@@ -239,4 +244,53 @@ export function startAutosave(storage: KeyValueStorage): () => void {
     unsubFile();
     window.removeEventListener('pagehide', flush);
   };
+}
+
+/** Link to the current document (in the URL fragment), based on the current page address. */
+export async function currentShareLink(): Promise<string> {
+  return shareUrl(window.location.href, await encodeShare(currentFile()));
+}
+
+/**
+ * Copies a link to the current document. Falls back to `showLink` (e.g. a
+ * prompt to copy by hand) where the clipboard is not available.
+ */
+export async function copyShareLink(showLink: (url: string) => void): Promise<void> {
+  const url = await currentShareLink();
+  try {
+    await navigator.clipboard.writeText(url);
+  } catch {
+    showLink(url);
+  }
+  fileStore.getState().setNotice({ kind: 'link-copied', long: url.length > LONG_LINK });
+}
+
+/**
+ * Opens a document from a share link in `hash`, if there is one. The link
+ * becomes an unsaved copy: the autosaved session is only replaced after
+ * `confirmDiscard` agreed (if it has unsaved work). The fragment is removed,
+ * so reloading the page does not open the link again.
+ */
+export async function openSharedLink(
+  hash: string,
+  confirmDiscard: () => boolean,
+  linkName: string,
+): Promise<boolean> {
+  const encoded = sharedFromHash(hash);
+  if (!encoded) {
+    return false;
+  }
+  window.history.replaceState(null, '', window.location.pathname + window.location.search);
+  const result = await decodeShare(encoded);
+  if (!result.ok) {
+    fileStore.getState().setNotice({ kind: 'file-error', name: linkName, error: result.error });
+    return false;
+  }
+  if (isDirty() && !confirmDiscard()) {
+    return false;
+  }
+  const { document: doc, meta } = result.file;
+  load(doc, { fileName: null, title: meta.title, created: meta.created, saved: false });
+  fileStore.getState().setNotice({ kind: 'link-opened', name: meta.title ?? linkName });
+  return true;
 }

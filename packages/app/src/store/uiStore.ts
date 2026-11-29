@@ -1,7 +1,7 @@
-import { type GridPos, type Rotation, type Side, samePos } from '@board-sketch/core';
+import { type Fragment, type GridPos, type Rotation, type Side, samePos } from '@board-sketch/core';
 import { createStore, useStore } from 'zustand';
 
-export type Tool = 'select' | 'place' | 'cut' | 'wire';
+export type Tool = 'select' | 'place' | 'paste' | 'cut' | 'wire';
 
 /** What the main area shows. */
 export type MainView = 'board' | 'schematic';
@@ -35,6 +35,8 @@ export interface UiState {
   /** Footprint id for the place tool. */
   readonly placeFootprint: string | null;
   readonly placeRotation: Rotation;
+  /** Items following the pointer for the paste tool, origin at the pointer. */
+  readonly pasteFragment: Fragment | null;
   readonly wireSide: Side;
   /** `null` = fit the whole board. */
   readonly camera: Camera | null;
@@ -45,6 +47,8 @@ export interface UiState {
   readonly labelFromPins: number;
   /** Guided build: the board shows one step at a time. */
   readonly assembly: boolean;
+  /** Cut the strips between the pin rows when placing a DIP IC. */
+  readonly autoCutIc: boolean;
 
   setHover(pos: GridPos | null): void;
   setPinned(pos: GridPos | null): void;
@@ -52,12 +56,15 @@ export interface UiState {
   setTool(tool: Tool): void;
   startPlacing(footprint: string, rotation: Rotation): void;
   setPlaceRotation(rotation: Rotation): void;
+  /** Starts the paste tool with a fragment (also used to rotate the preview). */
+  startPasting(fragment: Fragment): void;
   setWireSide(side: Side): void;
   setCamera(camera: Camera | null): void;
   setMainView(view: MainView): void;
   setSchematicCamera(camera: Camera | null): void;
   setLabelFromPins(pins: number): void;
   setAssembly(on: boolean): void;
+  setAutoCutIc(on: boolean): void;
 }
 
 const same = (a: GridPos | null, b: GridPos | null) => a === b || (!!a && !!b && samePos(a, b));
@@ -69,12 +76,14 @@ export const uiStore = createStore<UiState>()((set, get) => ({
   tool: 'select',
   placeFootprint: null,
   placeRotation: 0,
+  pasteFragment: null,
   wireSide: 'top',
   camera: null,
   mainView: 'board',
   schematicCamera: null,
   labelFromPins: DEFAULT_LABEL_FROM_PINS,
   assembly: false,
+  autoCutIc: true,
   setHover(hover) {
     if (!same(hover, get().hover)) {
       set({ hover });
@@ -89,13 +98,20 @@ export const uiStore = createStore<UiState>()((set, get) => ({
     set({ view });
   },
   setTool(tool) {
-    set(tool === 'place' ? { tool } : { tool, placeFootprint: null });
+    set({
+      tool,
+      ...(tool === 'place' ? {} : { placeFootprint: null }),
+      ...(tool === 'paste' ? {} : { pasteFragment: null }),
+    });
   },
   startPlacing(placeFootprint, placeRotation) {
     set({ tool: 'place', placeFootprint, placeRotation });
   },
   setPlaceRotation(placeRotation) {
     set({ placeRotation });
+  },
+  startPasting(pasteFragment) {
+    set({ tool: 'paste', placeFootprint: null, pasteFragment });
   },
   setWireSide(wireSide) {
     set({ wireSide });
@@ -107,7 +123,7 @@ export const uiStore = createStore<UiState>()((set, get) => ({
     // Board tools do not apply to the schematic.
     set(
       mainView === 'schematic'
-        ? { mainView, tool: 'select', placeFootprint: null, assembly: false }
+        ? { mainView, tool: 'select', placeFootprint: null, pasteFragment: null, assembly: false }
         : { mainView },
     );
   },
@@ -123,6 +139,9 @@ export const uiStore = createStore<UiState>()((set, get) => ({
         ? { assembly, mainView: 'board', tool: 'select', placeFootprint: null, pinned: null }
         : { assembly },
     );
+  },
+  setAutoCutIc(autoCutIc) {
+    set({ autoCutIc });
   },
 }));
 

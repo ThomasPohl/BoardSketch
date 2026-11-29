@@ -1,3 +1,4 @@
+import type { ReferenceNetlist } from '../reference/kicad';
 import type { ParamValues, PinDef } from './footprint';
 import type { GridPos, Rotation } from './grid';
 
@@ -55,6 +56,8 @@ export interface BoardDocument {
   readonly components: readonly ComponentInstance[];
   readonly wires: readonly Wire[];
   readonly cuts: readonly Cut[];
+  /** Netlist of the schematic the board is checked against (e.g. imported from KiCad). */
+  readonly reference?: ReferenceNetlist;
 }
 
 export function createEmptyDocument(board: Board): BoardDocument {

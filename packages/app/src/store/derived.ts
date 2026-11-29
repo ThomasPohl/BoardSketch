@@ -1,8 +1,10 @@
 import {
   builtinLibrary,
+  compareWithReference,
   type DerivedModel,
   derive,
   layoutSchematic,
+  type ReferenceCheck,
   type SchematicLayout,
 } from '@board-sketch/core';
 import { useMemo } from 'react';
@@ -23,6 +25,16 @@ export function useSchematic(): SchematicLayout {
   return useMemo(
     () => layoutSchematic(doc, model, { maxWiredPins: labelFromPins - 1 }),
     [doc, model, labelFromPins],
+  );
+}
+
+/** Comparison with the imported reference netlist, if the document has one. */
+export function useReferenceCheck(): ReferenceCheck | null {
+  const doc = useDocument();
+  const model = useDerived();
+  return useMemo(
+    () => (doc.reference ? compareWithReference(doc, model, doc.reference) : null),
+    [doc, model],
   );
 }
 

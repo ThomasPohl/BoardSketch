@@ -146,7 +146,8 @@ body {
 
 .board.tool-cut,
 .board.tool-wire,
-.board.tool-place {
+.board.tool-place,
+.board.tool-paste {
   cursor: crosshair;
 }
 
@@ -755,6 +756,43 @@ body {
   font-size: 0.9rem;
 }
 
+.export-image {
+  width: min(24rem, calc(100vw - 2rem));
+  padding: 1rem 1.25rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--panel);
+  color: var(--fg);
+  font-size: 0.9rem;
+}
+
+.export-image h2 {
+  margin: 0 0 0.75rem;
+  font-size: 1.1rem;
+}
+
+.export-image fieldset {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  margin: 0 0 0.75rem;
+  border: none;
+  padding: 0;
+}
+
+.export-image > label {
+  display: block;
+  margin: 0.35rem 0;
+}
+
+.export-image .actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  margin-top: 1rem;
+}
+
+.export-image::backdrop,
 .shopping-list::backdrop {
   background: rgb(0 0 0 / 0.35);
 }
@@ -1003,6 +1041,66 @@ body {
   padding-left: 1.25rem;
 }
 
+.reference-check {
+  position: absolute;
+  right: 0.75rem;
+  top: 0.75rem;
+  max-width: min(28rem, 70%);
+  max-height: 50%;
+  overflow: auto;
+  padding: 0.25rem 0.75rem 0.5rem;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--panel);
+  box-shadow: 0 1px 4px #0002;
+  font-size: 0.875rem;
+}
+
+.reference-check summary {
+  cursor: pointer;
+}
+
+.reference-check summary.problem {
+  color: var(--conflict);
+}
+
+.reference-check ul {
+  margin: 0.25rem 0;
+  padding-left: 1.25rem;
+}
+
+.airwire {
+  stroke: var(--hover);
+  stroke-width: 0.08;
+  stroke-dasharray: 0.25 0.15;
+  pointer-events: none;
+}
+
+.net-pins {
+  margin: 0.25rem 0;
+  padding-left: 1.25rem;
+  columns: 2;
+}
+
+.pin-name {
+  color: var(--muted);
+}
+
+.pin-nets table {
+  border-collapse: collapse;
+  font-size: 0.875rem;
+}
+
+.pin-nets th,
+.pin-nets td {
+  padding: 0.1rem 0.5rem 0.1rem 0;
+  text-align: left;
+}
+
+.board-hints .hint-info {
+  color: var(--muted);
+}
+
 button.link {
   font: inherit;
   padding: 0;
@@ -1126,4 +1224,46 @@ button.link {
   min-height: 2.75rem;
   min-width: 6rem;
   font-size: 1rem;
+}
+
+/* 1:1 board print (cut and assembly sheet), only present while printing. */
+.print-sheet {
+  display: none;
+}
+
+@media print {
+  body:has(.print-sheet) .app {
+    display: none;
+  }
+
+  .print-sheet {
+    display: block;
+    color: #000;
+    background: #fff;
+  }
+
+  .print-page {
+    break-inside: avoid;
+    margin-bottom: 10mm;
+  }
+
+  .print-page h1 {
+    margin: 0 0 2mm;
+    font-size: 12pt;
+  }
+
+  .print-page p {
+    margin: 0 0 3mm;
+    font-size: 9pt;
+  }
+
+  .print-page img {
+    display: block;
+    max-width: none;
+    margin-bottom: 3mm;
+  }
+
+  .print-ruler {
+    display: block;
+  }
 }
