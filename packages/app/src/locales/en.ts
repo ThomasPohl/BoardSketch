@@ -53,6 +53,12 @@ export const en = {
     saved: 'Saved as “{{name}}” in your downloads.',
     readError: '“{{name}}” could not be read.',
     autosaveFailed: 'This browser does not allow saving a copy. Save your work as a file.',
+    updateAvailable: 'A new version of BoardSketch is available.',
+    reload: 'Reload',
+    linkCopied: 'Link copied. Anyone with the link can open a copy of this board.',
+    linkCopiedLong:
+      'Link copied, but it is very long: some chats and forums may cut it off. Send the file instead if it does not work.',
+    linkOpened: '“{{name}}” opened from a link. Save it to keep it.',
     fileError: {
       'invalid-json': '“{{name}}” is not a valid JSON file.',
       'not-boardsketch': '“{{name}}” is not a BoardSketch file.',
@@ -60,6 +66,14 @@ export const en = {
         '“{{name}}” was made with a newer BoardSketch (file version {{version}}). Please update.',
       invalid: '“{{name}}” is damaged (problem at {{path}}).',
     },
+  },
+  share: {
+    button: 'Share link',
+    buttonHint: 'Copy a link that contains this board (nothing is uploaded)',
+    copyManually: 'Copy this link:',
+    linkName: 'Shared link',
+    confirmReplace:
+      'Open the board from the link? Your current changes have not been saved to a file and will be replaced.',
   },
   tool: {
     label: 'Tools',
@@ -236,6 +250,22 @@ export const en = {
       gold: 'gold',
       silver: 'silver',
     },
+  },
+  check: {
+    hints_one: '{{count}} layout note',
+    hints_other: '{{count}} layout notes',
+    'ic-rows-shorted':
+      '{{component}}: pins {{pins}} are shorted by a strip. Cut the strip between the pin rows.',
+    'ic-rows-shorted-short': 'Opposite pins of this IC are shorted by strips.',
+    'pin-shorted-to-itself':
+      '{{component}}: both pins are on the same net, so the part does nothing. Cut the strip between them.',
+    'ic-possibly-rotated':
+      '{{component}}: power pin {{pins}} is connected to the other supply or an output. Is the part rotated?',
+    'redundant-cut': 'This cut does not separate any pins and can be left out.',
+    'redundant-wire': 'This wire connects holes that are already connected and can be left out.',
+    cutUnderIc: 'Cut strips under IC',
+    autoCut: 'Cut strips under ICs',
+    autoCutHint: 'Cut the strips between the pin rows when placing an IC',
   },
   conflict: {
     'multi-occupied': 'Hole is used more than once',

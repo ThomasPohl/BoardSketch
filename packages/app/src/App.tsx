@@ -1,6 +1,7 @@
 import {
   copyItems,
   createEmptyDocument,
+  DUAL_ROW_FOOTPRINTS,
   holeLabel,
   isFragmentEmpty,
   isSelectionEmpty,
@@ -19,9 +20,11 @@ import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { BoardView } from './board/BoardView';
 import { zoomAt } from './board/camera';
+import { LayoutHints } from './board/LayoutHints';
 import { createDemoBoard } from './demo/demoBoard';
 import { hasContent } from './file/autosave';
 import {
+  copyShareLink,
   MAX_PROJECT_NAME,
   openFile,
   projectName,
@@ -239,6 +242,8 @@ function ToolBar() {
   const { t } = useTranslation();
   const tool = useUiStore((s) => s.tool);
   const wireSide = useUiStore((s) => s.wireSide);
+  const placeFootprint = useUiStore((s) => s.placeFootprint);
+  const autoCutIc = useUiStore((s) => s.autoCutIc);
   const ui = uiStore.getState();
   return (
     <div className="tools" role="toolbar" aria-label={t('tool.label')}>
@@ -263,6 +268,16 @@ function ToolBar() {
           <option value="top">{t('wire.top')}</option>
           <option value="bottom">{t('wire.bottom')}</option>
         </select>
+      )}
+      {tool === 'place' && placeFootprint && DUAL_ROW_FOOTPRINTS.has(placeFootprint) && (
+        <label title={t('check.autoCutHint')}>
+          <input
+            type="checkbox"
+            checked={autoCutIc}
+            onChange={(e) => ui.setAutoCutIc(e.target.checked)}
+          />{' '}
+          {t('check.autoCut')}
+        </label>
       )}
       <span className="divider" />
       <button
@@ -507,6 +522,13 @@ export function App() {
         >
           {t('toolbar.example')}
         </button>
+        <button
+          type="button"
+          title={t('share.buttonHint')}
+          onClick={() => void copyShareLink((url) => window.prompt(t('share.copyManually'), url))}
+        >
+          {t('share.button')}
+        </button>
         <button type="button" onClick={() => setShoppingList(true)} title={t('bom.buttonHint')}>
           {t('bom.button')}
         </button>
@@ -548,6 +570,7 @@ export function App() {
           <>
             <ToolBar />
             <BoardView title={t('board.title')} />
+            <LayoutHints />
           </>
         ) : (
           <SchematicView />

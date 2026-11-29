@@ -5,6 +5,7 @@ import {
   builtinLibrary,
   type ComponentInstance,
   createComponent,
+  cutStripsUnderIcs,
   cutTarget,
   defaultParams,
   type GridPos,
@@ -292,12 +293,17 @@ export function BoardView({ title }: Props) {
         const def = placeFootprint ? builtinLibrary.get(placeFootprint) : undefined;
         if (def) {
           const position = snap(p);
-          store().apply((d) =>
-            addComponent(
-              d,
-              createComponent(d, def, { id: newId(), position, rotation: placeRotation }),
-            ),
-          );
+          const autoCut = uiStore.getState().autoCutIc;
+          // Placement and the cuts under an IC form one undo step.
+          store().apply((d) => {
+            const component = createComponent(d, def, {
+              id: newId(),
+              position,
+              rotation: placeRotation,
+            });
+            const placed = addComponent(d, component);
+            return autoCut ? cutStripsUnderIcs(placed, [component.id], newId) : placed;
+          });
         }
         return;
       }
