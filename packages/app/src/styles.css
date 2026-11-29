@@ -192,20 +192,24 @@ body {
   pointer-events: none;
 }
 
-.net-strips line {
-  stroke-width: 0.62;
+.layer-net .net-strips line {
+  stroke-width: 0.5;
   stroke-linecap: round;
 }
 
-.net-active .net-strips line,
-.net-active .net-holes circle {
+.net-active .net-strips line {
   stroke: var(--net);
+}
+
+.net-active .net-holes circle {
   fill: var(--net);
 }
 
-.net-secondary .net-strips line,
-.net-secondary .net-holes circle {
+.net-secondary .net-strips line {
   stroke: var(--net-secondary);
+}
+
+.net-secondary .net-holes circle {
   fill: var(--net-secondary);
 }
 
