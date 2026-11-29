@@ -21,8 +21,9 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version-file: .nvmrc
-      # TODO: once pnpm-lock.yaml is committed, enable `cache: pnpm` above
-      # and switch to `pnpm install --frozen-lockfile`.
+          # TODO: once pnpm-lock.yaml is committed, remove this line (caching then
+          # turns on automatically) and switch to `pnpm install --frozen-lockfile`.
+          package-manager-cache: false
       - run: pnpm install --no-frozen-lockfile
       - run: pnpm lint
       - run: pnpm typecheck
