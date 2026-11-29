@@ -1,5 +1,17 @@
-import { type GridPos, type Side, samePos } from '@board-sketch/core';
+import { type GridPos, type Rotation, type Side, samePos } from '@board-sketch/core';
 import { createStore, useStore } from 'zustand';
+
+export type Tool = 'select' | 'place' | 'cut' | 'wire';
+
+/** Visible area: zoom factor relative to "fit board" and the centre in drawing units. */
+export interface Camera {
+  readonly zoom: number;
+  readonly cx: number;
+  readonly cy: number;
+}
+
+export const MIN_ZOOM = 0.5;
+export const MAX_ZOOM = 12;
 
 export interface UiState {
   /** Hole under the pointer. */
@@ -8,10 +20,22 @@ export interface UiState {
   readonly pinned: GridPos | null;
   /** `bottom` shows the copper side, mirrored left–right. */
   readonly view: Side;
+  readonly tool: Tool;
+  /** Footprint id for the place tool. */
+  readonly placeFootprint: string | null;
+  readonly placeRotation: Rotation;
+  readonly wireSide: Side;
+  /** `null` = fit the whole board. */
+  readonly camera: Camera | null;
 
   setHover(pos: GridPos | null): void;
   setPinned(pos: GridPos | null): void;
   setView(view: Side): void;
+  setTool(tool: Tool): void;
+  startPlacing(footprint: string, rotation: Rotation): void;
+  setPlaceRotation(rotation: Rotation): void;
+  setWireSide(side: Side): void;
+  setCamera(camera: Camera | null): void;
 }
 
 const same = (a: GridPos | null, b: GridPos | null) => a === b || (!!a && !!b && samePos(a, b));
@@ -20,6 +44,11 @@ export const uiStore = createStore<UiState>()((set, get) => ({
   hover: null,
   pinned: null,
   view: 'top',
+  tool: 'select',
+  placeFootprint: null,
+  placeRotation: 0,
+  wireSide: 'top',
+  camera: null,
   setHover(hover) {
     if (!same(hover, get().hover)) {
       set({ hover });
@@ -32,6 +61,21 @@ export const uiStore = createStore<UiState>()((set, get) => ({
   },
   setView(view) {
     set({ view });
+  },
+  setTool(tool) {
+    set(tool === 'place' ? { tool } : { tool, placeFootprint: null });
+  },
+  startPlacing(placeFootprint, placeRotation) {
+    set({ tool: 'place', placeFootprint, placeRotation });
+  },
+  setPlaceRotation(placeRotation) {
+    set({ placeRotation });
+  },
+  setWireSide(wireSide) {
+    set({ wireSide });
+  },
+  setCamera(camera) {
+    set({ camera });
   },
 }));
 

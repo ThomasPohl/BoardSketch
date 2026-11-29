@@ -14,6 +14,8 @@ import {
 } from '@board-sketch/core';
 import { memo } from 'react';
 
+const EMPTY: ReadonlySet<string> = new Set();
+
 /** Space around the hole grid for labels, in grid units. */
 export const MARGIN = 1.2;
 const HOLE_RADIUS = 0.17;
@@ -104,17 +106,28 @@ export const LabelLayer = memo(function LabelLayer({
 export const CutLayer = memo(function CutLayer({
   board,
   cuts,
+  selected = EMPTY,
+  className = 'layer-cuts',
 }: {
   board: Board;
-  cuts: readonly Cut[];
+  cuts: readonly Pick<Cut, 'id' | 'kind' | 'at'>[];
+  selected?: ReadonlySet<string>;
+  className?: string;
 }) {
   const horizontal = board.stripDirection === 'horizontal';
   return (
-    <g className="layer-cuts">
+    <g className={className}>
       {cuts.map((cut) => {
+        const sel = selected.has(cut.id) ? ' selected' : '';
         if (cut.kind === 'hole') {
           return (
-            <circle key={cut.id} className="cut-hole" cx={cut.at.col} cy={cut.at.row} r={0.36} />
+            <circle
+              key={cut.id}
+              className={`cut-hole${sel}`}
+              cx={cut.at.col}
+              cy={cut.at.row}
+              r={0.36}
+            />
           );
         }
         const next = nextAlongStrip(board, cut.at);
@@ -125,7 +138,7 @@ export const CutLayer = memo(function CutLayer({
         return (
           <rect
             key={cut.id}
-            className="cut-gap"
+            className={`cut-gap${sel}`}
             x={cx - (horizontal ? short : long) / 2}
             y={cy - (horizontal ? long : short) / 2}
             width={horizontal ? short : long}
@@ -179,17 +192,24 @@ export function WireLayer({
   wires,
   side,
   highlighted,
+  selected = EMPTY,
 }: {
   wires: readonly Wire[];
   side: 'top' | 'bottom';
   highlighted: ReadonlySet<string>;
+  selected?: ReadonlySet<string>;
 }) {
   return (
     <g className={`layer-wires wires-${side}`}>
       {wires
         .filter((w) => w.side === side)
         .map((w) => (
-          <g key={w.id} className={highlighted.has(w.id) ? 'wire in-net' : 'wire'}>
+          <g
+            key={w.id}
+            className={['wire', highlighted.has(w.id) && 'in-net', selected.has(w.id) && 'selected']
+              .filter(Boolean)
+              .join(' ')}
+          >
             <line x1={w.from.col} y1={w.from.row} x2={w.to.col} y2={w.to.row} />
             <circle cx={w.from.col} cy={w.from.row} r={0.16} />
             <circle cx={w.to.col} cy={w.to.row} r={0.16} />
