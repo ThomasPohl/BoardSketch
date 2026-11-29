@@ -1,18 +1,24 @@
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { fileStore, type Notice, useFileStore } from './fileStore';
+import { reloadToUpdate } from './offline';
 
 /** Notices that only confirm something disappear on their own; problems stay. */
 const AUTO_HIDE_MS = 5000;
 const isProblem = (n: Notice) =>
-  n.kind === 'file-error' || n.kind === 'read-error' || n.kind === 'autosave-failed';
+  n.kind === 'file-error' ||
+  n.kind === 'read-error' ||
+  n.kind === 'autosave-failed' ||
+  (n.kind === 'link-copied' && n.long);
+/** Notices that wait for the user, without being a problem. */
+const isPersistent = (n: Notice) => isProblem(n) || n.kind === 'update-available';
 
 export function NoticeBar() {
   const { t } = useTranslation();
   const notice = useFileStore((s) => s.notice);
 
   useEffect(() => {
-    if (!notice || isProblem(notice)) {
+    if (!notice || isPersistent(notice)) {
       return;
     }
     const timer = setTimeout(() => {
@@ -44,6 +50,15 @@ export function NoticeBar() {
     case 'autosave-failed':
       text = t('notice.autosaveFailed');
       break;
+    case 'update-available':
+      text = t('notice.updateAvailable');
+      break;
+    case 'link-copied':
+      text = notice.long ? t('notice.linkCopiedLong') : t('notice.linkCopied');
+      break;
+    case 'link-opened':
+      text = t('notice.linkOpened', { name: notice.name });
+      break;
     case 'file-error': {
       const { error } = notice;
       text = t(`notice.fileError.${error.kind}`, {
@@ -58,6 +73,11 @@ export function NoticeBar() {
   return (
     <div className={`notice${isProblem(notice) ? ' notice-problem' : ''}`} role="status">
       <span>{text}</span>
+      {notice.kind === 'update-available' && (
+        <button type="button" onClick={reloadToUpdate}>
+          {t('notice.reload')}
+        </button>
+      )}
       <button
         type="button"
         className="notice-close"

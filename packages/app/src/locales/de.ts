@@ -51,6 +51,12 @@ export const de = {
     readError: '„{{name}}“ konnte nicht gelesen werden.',
     autosaveFailed:
       'Dieser Browser erlaubt kein Zwischenspeichern. Bitte speichere deine Arbeit als Datei.',
+    updateAvailable: 'Eine neue Version von BoardSketch ist verfügbar.',
+    reload: 'Neu laden',
+    linkCopied: 'Link kopiert. Wer den Link hat, kann eine Kopie dieser Platine öffnen.',
+    linkCopiedLong:
+      'Link kopiert, aber er ist sehr lang: Manche Chats und Foren kürzen ihn. Schicke sonst lieber die Datei.',
+    linkOpened: '„{{name}}“ aus einem Link geöffnet. Speichere die Platine, um sie zu behalten.',
     fileError: {
       'invalid-json': '„{{name}}“ ist keine gültige JSON-Datei.',
       'not-boardsketch': '„{{name}}“ ist keine BoardSketch-Datei.',
@@ -58,6 +64,14 @@ export const de = {
         '„{{name}}“ stammt aus einer neueren BoardSketch-Version (Dateiversion {{version}}). Bitte aktualisieren.',
       invalid: '„{{name}}“ ist beschädigt (Fehler bei {{path}}).',
     },
+  },
+  share: {
+    button: 'Link teilen',
+    buttonHint: 'Einen Link kopieren, der diese Platine enthält (nichts wird hochgeladen)',
+    copyManually: 'Diesen Link kopieren:',
+    linkName: 'Geteilter Link',
+    confirmReplace:
+      'Platine aus dem Link öffnen? Deine aktuellen Änderungen sind nicht in einer Datei gespeichert und werden ersetzt.',
   },
   tool: {
     label: 'Werkzeuge',
@@ -68,6 +82,8 @@ export const de = {
     wire: 'Brücke',
     wireHint: 'Drahtbrücken ziehen (W)',
     place: 'Platzieren',
+    paste: 'Einfügen',
+    pasteHint: 'Klick legt ab, R dreht, Esc bricht ab',
     rotateHint: 'R dreht, Esc beendet das Platzieren',
     zoomIn: 'Vergrößern (+)',
     zoomOut: 'Verkleinern (−)',
@@ -93,11 +109,25 @@ export const de = {
     wireSide: 'Brückenseite',
     mixed: 'Gemischt',
     rotate: 'Drehen (R)',
+    duplicate: 'Duplizieren (Strg+D)',
     delete: 'Löschen (Entf)',
     outdated: 'Die Bibliotheksversion dieses Bauteils hat andere Pins.',
     refresh: 'Bauteil aktualisieren',
     unknownFootprint:
       'Unbekannter Bauteiltyp: Es bleibt erhalten, kann aber nicht bearbeitet werden.',
+    net: {
+      title: 'Netz {{name}}',
+      unnamed: 'ohne Namen',
+      noPins: 'Noch keine Pins in diesem Netz.',
+      holes_one: '{{count}} Loch',
+      holes_other: '{{count}} Löcher',
+      wiresTop_one: '{{count}} Drahtbrücke oben',
+      wiresTop_other: '{{count}} Drahtbrücken oben',
+      wiresBottom_one: '{{count}} Brücke auf der Kupferseite',
+      wiresBottom_other: '{{count}} Brücken auf der Kupferseite',
+      pins: 'Pins und Netze',
+      unconnected: 'nicht verbunden',
+    },
     part: {
       label: 'Pinbelegung (Schaltplan)',
       auto: 'Automatisch ({{name}})',
@@ -271,6 +301,22 @@ export const de = {
       gold: 'gold',
       silver: 'silber',
     },
+  },
+  check: {
+    hints_one: '{{count}} Hinweis zum Layout',
+    hints_other: '{{count}} Hinweise zum Layout',
+    'ic-rows-shorted':
+      '{{component}}: Pins {{pins}} sind über einen Streifen kurzgeschlossen. Trenne den Streifen zwischen den Pinreihen.',
+    'ic-rows-shorted-short': 'Gegenüberliegende Pins dieses ICs sind über Streifen verbunden.',
+    'pin-shorted-to-itself':
+      '{{component}}: Beide Pins liegen auf demselben Netz, das Bauteil ist wirkungslos. Trenne den Streifen dazwischen.',
+    'ic-possibly-rotated':
+      '{{component}}: Versorgungspin {{pins}} ist mit der anderen Versorgung oder einem Ausgang verbunden. Ist das Bauteil verdreht?',
+    'redundant-cut': 'Dieser Schnitt trennt keine Pins und kann entfallen.',
+    'redundant-wire': 'Diese Brücke verbindet bereits verbundene Löcher und kann entfallen.',
+    cutUnderIc: 'Streifen unter IC trennen',
+    autoCut: 'Streifen unter ICs trennen',
+    autoCutHint: 'Beim Platzieren eines ICs die Streifen zwischen den Pinreihen trennen',
   },
   conflict: {
     'multi-occupied': 'Loch ist mehrfach belegt',
