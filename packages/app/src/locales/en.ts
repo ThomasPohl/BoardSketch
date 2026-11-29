@@ -231,6 +231,23 @@ export const en = {
     cancel: 'Cancel',
     download: 'Download',
   },
+  optimize: {
+    button: 'Optimize…',
+    buttonHint:
+      'Remove waste from the layout and shrink the board, without changing the circuit',
+    title: 'Optimize layout',
+    intro:
+      'Simplifies the layout without moving any part. The pins stay connected exactly as they are now.',
+    cuts: 'Remove cuts that separate nothing',
+    wires: 'Remove wires that connect nothing new',
+    trim: 'Shrink the board to the used area',
+    board: 'Board',
+    cutsRow: 'Cuts',
+    wiresRow: 'Wires',
+    nothing: 'Nothing to simplify with these options.',
+    cancel: 'Cancel',
+    apply: 'Optimize',
+  },
   print: {
     button: 'Print…',
     buttonHint: 'Print the board at 1:1 scale as cut and assembly sheet',

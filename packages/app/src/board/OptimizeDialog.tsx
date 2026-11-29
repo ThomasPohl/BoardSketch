@@ -1,0 +1,89 @@
+import { type CleanupOptions, cleanupLayout } from '@board-sketch/core';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { fitView } from '../commands/zoom';
+import { documentStore, useDocument } from '../store/documentStore';
+
+/** Removes waste from the layout and shrinks the board; the circuit stays the same. */
+export function OptimizeDialog({ onClose }: { onClose: () => void }) {
+  const { t } = useTranslation();
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const doc = useDocument();
+  const [cuts, setCuts] = useState(true);
+  const [wires, setWires] = useState(true);
+  const [trim, setTrim] = useState(true);
+  const options: CleanupOptions = useMemo(() => ({ cuts, wires, trim }), [cuts, wires, trim]);
+  const result = useMemo(() => cleanupLayout(doc, options), [doc, options]);
+  const changed = result.doc !== doc;
+  const { before, after } = result;
+
+  useEffect(() => {
+    dialogRef.current?.showModal();
+  }, []);
+
+  const apply = () => {
+    documentStore.getState().apply((d) => cleanupLayout(d, options).doc);
+    if (result.trimmed) {
+      fitView();
+    }
+    dialogRef.current?.close();
+  };
+
+  const rows = [
+    {
+      label: t('optimize.board'),
+      from: `${before.cols} × ${before.rows}`,
+      to: `${after.cols} × ${after.rows}`,
+    },
+    { label: t('optimize.cutsRow'), from: before.cuts, to: after.cuts },
+    { label: t('optimize.wiresRow'), from: before.wires, to: after.wires },
+  ];
+
+  return (
+    <dialog
+      ref={dialogRef}
+      className="export-image optimize-layout"
+      aria-labelledby="optimize-title"
+      onClose={onClose}
+    >
+      <h2 id="optimize-title">{t('optimize.title')}</h2>
+      <p>{t('optimize.intro')}</p>
+      <label>
+        <input type="checkbox" checked={cuts} onChange={(e) => setCuts(e.target.checked)} />{' '}
+        {t('optimize.cuts')}
+      </label>
+      <label>
+        <input type="checkbox" checked={wires} onChange={(e) => setWires(e.target.checked)} />{' '}
+        {t('optimize.wires')}
+      </label>
+      <label>
+        <input type="checkbox" checked={trim} onChange={(e) => setTrim(e.target.checked)} />{' '}
+        {t('optimize.trim')}
+      </label>
+      {changed ? (
+        <table className="optimize-result">
+          <tbody>
+            {rows.map((r) => (
+              <tr key={r.label}>
+                <th scope="row">{r.label}</th>
+                <td>
+                  {r.from} → <strong>{r.to}</strong>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      ) : (
+        <p>{t('optimize.nothing')}</p>
+      )}
+      <div className="actions">
+        <button type="button" onClick={() => dialogRef.current?.close()}>
+          {t('optimize.cancel')}
+        </button>
+        <button type="button" disabled={!changed} onClick={apply}>
+          {t('optimize.apply')}
+        </button>
+      </div>
+    </dialog>
+  );
+}

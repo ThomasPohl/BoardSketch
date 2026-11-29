@@ -178,6 +178,14 @@ export type {
   ReferenceNode,
 } from './model/reference';
 export {
+  type CleanupOptions,
+  type CleanupResult,
+  cleanupLayout,
+  trimBoard,
+} from './optimize/cleanup';
+export { connectivityKey, sameCircuit } from './optimize/connectivity';
+export { type LayoutMetrics, layoutMetrics } from './optimize/metrics';
+export {
   type Airwire,
   compareWithReference,
   isCheckClean,

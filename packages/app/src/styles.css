@@ -792,6 +792,22 @@ body {
   margin-top: 1rem;
 }
 
+.optimize-layout p {
+  margin: 0 0 0.75rem;
+}
+
+.optimize-result {
+  margin-top: 0.75rem;
+  border-collapse: collapse;
+}
+
+.optimize-result th {
+  padding: 0.15rem 1rem 0.15rem 0;
+  font-weight: normal;
+  text-align: left;
+  color: var(--muted);
+}
+
 .export-image::backdrop,
 .shopping-list::backdrop {
   background: rgb(0 0 0 / 0.35);
