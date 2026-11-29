@@ -68,7 +68,7 @@ function stripPath(board: Board, a: GridPos, b: GridPos): GridPos[] | null {
  */
 export function connectedByStrip(doc: BoardDocument, a: GridPos, b: GridPos): boolean {
   const path = stripPath(doc.board, a, b);
-  if (!path || !path.every((p) => isOnBoard(doc.board, p))) {
+  if (!path?.every((p) => isOnBoard(doc.board, p))) {
     return false;
   }
   const drilled = new Set(doc.cuts.filter((c) => c.kind === 'hole').map((c) => holeKey(c.at)));
