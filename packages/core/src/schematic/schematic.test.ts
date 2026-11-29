@@ -20,12 +20,7 @@ import { type BoardDocument, type ComponentInstance, createEmptyDocument } from 
 import type { FootprintDef, ParamValues } from '../model/footprint';
 import type { GridPos, Rotation } from '../model/grid';
 import { spiceValue, toKicadNetlist, toSpiceNetlist } from './export';
-import {
-  labelRect,
-  layoutSchematic,
-  type SchematicLayout,
-  schematicConnectivity,
-} from './layout';
+import { labelRect, layoutSchematic, type SchematicLayout, schematicConnectivity } from './layout';
 import { extractNetlist } from './netlist';
 import { BUILTIN_PARTS, NO_PART, partsFor, resolvePart } from './parts';
 import { symbolFor } from './symbols';
