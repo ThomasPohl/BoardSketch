@@ -25,8 +25,12 @@ function place(
   at: GridPos,
   opts: { rotation?: Rotation; pins?: number } = {},
 ): BoardDocument {
-  const params = opts.pins === undefined ? undefined : { pins: opts.pins };
-  const c = createComponent(doc, def, { id, position: at, rotation: opts.rotation ?? 0, params });
+  const c = createComponent(doc, def, {
+    id,
+    position: at,
+    rotation: opts.rotation ?? 0,
+    ...(opts.pins === undefined ? {} : { params: { pins: opts.pins } }),
+  });
   return { ...doc, components: [...doc.components, c] };
 }
 

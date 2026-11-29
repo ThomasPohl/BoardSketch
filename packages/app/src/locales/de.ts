@@ -108,8 +108,7 @@ export const de = {
     board: 'Platine',
     cols: 'Spalten',
     rows: 'Zeilen',
-    hint:
-      'Links ein Bauteil wählen und auf die Platine klicken, um es zu platzieren. Auf freier Fläche ziehen, um mehrere Elemente auszuwählen.',
+    hint: 'Links ein Bauteil wählen und auf die Platine klicken, um es zu platzieren. Auf freier Fläche ziehen, um mehrere Elemente auszuwählen.',
     fixed: 'Fixiert',
     fixedHint: 'Die Layout-Optimierung verschiebt dieses Bauteil nie.',
     designator: 'Bezeichner',

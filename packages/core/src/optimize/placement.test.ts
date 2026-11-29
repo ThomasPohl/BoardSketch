@@ -130,7 +130,11 @@ describe('searchPlacements', () => {
 describe('searchPlacements board size', () => {
   it('leaves the board size alone with `keep`', () => {
     const doc = scattered();
-    const variants = searchPlacements(doc, { newId: counter(), iterations: 200, boardSize: 'keep' });
+    const variants = searchPlacements(doc, {
+      newId: counter(),
+      iterations: 200,
+      boardSize: 'keep',
+    });
     expect(variants.length).toBeGreaterThan(0);
     for (const v of variants) {
       expect(v.doc.board).toEqual(doc.board);
@@ -196,4 +200,3 @@ describe('searchPlacements with fixed parts', () => {
     }
   });
 });
-

@@ -110,8 +110,7 @@ export const en = {
     board: 'Board',
     cols: 'Columns',
     rows: 'Rows',
-    hint:
-      'Pick a part on the left and click on the board to place it. Drag empty space to select several items.',
+    hint: 'Pick a part on the left and click on the board to place it. Drag empty space to select several items.',
     fixed: 'Fixed in place',
     fixedHint: 'The layout optimizer never moves this part.',
     designator: 'Designator',
