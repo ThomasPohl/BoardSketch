@@ -1,5 +1,5 @@
-import type { ParamValues, PinDef } from './footprint';
 import type { ReferenceNetlist } from '../reference/kicad';
+import type { ParamValues, PinDef } from './footprint';
 import type { GridPos, Rotation } from './grid';
 
 export type Side = 'top' | 'bottom';
