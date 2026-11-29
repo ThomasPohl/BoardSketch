@@ -30,6 +30,33 @@ export const de = {
     redo: 'Wiederholen',
     redoHint: 'Wiederholen (Strg+Umschalt+Z)',
   },
+  file: {
+    open: 'Öffnen…',
+    openHint: 'BoardSketch-Datei öffnen (Strg+O)',
+    save: 'Speichern',
+    saveHint: 'Als BoardSketch-Datei herunterladen (Strg+S)',
+    untitled: 'Unbenannt',
+    defaultName: 'platine',
+    unsaved: 'Änderungen sind nicht in einer Datei gespeichert',
+    confirmDiscard: 'Änderungen verwerfen, die nicht in einer Datei gespeichert sind?',
+    drop: 'BoardSketch-Datei hier ablegen, um sie zu öffnen',
+  },
+  notice: {
+    dismiss: 'Schließen',
+    restored: 'Deine letzte Sitzung wurde aus diesem Browser wiederhergestellt.',
+    opened: '„{{name}}“ geöffnet.',
+    saved: 'Als „{{name}}“ in deinen Downloads gespeichert.',
+    readError: '„{{name}}“ konnte nicht gelesen werden.',
+    autosaveFailed:
+      'Dieser Browser erlaubt kein Zwischenspeichern. Bitte speichere deine Arbeit als Datei.',
+    fileError: {
+      'invalid-json': '„{{name}}“ ist keine gültige JSON-Datei.',
+      'not-boardsketch': '„{{name}}“ ist keine BoardSketch-Datei.',
+      'newer-version':
+        '„{{name}}“ stammt aus einer neueren BoardSketch-Version (Dateiversion {{version}}). Bitte aktualisieren.',
+      invalid: '„{{name}}“ ist beschädigt (Fehler bei {{path}}).',
+    },
+  },
   tool: {
     label: 'Werkzeuge',
     select: 'Auswählen',

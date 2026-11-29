@@ -549,6 +549,61 @@ body {
   pointer-events: none;
 }
 
+/* File name, notices, drop target */
+.file-name {
+  color: var(--muted);
+}
+
+.dirty {
+  color: var(--conflict);
+}
+
+.notice {
+  position: absolute;
+  left: 50%;
+  bottom: 1rem;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: max-content;
+  max-width: calc(100% - 2rem);
+  padding: 0.5rem 0.5rem 0.5rem 1rem;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--panel);
+  box-shadow: 0 2px 8px #0003;
+  z-index: 2;
+}
+
+.notice-problem {
+  border-color: var(--conflict);
+  color: var(--conflict);
+}
+
+.notice-close {
+  border: none;
+  background: none;
+  color: inherit;
+  font-size: 1.2rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.drop-hint {
+  position: absolute;
+  inset: 0.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 3px dashed var(--selection);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--panel) 80%, transparent);
+  font-size: 1.2rem;
+  pointer-events: none;
+  z-index: 3;
+}
+
 @media (max-width: 900px) {
   .app {
     grid-template-columns: 1fr;

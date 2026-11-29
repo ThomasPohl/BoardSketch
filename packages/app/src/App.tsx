@@ -10,11 +10,15 @@ import {
   type Side,
   selectAll,
 } from '@board-sketch/core';
-import { useEffect } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { BoardView } from './board/BoardView';
 import { zoomAt } from './board/camera';
 import { createDemoBoard } from './demo/demoBoard';
+import { hasContent } from './file/autosave';
+import { displayName, openFile, replaceDocument, saveFile } from './file/fileActions';
+import { useFileStore } from './file/fileStore';
+import { NoticeBar } from './file/NoticeBar';
 import { LANGUAGES } from './i18n';
 import { footprintName } from './i18n/names';
 import { Inspector } from './panels/Inspector';
@@ -28,9 +32,6 @@ import {
   useDocument,
 } from './store/documentStore';
 import { type Tool, uiStore, useUiStore } from './store/uiStore';
-
-// Until files can be opened, start with the example layout.
-documentStore.getState().reset(createDemoBoard());
 
 const isTextInput = (target: EventTarget | null) =>
   target instanceof HTMLElement &&
@@ -215,6 +216,102 @@ function ToolBar() {
   );
 }
 
+/** File name with a marker for unsaved changes; also used as the window title. */
+function FileName() {
+  const { t } = useTranslation();
+  const fileName = useFileStore((s) => s.fileName);
+  const saved = useFileStore((s) => s.savedDocument);
+  const doc = useDocument();
+  const name = fileName ? displayName(fileName) : t('file.untitled');
+  const dirty = saved !== doc && hasContent(doc);
+
+  useEffect(() => {
+    document.title = `${dirty ? '• ' : ''}${name} – BoardSketch`;
+  }, [name, dirty]);
+
+  return (
+    <span className="file-name" title={dirty ? t('file.unsaved') : undefined}>
+      {name}
+      {dirty && <span className="dirty"> •</span>}
+    </span>
+  );
+}
+
+/** Open and save, including Ctrl+O / Ctrl+S and dropping a file on the window. */
+function useFileCommands() {
+  const { t } = useTranslation();
+  const inputRef = useRef<HTMLInputElement>(null);
+  const [dropping, setDropping] = useState(false);
+  const confirmDiscard = () => window.confirm(t('file.confirmDiscard'));
+  const save = () => saveFile(t('file.defaultName'));
+  const open = () => inputRef.current?.click();
+
+  // Handlers change with the language; keep the listeners stable and read the latest ones.
+  const latest = useRef({ save, open, confirmDiscard });
+  latest.current = { save, open, confirmDiscard };
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const key = e.key.toLowerCase();
+      if ((e.ctrlKey || e.metaKey) && !e.altKey && (key === 's' || key === 'o')) {
+        e.preventDefault();
+        if (key === 's') {
+          latest.current.save();
+        } else {
+          latest.current.open();
+        }
+      }
+    };
+    const hasFiles = (e: DragEvent) => e.dataTransfer?.types.includes('Files') ?? false;
+    const onDragOver = (e: DragEvent) => {
+      if (hasFiles(e)) {
+        e.preventDefault();
+        setDropping(true);
+      }
+    };
+    const onDragLeave = (e: DragEvent) => {
+      if (!e.relatedTarget) {
+        setDropping(false);
+      }
+    };
+    const onDrop = (e: DragEvent) => {
+      setDropping(false);
+      const file = e.dataTransfer?.files[0];
+      if (file) {
+        e.preventDefault();
+        void openFile(file, latest.current.confirmDiscard);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    window.addEventListener('dragover', onDragOver);
+    window.addEventListener('dragleave', onDragLeave);
+    window.addEventListener('drop', onDrop);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      window.removeEventListener('dragover', onDragOver);
+      window.removeEventListener('dragleave', onDragLeave);
+      window.removeEventListener('drop', onDrop);
+    };
+  }, []);
+
+  const input = (
+    <input
+      ref={inputRef}
+      type="file"
+      accept=".json,application/json"
+      hidden
+      onChange={(e) => {
+        const file = e.target.files?.[0];
+        e.target.value = '';
+        if (file) {
+          void openFile(file, confirmDiscard);
+        }
+      }}
+    />
+  );
+  return { save, open, confirmDiscard, input, dropping };
+}
+
 export function App() {
   const { t, i18n } = useTranslation();
   const canUndo = useCanUndo();
@@ -222,26 +319,33 @@ export function App() {
   const view = useUiStore((s) => s.view);
   const setView = useUiStore((s) => s.setView);
   useKeyboardShortcuts();
+  const files = useFileCommands();
 
-  const { undo, redo, reset } = documentStore.getState();
-  const loadDocument = (next: ReturnType<typeof createDemoBoard>) => {
-    reset(next);
-    const ui = uiStore.getState();
-    ui.setPinned(null);
-    ui.setTool('select');
-    ui.setCamera(null);
-  };
+  const { undo, redo } = documentStore.getState();
 
   return (
     <div className="app">
       <header className="toolbar">
         <h1>{t('app.title')}</h1>
-        <span className="tagline">{t('app.tagline')}</span>
+        <FileName />
         <span className="spacer" />
-        <button type="button" onClick={() => loadDocument(createEmptyDocument(DEFAULT_BOARD))}>
+        <button
+          type="button"
+          onClick={() => replaceDocument(createEmptyDocument(DEFAULT_BOARD), files.confirmDiscard)}
+        >
           {t('toolbar.new')}
         </button>
-        <button type="button" onClick={() => loadDocument(createDemoBoard())}>
+        <button type="button" onClick={files.open} title={t('file.openHint')}>
+          {t('file.open')}
+        </button>
+        <button type="button" onClick={files.save} title={t('file.saveHint')}>
+          {t('file.save')}
+        </button>
+        {files.input}
+        <button
+          type="button"
+          onClick={() => replaceDocument(createDemoBoard(), files.confirmDiscard)}
+        >
           {t('toolbar.example')}
         </button>
         <button type="button" onClick={undo} disabled={!canUndo} title={t('toolbar.undoHint')}>
@@ -278,6 +382,8 @@ export function App() {
       <main className="canvas">
         <ToolBar />
         <BoardView title={t('board.title')} />
+        <NoticeBar />
+        {files.dropping && <div className="drop-hint">{t('file.drop')}</div>}
       </main>
 
       <Inspector />
