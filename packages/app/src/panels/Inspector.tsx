@@ -1,12 +1,21 @@
 import {
   type BandColor,
   type Board,
+  type BoardDocument,
   builtinLibrary,
   type ComponentInstance,
   colorCode,
+  copyItems,
+  cutStripsUnderIcs,
+  type DerivedModel,
+  extractNetlist,
   GRID_PITCH_MM,
+  type GridPos,
   isSelectionEmpty,
+  type Netlist,
   NO_PART,
+  needsIcCuts,
+  netAt,
   type ParamDef,
   parseResistance,
   partsFor,
@@ -24,12 +33,13 @@ import {
   setWireSide,
   updateComponentLabels,
 } from '@board-sketch/core';
-import { type KeyboardEvent, useState } from 'react';
+import { type KeyboardEvent, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { formatOhms, mm, optionLabel } from '../i18n/format';
 import { footprintName, paramName } from '../i18n/names';
-import { useDerived } from '../store/derived';
+import { newId, useDerived } from '../store/derived';
 import { documentStore, useDocument, useSelection } from '../store/documentStore';
+import { uiStore, useUiStore } from '../store/uiStore';
 
 export const MIN_BOARD = 2;
 export const MAX_BOARD = 200;
@@ -240,10 +250,113 @@ function PartSelect({ component }: { component: ComponentInstance }) {
   );
 }
 
+/** Netlist of the current document: net names and pin names. */
+function useNetlist(doc: BoardDocument, model: DerivedModel): Netlist {
+  return useMemo(() => extractNetlist(doc, model), [doc, model]);
+}
+
+const compareText = (a: string, b: string) => a.localeCompare(b, undefined, { numeric: true });
+
+const selectComponent = (id: string) =>
+  documentStore.getState().select({ components: [id], wires: [], cuts: [] });
+
+/** The pinned net: name, member pins (clickable) and how much copper and wire it uses. */
+function NetSection({ hole }: { hole: GridPos }) {
+  const { t } = useTranslation();
+  const doc = useDocument();
+  const model = useDerived();
+  const netlist = useNetlist(doc, model);
+  const net = netAt(model, hole);
+  if (!net) {
+    return null;
+  }
+  const name = netlist.nets.find((n) => n.id === net.id)?.name;
+  const components = new Map(netlist.components.map((c) => [c.id, c]));
+  const pins = net.pins
+    .map((p) => {
+      const c = components.get(p.componentId);
+      return {
+        ...p,
+        label: `${c?.designator ?? '?'}.${p.pinId}`,
+        name: c?.pins.find((x) => x.id === p.pinId)?.name,
+      };
+    })
+    .sort((a, b) => compareText(a.label, b.label));
+  const wires = new Set(net.wires);
+  const top = doc.wires.filter((w) => wires.has(w.id) && w.side === 'top').length;
+  const bottom = doc.wires.filter((w) => wires.has(w.id) && w.side === 'bottom').length;
+
+  return (
+    <section className="net-info">
+      <h2>{t('inspector.net.title', { name: name ?? t('inspector.net.unnamed') })}</h2>
+      {pins.length === 0 ? (
+        <p className="hint">{t('inspector.net.noPins')}</p>
+      ) : (
+        <ul className="net-pins">
+          {pins.map((p) => (
+            <li key={p.label}>
+              <button type="button" className="link" onClick={() => selectComponent(p.componentId)}>
+                {p.label}
+              </button>
+              {p.name && <span className="pin-name"> {p.name}</span>}
+            </li>
+          ))}
+        </ul>
+      )}
+      <p className="hint">
+        {[
+          t('inspector.net.holes', { count: net.holes.length }),
+          t('inspector.net.wiresTop', { count: top }),
+          t('inspector.net.wiresBottom', { count: bottom }),
+        ].join(' · ')}
+      </p>
+    </section>
+  );
+}
+
+/** Net of every pin of a component. */
+function PinNets({ component }: { component: ComponentInstance }) {
+  const { t } = useTranslation();
+  const doc = useDocument();
+  const model = useDerived();
+  const netlist = useNetlist(doc, model);
+  const netOfPin = new Map<string, string>();
+  for (const net of netlist.nets) {
+    for (const node of net.nodes) {
+      if (node.componentId === component.id) {
+        netOfPin.set(node.pinId, net.name);
+      }
+    }
+  }
+  const names = netlist.components.find((c) => c.id === component.id)?.pins;
+  return (
+    <details className="pin-nets">
+      <summary>{t('inspector.net.pins')}</summary>
+      <table>
+        <tbody>
+          {component.pins.map((pin) => {
+            const pinName = names?.find((p) => p.id === pin.id)?.name;
+            return (
+              <tr key={pin.id}>
+                <th scope="row">
+                  {pin.id}
+                  {pinName && <span className="pin-name"> {pinName}</span>}
+                </th>
+                <td>{netOfPin.get(pin.id) ?? t('inspector.net.unconnected')}</td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </details>
+  );
+}
+
 function ComponentSection({ component }: { component: ComponentInstance }) {
   const { t } = useTranslation();
   const model = useDerived();
   const { apply } = documentStore.getState();
+  const doc = useDocument();
   const def = builtinLibrary.get(component.footprint);
   const outdated = model.outdatedComponents.includes(component.id);
 
@@ -285,6 +398,18 @@ function ComponentSection({ component }: { component: ComponentInstance }) {
       ))}
       {def === resistorAxial && <ResistorInfo component={component} />}
       <PartSelect component={component} />
+      <PinNets component={component} />
+      {needsIcCuts(doc, component) && (
+        <p className="warning">
+          {t('check.ic-rows-shorted-short')}{' '}
+          <button
+            type="button"
+            onClick={() => apply((d) => cutStripsUnderIcs(d, [component.id], newId))}
+          >
+            {t('check.cutUnderIc')}
+          </button>
+        </p>
+      )}
       {!def && <p className="warning">{t('inspector.unknownFootprint')}</p>}
       {outdated && (
         <p className="warning">
@@ -318,11 +443,13 @@ export function Inspector() {
   const { t } = useTranslation();
   const doc = useDocument();
   const selection = useSelection();
+  const pinned = useUiStore((s) => s.pinned);
   const { apply } = documentStore.getState();
 
   if (isSelectionEmpty(selection)) {
     return (
       <aside className="panel inspector" aria-label={t('inspector.title')}>
+        {pinned && <NetSection hole={pinned} />}
         <BoardSection board={doc.board} />
       </aside>
     );
@@ -373,6 +500,12 @@ export function Inspector() {
       <div className="actions">
         <button type="button" onClick={() => apply((d) => rotateItems(d, selection))}>
           {t('inspector.rotate')}
+        </button>
+        <button
+          type="button"
+          onClick={() => uiStore.getState().startPasting(copyItems(doc, selection))}
+        >
+          {t('inspector.duplicate')}
         </button>
         <button
           type="button"
