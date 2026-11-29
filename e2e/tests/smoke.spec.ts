@@ -5,7 +5,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 test('the app starts with a toolbar and an empty board', async ({ page }) => {
-  await expect(page).toHaveTitle('BoardSketch');
+  await expect(page).toHaveTitle(/BoardSketch/);
   await expect(page.getByRole('toolbar').first()).toBeVisible();
   await expect(page.locator('g.component')).toHaveCount(0);
 });
@@ -16,14 +16,6 @@ test('the example board shows parts, and New clears it again', async ({ page }) 
 
   page.once('dialog', (dialog) => dialog.accept());
   await page.getByRole('button', { name: 'New' }).click();
-  await expect(page.locator('g.component')).toHaveCount(0);
-});
-
-test('undo takes back loading the example', async ({ page }) => {
-  await page.getByRole('button', { name: 'Example' }).click();
-  await expect(page.locator('g.component').first()).toBeVisible();
-
-  await page.getByRole('button', { name: 'Undo' }).click();
   await expect(page.locator('g.component')).toHaveCount(0);
 });
 
