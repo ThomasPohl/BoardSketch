@@ -3,6 +3,9 @@ import { createStore, useStore } from 'zustand';
 
 export type Tool = 'select' | 'place' | 'cut' | 'wire';
 
+/** What the main area shows. */
+export type MainView = 'board' | 'schematic';
+
 /** Visible area: zoom factor relative to "fit board" and the centre in drawing units. */
 export interface Camera {
   readonly zoom: number;
@@ -27,6 +30,9 @@ export interface UiState {
   readonly wireSide: Side;
   /** `null` = fit the whole board. */
   readonly camera: Camera | null;
+  readonly mainView: MainView;
+  /** Camera of the schematic in schematic units; `null` = fit the whole schematic. */
+  readonly schematicCamera: Camera | null;
 
   setHover(pos: GridPos | null): void;
   setPinned(pos: GridPos | null): void;
@@ -36,6 +42,8 @@ export interface UiState {
   setPlaceRotation(rotation: Rotation): void;
   setWireSide(side: Side): void;
   setCamera(camera: Camera | null): void;
+  setMainView(view: MainView): void;
+  setSchematicCamera(camera: Camera | null): void;
 }
 
 const same = (a: GridPos | null, b: GridPos | null) => a === b || (!!a && !!b && samePos(a, b));
@@ -49,6 +57,8 @@ export const uiStore = createStore<UiState>()((set, get) => ({
   placeRotation: 0,
   wireSide: 'top',
   camera: null,
+  mainView: 'board',
+  schematicCamera: null,
   setHover(hover) {
     if (!same(hover, get().hover)) {
       set({ hover });
@@ -76,6 +86,15 @@ export const uiStore = createStore<UiState>()((set, get) => ({
   },
   setCamera(camera) {
     set({ camera });
+  },
+  setMainView(mainView) {
+    // Board tools do not apply to the schematic.
+    set(
+      mainView === 'schematic' ? { mainView, tool: 'select', placeFootprint: null } : { mainView },
+    );
+  },
+  setSchematicCamera(schematicCamera) {
+    set({ schematicCamera });
   },
 }));
 

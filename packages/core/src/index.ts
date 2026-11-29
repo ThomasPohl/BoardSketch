@@ -12,3 +12,8 @@ export * from './model/derived';
 export * from './model/document';
 export * from './model/footprint';
 export * from './model/grid';
+export * from './schematic/export';
+export * from './schematic/layout';
+export * from './schematic/netlist';
+export * from './schematic/parts';
+export * from './schematic/symbols';

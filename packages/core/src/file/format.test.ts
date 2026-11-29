@@ -69,6 +69,22 @@ describe('file format', () => {
     expect(text.startsWith(head)).toBe(true);
   });
 
+  it('keeps the schematic part of a component', () => {
+    const doc = sampleDocument();
+    const withPart = {
+      ...doc,
+      components: doc.components.map((c) => (c.id === 'u1' ? { ...c, part: 'ne555' } : c)),
+    };
+    const result = parseFile(serializeFile(createFile(withPart, meta)));
+    expect(result.ok && result.file.document.components[0]?.part).toBe('ne555');
+    const bad = raw();
+    item(bad.document.components, 0).part = 5;
+    expect(parseRaw(bad)).toEqual({
+      ok: false,
+      error: { kind: 'invalid', path: 'document.components[0].part' },
+    });
+  });
+
   it('round-trips arbitrary wires and cuts', () => {
     const coord = fc.integer({ min: -5, max: 40 });
     const posArb = fc.record({ col: coord, row: coord });

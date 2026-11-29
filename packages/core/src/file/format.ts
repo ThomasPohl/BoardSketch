@@ -182,6 +182,7 @@ function component(v: unknown, path: string, ids: Set<string>): ComponentInstanc
     rotation: oneOf<Rotation>(o.rotation, ROTATIONS, `${path}.rotation`),
     designator: str(o.designator, `${path}.designator`),
     ...opt('value', optStr(o.value, `${path}.value`)),
+    ...opt('part', optStr(o.part, `${path}.part`)),
   };
 }
 

@@ -142,6 +142,26 @@ export function updateComponentLabels(
   });
 }
 
+/**
+ * Sets the part used for the schematic pinout (`PartDef.id`, or `none` for the
+ * generic symbol). `undefined` or an empty string returns to recognising the
+ * part from the value. Does not touch pins.
+ */
+export function setComponentPart(
+  doc: BoardDocument,
+  id: string,
+  part: string | undefined,
+): BoardDocument {
+  const next = part?.trim() || undefined;
+  return mapComponents(doc, [id], (c) => {
+    if (next === c.part) {
+      return c;
+    }
+    const { part: _old, ...rest } = c;
+    return next ? { ...rest, part: next } : rest;
+  });
+}
+
 /** Sets parameters and rebuilds the pin snapshot from the library. */
 export function setComponentParams(
   doc: BoardDocument,

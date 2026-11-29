@@ -97,6 +97,42 @@ export const en = {
     outdated: 'The library version of this part has different pins.',
     refresh: 'Update part',
     unknownFootprint: 'Unknown part type: it is kept, but cannot be edited.',
+    part: {
+      label: 'Pinout (schematic)',
+      auto: 'Automatic ({{name}})',
+      generic: 'generic',
+      genericHint:
+        'Pinout unknown: the schematic shows a box with pin numbers. Enter the type as value (e.g. BC547, NE555) or choose it here.',
+      mismatch: 'The chosen pinout does not fit this part any more.',
+    },
+  },
+  mainView: {
+    label: 'Main view',
+    board: 'Board',
+    schematic: 'Schematic',
+    hint: 'Switch between board and schematic (S)',
+  },
+  schematic: {
+    title: 'Schematic',
+    empty: 'No parts placed yet. The schematic is created from the board automatically.',
+    svg: 'SVG',
+    svgHint: 'Download the schematic as an SVG image',
+    kicad: 'KiCad netlist',
+    kicadHint: 'Download the netlist for KiCad (.net)',
+    spice: 'SPICE',
+    spiceHint: 'Download a SPICE netlist for simulation (.cir)',
+    print: 'Print',
+    fileSuffix: 'schematic',
+    warnings_one: '{{count}} note',
+    warnings_other: '{{count}} notes',
+    warning: {
+      'unconnected-pin': '{{component}} pin {{pin}} is not connected to anything.',
+      'split-power-net':
+        '{{net}} is split on the board: some pins are not connected to the others.',
+      'power-short': 'Short circuit: {{net}} are connected.',
+      'generic-symbol': '{{component}}: pinout unknown, shown as a box.',
+      'part-mismatch': '{{component}}: the chosen pinout does not fit.',
+    },
   },
   status: {
     hole: 'Hole {{label}}',

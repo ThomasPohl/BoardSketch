@@ -1,4 +1,4 @@
-import { builtinLibrary, derive } from '@board-sketch/core';
+import { builtinLibrary, derive, layoutSchematic, schematicConnectivity } from '@board-sketch/core';
 import { describe, expect, it } from 'vitest';
 import { createDemoBoard } from './demoBoard';
 
@@ -32,5 +32,30 @@ describe('demo board', () => {
         'D1.A R3.2', // LED
       ].sort(),
     );
+  });
+
+  it('has a schematic with named power nets that matches the board', () => {
+    const layout = layoutSchematic(doc, model);
+    const byName = Object.fromEntries(
+      layout.netlist.nets.map((n) => [
+        n.name,
+        n.nodes.map((p) => `${designator.get(p.componentId)}.${p.pinId}`).join(' '),
+      ]),
+    );
+    expect(byName.VCC).toBe('J1.1 R1.1 U1.4 U1.8');
+    expect(byName.GND).toBe('C1.- C2.2 D1.K J1.2 U1.1');
+    expect(layout.netlist.warnings).toEqual([]);
+    expect(layout.symbols.find((s) => s.componentId === 'u1')?.symbolId).toBe('box');
+
+    const groups = schematicConnectivity(layout);
+    const groupOf = (p: { componentId: string; pinId: string }) =>
+      groups.get(`${p.componentId}\u0000${p.pinId}`);
+    const seen = new Set<string | undefined>();
+    for (const net of layout.netlist.nets) {
+      const ids = new Set(net.nodes.map(groupOf));
+      expect(ids.size, net.name).toBe(1);
+      expect(seen.has([...ids][0]), net.name).toBe(false);
+      seen.add([...ids][0]);
+    }
   });
 });

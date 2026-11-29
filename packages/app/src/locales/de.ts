@@ -96,6 +96,42 @@ export const de = {
     refresh: 'Bauteil aktualisieren',
     unknownFootprint:
       'Unbekannter Bauteiltyp: Es bleibt erhalten, kann aber nicht bearbeitet werden.',
+    part: {
+      label: 'Pinbelegung (Schaltplan)',
+      auto: 'Automatisch ({{name}})',
+      generic: 'generisch',
+      genericHint:
+        'Pinbelegung unbekannt: Der Schaltplan zeigt einen Kasten mit Pin-Nummern. Typ als Wert eingeben (z. B. BC547, NE555) oder hier wählen.',
+      mismatch: 'Die gewählte Pinbelegung passt nicht mehr zu diesem Bauteil.',
+    },
+  },
+  mainView: {
+    label: 'Hauptansicht',
+    board: 'Platine',
+    schematic: 'Schaltplan',
+    hint: 'Zwischen Platine und Schaltplan wechseln (S)',
+  },
+  schematic: {
+    title: 'Schaltplan',
+    empty: 'Noch keine Bauteile platziert. Der Schaltplan entsteht automatisch aus der Platine.',
+    svg: 'SVG',
+    svgHint: 'Schaltplan als SVG-Grafik herunterladen',
+    kicad: 'KiCad-Netzliste',
+    kicadHint: 'Netzliste für KiCad herunterladen (.net)',
+    spice: 'SPICE',
+    spiceHint: 'SPICE-Netzliste zur Simulation herunterladen (.cir)',
+    print: 'Drucken',
+    fileSuffix: 'schaltplan',
+    warnings_one: '{{count}} Hinweis',
+    warnings_other: '{{count}} Hinweise',
+    warning: {
+      'unconnected-pin': '{{component}} Pin {{pin}} ist mit nichts verbunden.',
+      'split-power-net':
+        '{{net}} ist auf der Platine getrennt: Einige Pins sind nicht mit den anderen verbunden.',
+      'power-short': 'Kurzschluss: {{net}} sind verbunden.',
+      'generic-symbol': '{{component}}: Pinbelegung unbekannt, als Kasten dargestellt.',
+      'part-mismatch': '{{component}}: Die gewählte Pinbelegung passt nicht.',
+    },
   },
   status: {
     hole: 'Loch {{label}}',

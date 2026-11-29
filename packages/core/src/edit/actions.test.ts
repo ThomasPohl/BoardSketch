@@ -20,6 +20,7 @@ import {
   selectionPoints,
   setBoard,
   setComponentParams,
+  setComponentPart,
   setWireSide,
   toggleCut,
   updateComponentLabels,
@@ -88,6 +89,17 @@ describe('components', () => {
     doc = updateComponentLabels(doc, 'r', { value: '', designator: 'R7' });
     expect(doc.components[0]).not.toHaveProperty('value');
     expect(doc.components[0]?.designator).toBe('R7');
+  });
+
+  it('sets and clears the schematic part without touching pins', () => {
+    const doc = addComponent(empty, createComponent(empty, dip, { id: 'u', position: pos(2, 2) }));
+    const withPart = setComponentPart(doc, 'u', 'ne555');
+    expect(withPart.components[0]?.part).toBe('ne555');
+    expect(withPart.components[0]?.pins).toBe(doc.components[0]?.pins);
+    expect(setComponentPart(withPart, 'u', 'ne555')).toBe(withPart);
+    const cleared = setComponentPart(withPart, 'u', ' ');
+    expect(cleared.components[0]).not.toHaveProperty('part');
+    expect(setComponentPart(cleared, 'u', undefined)).toBe(cleared);
   });
 
   it('returns the same document for no-ops', () => {

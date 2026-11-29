@@ -24,6 +24,7 @@ import { footprintName } from './i18n/names';
 import { Inspector } from './panels/Inspector';
 import { PartPicker } from './panels/PartPicker';
 import { ShoppingList } from './panels/ShoppingList';
+import { SchematicView } from './schematic/SchematicView';
 import { useDerived } from './store/derived';
 import {
   DEFAULT_BOARD,
@@ -32,7 +33,7 @@ import {
   useCanUndo,
   useDocument,
 } from './store/documentStore';
-import { type Tool, uiStore, useUiStore } from './store/uiStore';
+import { type MainView, type Tool, uiStore, useUiStore } from './store/uiStore';
 
 const isTextInput = (target: EventTarget | null) =>
   target instanceof HTMLElement &&
@@ -82,6 +83,10 @@ function useKeyboardShortcuts() {
         doc.select(selectAll(doc.history.present));
       } else if (mod || e.altKey) {
         // Leave other browser shortcuts alone.
+      } else if (key === 's') {
+        ui.setMainView(ui.mainView === 'board' ? 'schematic' : 'board');
+      } else if (ui.mainView === 'schematic' && ['v', 'c', 'w', '+', '=', '-', '0'].includes(key)) {
+        // Board tools and the board camera do not apply; the schematic handles its own zoom keys.
       } else if (key === 'v') {
         ui.setTool('select');
       } else if (key === 'c') {
@@ -220,6 +225,30 @@ function ToolBar() {
   );
 }
 
+const MAIN_VIEWS: readonly MainView[] = ['board', 'schematic'];
+
+/** Switches the main area between board and schematic (S). */
+function MainViewSwitch() {
+  const { t } = useTranslation();
+  const mainView = useUiStore((s) => s.mainView);
+  return (
+    <fieldset className="segmented" aria-label={t('mainView.label')}>
+      {MAIN_VIEWS.map((v) => (
+        <button
+          key={v}
+          type="button"
+          className={mainView === v ? 'active' : undefined}
+          aria-pressed={mainView === v}
+          title={t('mainView.hint')}
+          onClick={() => uiStore.getState().setMainView(v)}
+        >
+          {t(`mainView.${v}`)}
+        </button>
+      ))}
+    </fieldset>
+  );
+}
+
 /** File name with a marker for unsaved changes; also used as the window title. */
 function FileName() {
   const { t } = useTranslation();
@@ -322,6 +351,7 @@ export function App() {
   const canRedo = useCanRedo();
   const view = useUiStore((s) => s.view);
   const setView = useUiStore((s) => s.setView);
+  const mainView = useUiStore((s) => s.mainView);
   useKeyboardShortcuts();
   const files = useFileCommands();
   const [shoppingList, setShoppingList] = useState(false);
@@ -333,6 +363,7 @@ export function App() {
       <header className="toolbar">
         <h1>{t('app.title')}</h1>
         <FileName />
+        <MainViewSwitch />
         <span className="spacer" />
         <button
           type="button"
@@ -362,14 +393,16 @@ export function App() {
         <button type="button" onClick={redo} disabled={!canRedo} title={t('toolbar.redoHint')}>
           {t('toolbar.redo')}
         </button>
-        <select
-          aria-label={t('board.view.label')}
-          value={view}
-          onChange={(e) => setView(e.target.value as Side)}
-        >
-          <option value="top">{t('board.view.top')}</option>
-          <option value="bottom">{t('board.view.bottom')}</option>
-        </select>
+        {mainView === 'board' && (
+          <select
+            aria-label={t('board.view.label')}
+            value={view}
+            onChange={(e) => setView(e.target.value as Side)}
+          >
+            <option value="top">{t('board.view.top')}</option>
+            <option value="bottom">{t('board.view.bottom')}</option>
+          </select>
+        )}
         <label>
           {t('language.label')}{' '}
           <select
@@ -388,8 +421,14 @@ export function App() {
       <PartPicker />
 
       <main className="canvas">
-        <ToolBar />
-        <BoardView title={t('board.title')} />
+        {mainView === 'board' ? (
+          <>
+            <ToolBar />
+            <BoardView title={t('board.title')} />
+          </>
+        ) : (
+          <SchematicView />
+        )}
         <NoticeBar />
         {files.dropping && <div className="drop-hint">{t('file.drop')}</div>}
       </main>
