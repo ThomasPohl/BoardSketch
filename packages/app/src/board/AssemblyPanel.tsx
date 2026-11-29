@@ -35,7 +35,11 @@ function focusStep(step: AssemblyStep | undefined) {
 type T = ReturnType<typeof useTranslation>['t'];
 
 /** Instruction text of a step. */
-function instruction(step: AssemblyStep, doc: BoardDocument, t: T): { title: string; detail: string } {
+function instruction(
+  step: AssemblyStep,
+  doc: BoardDocument,
+  t: T,
+): { title: string; detail: string } {
   const [first = '', second = ''] = step.holes;
   switch (step.kind) {
     case 'cut':
