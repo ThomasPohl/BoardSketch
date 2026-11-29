@@ -11,6 +11,7 @@ import {
   holeKey,
   type Net,
   nextAlongStrip,
+  resolvePart,
   resolvePins,
   rotateOffset,
   rowLabel,
@@ -311,38 +312,77 @@ export const ComponentGraphic = memo(function ComponentGraphic({
   );
 });
 
-/** Distance of a pin number from its pad into a two-row body (DIP), in grid units. */
-const PIN_NUMBER_INSET = 0.6;
+/** Distance of a pin label from its pad into a two-row body (DIP), in grid units. */
+const PIN_LABEL_INSET = 0.6;
 /**
- * Distance of a pin number to the left of a single row of pins (TO-92, TO-220),
- * in grid units: outside the body, so it does not collide with the value text.
+ * Distance of a pin label beside a single row of pins (TO-92, TO-220), in grid
+ * units: outside the body, so it does not collide with the value text. The
+ * label is aligned towards the pad, so longer names grow away from it.
  */
-const PIN_NUMBER_SIDE = 0.85;
+const PIN_LABEL_SIDE = 0.75;
+/** Same, when the row is turned so that the label sits above or below the pad. */
+const PIN_LABEL_SIDE_VERTICAL = 0.6;
+
+export interface PinLabel {
+  readonly pinId: string;
+  /** Pin name from the part (e.g. "G", "D", "S") for single-row packages, else the pin number. */
+  readonly text: string;
+  /** Board position (unmirrored). */
+  readonly pos: GridPos;
+  /** Text alignment as seen on the unmirrored board. */
+  readonly anchor: 'start' | 'middle' | 'end';
+}
 
 /**
- * Board positions of the pin numbers, based on the unrotated footprint:
- * with two pin columns (DIP) next to each pad towards the middle, i.e. inside
- * the body; with a single column (TO-92, TO-220) to the left of the pads.
- * The positions are rotated like the pins.
+ * Pin labels, based on the unrotated footprint and then rotated like the pins.
+ * With two pin columns (DIP) the numbers sit next to each pad towards the
+ * middle, i.e. inside the body; names like "OUT1" would not fit there.
+ * With a single column (TO-92, TO-220) the labels sit to the left of the pads
+ * and show the pin names of the recognised part (gate, drain, source …).
  */
-export function pinNumberPositions(
-  component: ComponentInstance,
-): { pinId: string; pos: GridPos }[] {
+export function pinLabels(component: ComponentInstance): PinLabel[] {
   const cols = component.pins.map((p) => p.offset.col);
   const mid = (Math.min(...cols) + Math.max(...cols)) / 2;
+  const singleRow = Math.min(...cols) === Math.max(...cols);
+  const partPins = singleRow ? resolvePart(component).part?.pins : undefined;
+  // Board direction of "left of the pads" for a single row.
+  const side = rotateOffset({ col: -1, row: 0 }, component.rotation);
   return component.pins.map((pin) => {
-    const towardsMiddle = Math.sign(mid - pin.offset.col);
-    const shift = towardsMiddle === 0 ? -PIN_NUMBER_SIDE : towardsMiddle * PIN_NUMBER_INSET;
-    const offset = { col: pin.offset.col + shift, row: pin.offset.row };
+    const pad = addPos(component.position, rotateOffset(pin.offset, component.rotation));
+    if (!singleRow) {
+      const inward = Math.sign(mid - pin.offset.col) * PIN_LABEL_INSET;
+      const offset = { col: pin.offset.col + inward, row: pin.offset.row };
+      return {
+        pinId: pin.id,
+        text: pin.id,
+        pos: addPos(component.position, rotateOffset(offset, component.rotation)),
+        anchor: 'middle',
+      };
+    }
+    const text = partPins?.find((p) => p.id === pin.id)?.name ?? pin.id;
+    if (side.col !== 0) {
+      return {
+        pinId: pin.id,
+        text,
+        pos: { col: pad.col + side.col * PIN_LABEL_SIDE, row: pad.row },
+        anchor: side.col < 0 ? 'end' : 'start',
+      };
+    }
     return {
       pinId: pin.id,
-      pos: addPos(component.position, rotateOffset(offset, component.rotation)),
+      text,
+      pos: { col: pad.col, row: pad.row + side.row * PIN_LABEL_SIDE_VERTICAL },
+      anchor: 'middle',
     };
   });
 }
 
+/** Alignment after mirroring left–right (copper-side view). */
+const mirrorAnchor = (anchor: PinLabel['anchor'], mirrored: boolean): PinLabel['anchor'] =>
+  !mirrored || anchor === 'middle' ? anchor : anchor === 'start' ? 'end' : 'start';
+
 /**
- * Pin numbers are shown for ICs and transistor-like packages with three or
+ * Pin labels are shown for ICs and transistor-like packages with three or
  * more legs, where the pinout is not obvious from the body.
  */
 export function showsPinNumbers(component: ComponentInstance): boolean {
@@ -352,7 +392,7 @@ export function showsPinNumbers(component: ComponentInstance): boolean {
 
 /**
  * Designator and value, drawn unrotated at the centre of the pins;
- * for ICs and transistors also the pin numbers, so a rotated part can be read at a glance.
+ * for ICs and transistors also the pin labels, so a rotated part can be read at a glance.
  */
 export function ComponentLabel({
   component,
@@ -383,14 +423,15 @@ export function ComponentLabel({
         </text>
       )}
       {showsPinNumbers(component) &&
-        pinNumberPositions(component).map(({ pinId, pos }) => (
+        pinLabels(component).map(({ pinId, text, pos, anchor }) => (
           <text
             key={pinId}
             className="pin-number"
             x={displayCol(board, mirrored, pos.col)}
             y={pos.row}
+            style={{ textAnchor: mirrorAnchor(anchor, mirrored) }}
           >
-            {pinId}
+            {text}
           </text>
         ))}
     </g>
