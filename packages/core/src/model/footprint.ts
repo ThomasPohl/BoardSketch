@@ -12,6 +12,12 @@ export interface PinDef {
   readonly offset: GridPos;
 }
 
+/**
+ * How a closed shape is painted: `body` = component body (default),
+ * `mark` = dark marking (cathode band, pin-1 dot, notch), `outline` = stroke only.
+ */
+export type ShapeStyle = 'body' | 'mark' | 'outline';
+
 /** Body graphics in grid units; rotated together with the pins. */
 export type BodyShape =
   | {
@@ -21,8 +27,15 @@ export type BodyShape =
       readonly w: number;
       readonly h: number;
       readonly r?: number;
+      readonly style?: ShapeStyle;
     }
-  | { readonly kind: 'circle'; readonly cx: number; readonly cy: number; readonly r: number }
+  | {
+      readonly kind: 'circle';
+      readonly cx: number;
+      readonly cy: number;
+      readonly r: number;
+      readonly style?: ShapeStyle;
+    }
   | {
       readonly kind: 'line';
       readonly x1: number;
@@ -37,6 +50,8 @@ export interface ParamDef {
   /** Also used as translation key (`footprint.param.<key>`). */
   readonly key: string;
   readonly type: 'int' | 'enum';
+  /** Display unit: `grid` values are hole steps (shown with their length in mm). */
+  readonly unit?: 'grid' | 'mm';
   readonly default: ParamValue;
   readonly min?: number;
   readonly max?: number;
@@ -96,4 +111,28 @@ export function samePins(a: readonly PinDef[], b: readonly PinDef[]): boolean {
     const o = byId.get(p.id);
     return o !== undefined && o.col === p.offset.col && o.row === p.offset.row;
   });
+}
+
+/**
+ * Reads a numeric parameter, falling back to the default and clamping it to
+ * the allowed range or option list. Footprint `build` functions use this so
+ * that invalid parameters can never produce broken geometry.
+ */
+export function numParam(def: ParamDef, params: ParamValues): number {
+  const fallback = Number(def.default);
+  const raw = Number(params[def.key] ?? fallback);
+  let value = Number.isFinite(raw) ? raw : fallback;
+  if (def.type === 'int') {
+    value = Math.round(value);
+  }
+  if (def.min !== undefined) {
+    value = Math.max(def.min, value);
+  }
+  if (def.max !== undefined) {
+    value = Math.min(def.max, value);
+  }
+  if (def.options && !def.options.map(Number).includes(value)) {
+    value = fallback;
+  }
+  return value;
 }

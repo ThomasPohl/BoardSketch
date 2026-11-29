@@ -49,6 +49,9 @@ export const en = {
     param: {
       pitch: 'Pitch',
       pins: 'Pins',
+      diameter: 'Diameter',
+      size: 'Size',
+      rowSpacing: 'Row spacing',
     },
   },
   conflict: {
