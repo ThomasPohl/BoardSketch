@@ -181,6 +181,50 @@ export const to92: FootprintDef = {
   },
 };
 
+/**
+ * TO-220 standing upright (MOSFETs such as IRLZ44N, regulators, power
+ * transistors). Legs in one row with 2.54 mm pitch; the metal tab is on the
+ * right of the unrotated body (the back of the part).
+ */
+export const to220: FootprintDef = {
+  id: 'to220',
+  category: 'semiconductor',
+  designatorPrefix: 'Q',
+  params: [],
+  build() {
+    return {
+      pins: [pin('1', 0, 0), pin('2', 0, 1), pin('3', 0, 2)],
+      body: [
+        // 10 mm wide, 4.5 mm deep incl. tab
+        { kind: 'rect', x: -0.6, y: -1, w: 1.25, h: 4, r: 0.05 },
+        { kind: 'rect', x: 0.65, y: -1, w: 0.5, h: 4, style: 'mark' },
+      ],
+    };
+  },
+};
+
+/**
+ * NTC thermistor (e.g. 10 k B3950), radial disc or epoxy bead. Pin ids are
+ * plain numbers because an NTC has no polarity.
+ */
+export const ntc: FootprintDef = {
+  id: 'ntc',
+  category: 'passive',
+  designatorPrefix: 'RT',
+  params: [radialPitch],
+  build(params) {
+    const p = numParam(radialPitch, params);
+    const r = Math.max(0.6, p / 2 + 0.1);
+    return {
+      pins: [pin('1', 0, 0), pin('2', 0, p)],
+      body: [
+        { kind: 'circle', cx: 0, cy: p / 2, r },
+        { kind: 'text', x: 0, y: p / 2, text: 'ϑ' },
+      ],
+    };
+  },
+};
+
 export const dip: FootprintDef = {
   id: 'dip',
   category: 'ic',
@@ -275,9 +319,11 @@ export const BUILTIN_FOOTPRINTS: readonly FootprintDef[] = [
   capacitorCeramic,
   capacitorElectrolytic,
   trimmer,
+  ntc,
   diodeAxial,
   led,
   to92,
+  to220,
   dip,
   pinHeader,
   terminalBlock,
