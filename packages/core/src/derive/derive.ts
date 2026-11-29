@@ -53,6 +53,8 @@ export function derive(doc: BoardDocument, library?: FootprintLibrary): DerivedM
 
   // --- Occupancy (pins + top-side wire ends) ----------------------------
   const occupancy = new Map<HoleKey, Occupant[]>();
+  /** First position seen for each occupied hole key. */
+  const positions = new Map<HoleKey, GridPos>();
   const placed: { occupant: Occupant; pos: GridPos }[] = [];
   const addOccupant = (occupant: Occupant, pos: GridPos) => {
     if (!isOnBoard(board, pos)) {
@@ -66,6 +68,7 @@ export function derive(doc: BoardDocument, library?: FootprintLibrary): DerivedM
       list.push(occupant);
     } else {
       occupancy.set(key, [occupant]);
+      positions.set(key, pos);
     }
   };
 
@@ -101,11 +104,9 @@ export function derive(doc: BoardDocument, library?: FootprintLibrary): DerivedM
   }
 
   for (const [key, occupants] of occupancy) {
-    if (occupants.length > 1) {
-      const first = placed.find((p) => holeKey(p.pos) === key);
-      if (first) {
-        conflicts.push({ kind: 'multi-occupied', holes: [first.pos], occupants });
-      }
+    const pos = positions.get(key);
+    if (occupants.length > 1 && pos) {
+      conflicts.push({ kind: 'multi-occupied', holes: [pos], occupants });
     }
   }
 
