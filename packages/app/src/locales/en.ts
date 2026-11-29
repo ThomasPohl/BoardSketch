@@ -23,9 +23,13 @@ export const en = {
       label: 'View',
       top: 'Component side',
       bottom: 'Copper side (mirrored)',
+      topShort: 'Top',
+      bottomShort: 'Bottom',
     },
   },
   toolbar: {
+    file: 'File',
+    export: 'Export',
     new: 'New',
     example: 'Example',
     undo: 'Undo',
@@ -104,6 +108,8 @@ export const en = {
   },
   panel: {
     parts: 'Parts',
+    search: 'Search parts',
+    noMatch: 'No matching part',
   },
   inspector: {
     title: 'Properties',

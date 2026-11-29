@@ -7,12 +7,15 @@ import { PrintDialog } from '../board/PrintBoard';
 import { ImportNetlistButton } from '../board/ReferenceCheck';
 import { fitView, zoomBy } from '../commands/zoom';
 import { type Tool, uiStore, useUiStore } from '../store/uiStore';
+import { Menu } from './Menu';
 
 const TOOLS: readonly Exclude<Tool, 'place' | 'paste'>[] = ['select', 'cut', 'wire'];
+const SIDES: readonly Side[] = ['top', 'bottom'];
 
 export function ToolBar() {
   const { t } = useTranslation();
   const tool = useUiStore((s) => s.tool);
+  const view = useUiStore((s) => s.view);
   const wireSide = useUiStore((s) => s.wireSide);
   const placeFootprint = useUiStore((s) => s.placeFootprint);
   const autoCutIc = useUiStore((s) => s.autoCutIc);
@@ -22,18 +25,20 @@ export function ToolBar() {
   const [optimizing, setOptimizing] = useState(false);
   return (
     <div className="tools" role="toolbar" aria-label={t('tool.label')}>
-      {TOOLS.map((id) => (
-        <button
-          key={id}
-          type="button"
-          className={tool === id ? 'active' : undefined}
-          aria-pressed={tool === id}
-          title={t(`tool.${id}Hint`)}
-          onClick={() => ui.setTool(id)}
-        >
-          {t(`tool.${id}`)}
-        </button>
-      ))}
+      <fieldset className="segmented" aria-label={t('tool.label')}>
+        {TOOLS.map((id) => (
+          <button
+            key={id}
+            type="button"
+            className={tool === id ? 'active' : undefined}
+            aria-pressed={tool === id}
+            title={t(`tool.${id}Hint`)}
+            onClick={() => ui.setTool(id)}
+          >
+            {t(`tool.${id}`)}
+          </button>
+        ))}
+      </fieldset>
       {tool === 'wire' && (
         <select
           aria-label={t('inspector.wireSide')}
@@ -54,6 +59,21 @@ export function ToolBar() {
           {t('check.autoCut')}
         </label>
       )}
+      <span className="divider" />
+      <fieldset className="segmented" aria-label={t('board.view.label')}>
+        {SIDES.map((side) => (
+          <button
+            key={side}
+            type="button"
+            className={view === side ? 'active' : undefined}
+            aria-pressed={view === side}
+            title={t(`board.view.${side}`)}
+            onClick={() => ui.setView(side)}
+          >
+            {t(`board.view.${side}Short`)}
+          </button>
+        ))}
+      </fieldset>
       <span className="divider" />
       <button
         type="button"
@@ -84,12 +104,24 @@ export function ToolBar() {
       <button type="button" title={t('optimize.buttonHint')} onClick={() => setOptimizing(true)}>
         {t('optimize.button')}
       </button>
-      <button type="button" title={t('export.buttonHint')} onClick={() => setExporting(true)}>
-        {t('export.button')}
-      </button>
-      <button type="button" title={t('print.buttonHint')} onClick={() => setPrinting(true)}>
-        {t('print.button')}
-      </button>
+      <Menu
+        label={t('toolbar.export')}
+        align="end"
+        items={[
+          {
+            id: 'image',
+            label: t('export.button'),
+            title: t('export.buttonHint'),
+            onSelect: () => setExporting(true),
+          },
+          {
+            id: 'print',
+            label: t('print.button'),
+            title: t('print.buttonHint'),
+            onSelect: () => setPrinting(true),
+          },
+        ]}
+      />
       {exporting && <ExportImageDialog onClose={() => setExporting(false)} />}
       {printing && <PrintDialog onClose={() => setPrinting(false)} />}
       {optimizing && <OptimizeDialog onClose={() => setOptimizing(false)} />}

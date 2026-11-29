@@ -4,6 +4,7 @@ import {
   type FootprintCategory,
   type Rotation,
 } from '@board-sketch/core';
+import { type KeyboardEvent, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { footprintName } from '../i18n/names';
 import { documentStore } from '../store/documentStore';
@@ -32,15 +33,47 @@ export function PartPicker() {
   const { t } = useTranslation();
   const tool = useUiStore((s) => s.tool);
   const active = useUiStore((s) => s.placeFootprint);
+  const [query, setQuery] = useState('');
+
+  const needle = query.trim().toLocaleLowerCase();
+  const matches = (text: string) => text.toLocaleLowerCase().includes(needle);
+  const groups = CATEGORIES.flatMap((category) => {
+    const categoryName = t(`footprint.category.${category}`);
+    const all = BUILTIN_FOOTPRINTS.filter((f) => f.category === category);
+    const parts = matches(categoryName) ? all : all.filter((f) => matches(footprintName(t, f.id)));
+    return parts.length > 0 ? [{ category, categoryName, parts }] : [];
+  });
+
+  const onKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'Escape' && query !== '') {
+      e.stopPropagation();
+      setQuery('');
+    } else if (e.key === 'Enter') {
+      const first = groups[0]?.parts[0];
+      if (first) {
+        startPlacing(first.id);
+      }
+    }
+  };
 
   return (
     <nav className="panel part-picker" aria-label={t('panel.parts')}>
       <h2>{t('panel.parts')}</h2>
-      {CATEGORIES.map((category) => (
+      <input
+        type="search"
+        className="part-search"
+        placeholder={t('panel.search')}
+        aria-label={t('panel.search')}
+        value={query}
+        onChange={(e) => setQuery(e.target.value)}
+        onKeyDown={onKeyDown}
+      />
+      {groups.length === 0 && <p className="hint">{t('panel.noMatch')}</p>}
+      {groups.map(({ category, categoryName, parts }) => (
         <section key={category}>
-          <h3>{t(`footprint.category.${category}`)}</h3>
+          <h3>{categoryName}</h3>
           <ul>
-            {BUILTIN_FOOTPRINTS.filter((f) => f.category === category).map((f) => (
+            {parts.map((f) => (
               <li key={f.id}>
                 <button
                   type="button"
