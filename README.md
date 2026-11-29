@@ -4,7 +4,32 @@ Web-based open-source tool for laying out stripboard (Veroboard) circuits.
 
 BoardSketch keeps pins in the data model, derives occupancy and nets from it and highlights connected holes live while you design. Later versions will check your layout against a netlist (e.g. from KiCad).
 
-> **Status:** early development, nothing usable yet.
+**Try it:** <https://thomaspohl.github.io/BoardSketch/> – runs entirely in the browser, nothing is uploaded.
+
+> **Status:** early development. The core editor works; file format and features may still change.
+
+## Features
+
+- **Board:** any size, horizontal or vertical strips, component side and mirrored copper side view
+- **Parts:** resistor, ceramic and electrolytic capacitor, trimmer, NTC, diode, LED, TO-92, TO-220, DIP ICs (4–40 pins), pin header, terminal block – all parametric (pitch, pin count, size)
+- **Resistors:** colour bands drawn from the value (`220`, `4k7`, `4,7 kΩ`, `R47`, `1M5`), 4 or 5 bands, power rating from 1/8 to 2 W with real body sizes, standing mount at pitch 1–2, and a warning when the body does not fit the pitch
+- **Editing:** place, move, rotate, delete, rubber-band selection, strip cuts (knife or drill), wire bridges on either side, undo/redo, zoom and pan, keyboard shortcuts
+- **Checks:** live nets (hover or click a hole to highlight everything connected to it) and conflicts such as two pins in one hole or a pin on a drilled hole
+- **Shopping list:** bill of materials with equal parts merged, board size and wire lengths, optional IC sockets; tick off, copy as text, download as CSV or print
+- **Files:** save and open `.boardsketch.json` (versioned, readable JSON), automatic backup in the browser
+
+### Keyboard shortcuts
+
+| Key | Action |
+|---|---|
+| V / C / W | Select / cut / wire tool |
+| R | Rotate selection (or the part being placed) |
+| Del, arrow keys | Delete, move selection |
+| Ctrl+A | Select all |
+| Ctrl+Z, Ctrl+Shift+Z / Ctrl+Y | Undo, redo |
+| Ctrl+S, Ctrl+O | Save, open |
+| + / − / 0 | Zoom in, out, fit board |
+| Esc | Back to select tool, clear selection, release pinned net |
 
 ## Development
 
@@ -19,10 +44,16 @@ pnpm lint         # Biome lint + format check
 pnpm build        # production build of the editor
 ```
 
+CI runs lint, typecheck, tests and build on every pull request and deploys `main` to GitHub Pages.
+
 ## Repository layout
 
-- [`packages/core`](packages/core) – `@board-sketch/core`: data model, footprint library, net derivation, file format. No DOM, no UI, no translated strings.
+- [`packages/core`](packages/core) – `@board-sketch/core`: data model, footprint library, net derivation, bill of materials, file format. No DOM, no UI, no translated strings.
 - [`packages/app`](packages/app) – `@board-sketch/app`: web editor (React, SVG, i18n).
+
+### Adding a footprint
+
+Footprints are pure functions from parameters to pins and body shapes (`packages/core/src/library/builtin.ts`). A new one needs an entry in `BUILTIN_FOOTPRINTS`, its pin string in the library test and a name in every language. Never change the pins of a published footprint id – saved files are compared against the library – add a new id instead.
 
 ## Languages
 
