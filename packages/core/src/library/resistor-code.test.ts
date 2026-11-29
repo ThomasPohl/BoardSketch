@@ -63,21 +63,16 @@ describe('colorCode', () => {
 
   it('reads back the value it encodes', () => {
     const digit = (c: string) => DIGIT_COLORS.indexOf(c as BandColor);
-    const multiplier = (c: string) =>
-      c === 'silver' ? 0.01 : c === 'gold' ? 0.1 : 10 ** digit(c);
+    const multiplier = (c: string) => (c === 'silver' ? 0.01 : c === 'gold' ? 0.1 : 10 ** digit(c));
     fc.assert(
-      fc.property(
-        fc.integer({ min: 10, max: 99 }),
-        fc.integer({ min: -2, max: 9 }),
-        (sig, exp) => {
-          const ohms = Number((sig * 10 ** exp).toPrecision(12));
-          const code = colorCode(ohms, 4);
-          expect(code).not.toBeNull();
-          const [a = '', b = '', m = ''] = code?.value ?? [];
-          const decoded = (digit(a) * 10 + digit(b)) * multiplier(m);
-          expect(decoded).toBeCloseTo(ohms, 6);
-        },
-      ),
+      fc.property(fc.integer({ min: 10, max: 99 }), fc.integer({ min: -2, max: 9 }), (sig, exp) => {
+        const ohms = Number((sig * 10 ** exp).toPrecision(12));
+        const code = colorCode(ohms, 4);
+        expect(code).not.toBeNull();
+        const [a = '', b = '', m = ''] = code?.value ?? [];
+        const decoded = (digit(a) * 10 + digit(b)) * multiplier(m);
+        expect(decoded).toBeCloseTo(ohms, 6);
+      }),
     );
   });
 

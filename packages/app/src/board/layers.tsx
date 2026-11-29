@@ -239,14 +239,7 @@ function Shape({ shape }: { shape: BodyShape }) {
         />
       );
     case 'circle':
-      return (
-        <circle
-          className={shapeClass(shape)}
-          cx={shape.cx}
-          cy={shape.cy}
-          r={shape.r}
-        />
-      );
+      return <circle className={shapeClass(shape)} cx={shape.cx} cy={shape.cy} r={shape.r} />;
     case 'line':
       return (
         <line className="shape-line" x1={shape.x1} y1={shape.y1} x2={shape.x2} y2={shape.y2} />

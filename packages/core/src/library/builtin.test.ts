@@ -70,8 +70,9 @@ describe('built-in footprint pins', () => {
 
 describe('parameter handling', () => {
   it('clamps out-of-range and replaces invalid values', () => {
-    expect(pinsOf('resistor-axial', { pitch: 99 })).toBe('1@0,0 2@0,10');
-    expect(pinsOf('resistor-axial', { pitch: 1 })).toBe('1@0,0 2@0,3');
+    expect(pinsOf('resistor-axial', { pitch: 99 })).toBe('1@0,0 2@0,12');
+    expect(pinsOf('resistor-axial', { pitch: 0 })).toBe('1@0,0 2@0,1');
+    expect(pinsOf('diode-axial', { pitch: 1 })).toBe('A@0,0 K@0,3');
     expect(pinsOf('resistor-axial', { pitch: 'x' })).toBe('1@0,0 2@0,4');
     expect(pinsOf('dip', { pins: 7 })).toBe(pinsOf('dip'));
   });

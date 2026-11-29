@@ -67,7 +67,7 @@ describe('components', () => {
 
   it('rebuilds pins when params change', () => {
     const doc = setComponentParams(withResistor(), 'r', { pitch: 6 }, builtinLibrary);
-    expect(doc.components[0]?.params).toEqual({ pitch: 6 });
+    expect(doc.components[0]?.params).toEqual({ pitch: 6, power: 0.25, bands: 4 });
     expect(doc.components[0]?.pins[1]?.offset).toEqual(pos(0, 6));
   });
 

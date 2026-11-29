@@ -175,7 +175,8 @@ export const de = {
     standing: 'Stehend (Rastermaß 1–2), von oben gesehen.',
     tooLong:
       'Der Körper ({{length}} mm) passt nicht in dieses Rastermaß. Liegend braucht er mindestens {{min}} Löcher, oder stehend mit Rastermaß 1–2.',
-    tooThick: 'Der Körper ({{diameter}} mm) verdeckt das andere Loch. Rastermaß 2 oder mehr wählen.',
+    tooThick:
+      'Der Körper ({{diameter}} mm) verdeckt das andere Loch. Rastermaß 2 oder mehr wählen.',
     color: {
       black: 'schwarz',
       brown: 'braun',

@@ -54,7 +54,12 @@ export interface BomOptions {
 
 export const DIP_SOCKET = 'dip-socket';
 
-const CATEGORY_ORDER: readonly FootprintCategory[] = ['passive', 'semiconductor', 'ic', 'connector'];
+const CATEGORY_ORDER: readonly FootprintCategory[] = [
+  'passive',
+  'semiconductor',
+  'ic',
+  'connector',
+];
 const WIRE_END_MM = 5;
 
 const natural = (a: string, b: string) => a.localeCompare(b, 'en', { numeric: true });
@@ -93,7 +98,11 @@ export function buildBom(
     string,
     { line: Omit<BomLine, 'designators' | 'quantity'>; designators: string[] }
   >();
-  const add = (key: string, line: Omit<BomLine, 'designators' | 'quantity'>, designator: string) => {
+  const add = (
+    key: string,
+    line: Omit<BomLine, 'designators' | 'quantity'>,
+    designator: string,
+  ) => {
     const group = groups.get(key) ?? { line, designators: [] };
     group.designators.push(designator);
     groups.set(key, group);
