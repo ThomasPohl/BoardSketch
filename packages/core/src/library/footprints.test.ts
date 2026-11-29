@@ -29,7 +29,8 @@ describe('push button', () => {
     const board = { cols: 12, rows: 8, stripDirection: 'horizontal' as const };
     const model = derive(withButton(createEmptyDocument(board)));
     expect(netAt(model, pos(2, 2))?.id).not.toBe(netAt(model, pos(2, 4))?.id);
-    expect(netAt(model, pos(2, 2))?.pins.map((p) => p.pinId).sort()).toEqual(['1', '2']);
+    const pins = netAt(model, pos(2, 2))?.pins ?? [];
+    expect(pins.map((p) => p.pinId).sort()).toEqual(['1', '2']);
   });
 
   it('keeps the internal connections when saved and loaded', () => {
