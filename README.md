@@ -20,16 +20,16 @@ BoardSketch keeps pins in the data model, derives occupancy and nets from it and
 
 ### Keyboard shortcuts
 
-| Key | Action |
-|---|---|
-| V / C / W | Select / cut / wire tool |
-| R | Rotate selection (or the part being placed) |
-| Del, arrow keys | Delete, move selection |
-| Ctrl+A | Select all |
-| Ctrl+Z, Ctrl+Shift+Z / Ctrl+Y | Undo, redo |
-| Ctrl+S, Ctrl+O | Save, open |
-| + / − / 0 | Zoom in, out, fit board |
-| Esc | Back to select tool, clear selection, release pinned net |
+| Key                           | Action                                                   |
+| ----------------------------- | -------------------------------------------------------- |
+| V / C / W                     | Select / cut / wire tool                                 |
+| R                             | Rotate selection (or the part being placed)              |
+| Del, arrow keys               | Delete, move selection                                   |
+| Ctrl+A                        | Select all                                               |
+| Ctrl+Z, Ctrl+Shift+Z / Ctrl+Y | Undo, redo                                               |
+| Ctrl+S, Ctrl+O                | Save, open                                               |
+| + / − / 0                     | Zoom in, out, fit board                                  |
+| Esc                           | Back to select tool, clear selection, release pinned net |
 
 ## Development
 
