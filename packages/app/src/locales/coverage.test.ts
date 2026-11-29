@@ -4,6 +4,7 @@ import {
   type ConflictKind,
   type FileError,
   type FootprintCategory,
+  type SchematicWarningKind,
 } from '@board-sketch/core';
 import { describe, expect, it } from 'vitest';
 import { LANGUAGES } from '../i18n/languages';
@@ -14,6 +15,7 @@ const _conflicts: Record<ConflictKind, string> = en.conflict;
 const _categories: Record<FootprintCategory, string> = en.footprint.category;
 const _fileErrors: Record<FileError['kind'], string> = en.notice.fileError;
 const _bandColors: Record<BandColor, string> = en.resistor.color;
+const _schematicWarnings: Record<SchematicWarningKind, string> = en.schematic.warning;
 
 describe('translations', () => {
   it.each(LANGUAGES.map((l) => [l.code, l.resources] as const))(

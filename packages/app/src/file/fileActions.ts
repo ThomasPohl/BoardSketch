@@ -12,7 +12,7 @@ import { hasContent, type KeyValueStorage, readAutosave, writeAutosave } from '.
 import { fileStore } from './fileStore';
 
 export const APP_VERSION = '0.1.0';
-const GENERATOR = `BoardSketch ${APP_VERSION}`;
+export const GENERATOR = `BoardSketch ${APP_VERSION}`;
 const AUTOSAVE_DELAY_MS = 400;
 
 const present = () => documentStore.getState().history.present;
@@ -28,6 +28,7 @@ function resetView() {
   ui.setPinned(null);
   ui.setTool('select');
   ui.setCamera(null);
+  ui.setSchematicCamera(null);
 }
 
 /** Replaces the document (new board, example, opened file). */

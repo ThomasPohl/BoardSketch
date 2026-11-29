@@ -26,6 +26,12 @@ export interface ComponentInstance {
   readonly designator: string;
   /** "10k" */
   readonly value?: string;
+  /**
+   * Concrete part for the schematic pinout, e.g. `bc547` for a TO-92 (`PartDef.id`).
+   * Unset: recognised from the value, otherwise a generic symbol is used.
+   * `none` forces the generic symbol. Never affects pins, nets or the layout.
+   */
+  readonly part?: string;
 }
 
 /** Break in a copper strip. */

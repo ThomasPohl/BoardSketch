@@ -6,9 +6,12 @@ import {
   colorCode,
   GRID_PITCH_MM,
   isSelectionEmpty,
+  NO_PART,
   type ParamDef,
   parseResistance,
+  partsFor,
   refreshComponentPins,
+  resolvePart,
   removeItems,
   resistorAxial,
   resistorGeometry,
@@ -17,6 +20,7 @@ import {
   type StripDirection,
   setBoard,
   setComponentParams,
+  setComponentPart,
   setWireSide,
   updateComponentLabels,
 } from '@board-sketch/core';
@@ -191,6 +195,51 @@ function BoardSection({ board }: { board: Board }) {
   );
 }
 
+/**
+ * Pinout for the schematic, for parts whose pins do not say what they do
+ * (transistors, regulators, ICs). Never changes the board.
+ */
+function PartSelect({ component }: { component: ComponentInstance }) {
+  const { t } = useTranslation();
+  const { apply } = documentStore.getState();
+  const choices = partsFor(component);
+  if (choices.length === 0) {
+    return null;
+  }
+  const resolved = resolvePart(component);
+  const { part: _chosen, ...withoutPart } = component;
+  const recognised = resolvePart(withoutPart).part;
+  const value =
+    component.part === NO_PART || choices.some((p) => p.id === component.part)
+      ? component.part
+      : '';
+  return (
+    <>
+      <label className="field">
+        <span>{t('inspector.part.label')}</span>
+        <select
+          value={value}
+          onChange={(e) => apply((d) => setComponentPart(d, component.id, e.target.value))}
+        >
+          <option value="">
+            {t('inspector.part.auto', { name: recognised?.name ?? t('inspector.part.generic') })}
+          </option>
+          {choices.map((p) => (
+            <option key={p.id} value={p.id}>
+              {p.name}
+            </option>
+          ))}
+          <option value={NO_PART}>{t('inspector.part.generic')}</option>
+        </select>
+      </label>
+      {!resolved.part && component.part !== NO_PART && (
+        <p className="hint">{t('inspector.part.genericHint')}</p>
+      )}
+      {resolved.mismatch && <p className="warning">{t('inspector.part.mismatch')}</p>}
+    </>
+  );
+}
+
 function ComponentSection({ component }: { component: ComponentInstance }) {
   const { t } = useTranslation();
   const model = useDerived();
@@ -235,6 +284,7 @@ function ComponentSection({ component }: { component: ComponentInstance }) {
         </label>
       ))}
       {def === resistorAxial && <ResistorInfo component={component} />}
+      <PartSelect component={component} />
       {!def && <p className="warning">{t('inspector.unknownFootprint')}</p>}
       {outdated && (
         <p className="warning">

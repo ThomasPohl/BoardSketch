@@ -15,6 +15,7 @@ BoardSketch keeps pins in the data model, derives occupancy and nets from it and
 - **Resistors:** colour bands drawn from the value (`220`, `4k7`, `4,7 kΩ`, `R47`, `1M5`), 4 or 5 bands, power rating from 1/8 to 2 W with real body sizes, standing mount at pitch 1–2, and a warning when the body does not fit the pitch
 - **Editing:** place, move, rotate, delete, rubber-band selection, strip cuts (knife or drill), wire bridges on either side, undo/redo, zoom and pan, keyboard shortcuts
 - **Checks:** live nets (hover or click a hole to highlight everything connected to it) and conflicts such as two pins in one hole or a pin on a drilled hole
+- **Schematic:** drawn automatically from the board – press S or use the switch in the header. Power nets (GND, VCC) get power symbols, other nets are wired or labelled. Hovering a net highlights it in both views. Transistors, regulators and ICs get real symbols when their type is recognised from the value (`BC547`, `NE555`, `7805`, …) or chosen in the properties. Export as SVG, KiCad netlist (`.net`) or SPICE netlist (`.cir`), or print
 - **Shopping list:** bill of materials with equal parts merged, board size and wire lengths, optional IC sockets; tick off, copy as text, download as CSV or print
 - **Files:** save and open `.boardsketch.json` (versioned, readable JSON), automatic backup in the browser
 
@@ -22,6 +23,7 @@ BoardSketch keeps pins in the data model, derives occupancy and nets from it and
 
 | Key                           | Action                                                   |
 | ----------------------------- | -------------------------------------------------------- |
+| S                             | Switch between board and schematic                       |
 | V / C / W                     | Select / cut / wire tool                                 |
 | R                             | Rotate selection (or the part being placed)              |
 | Del, arrow keys               | Delete, move selection                                   |
@@ -48,7 +50,7 @@ CI runs lint, typecheck, tests and build on every pull request and deploys `main
 
 ## Repository layout
 
-- [`packages/core`](packages/core) – `@board-sketch/core`: data model, footprint library, net derivation, bill of materials, file format. No DOM, no UI, no translated strings.
+- [`packages/core`](packages/core) – `@board-sketch/core`: data model, footprint library, net derivation, bill of materials, schematic (netlist, symbols, layout, exports), file format. No DOM, no UI, no translated strings.
 - [`packages/app`](packages/app) – `@board-sketch/app`: web editor (React, SVG, i18n).
 
 ### Adding a footprint
