@@ -654,11 +654,7 @@ export function layoutSchematic(
    * pin, or else at the end of a short extra wire (sideways, straight on, or
    * sideways with the label still pointing away from the pin).
    */
-  const findLabel = (
-    net: NetlistNet,
-    st: Stub,
-    kind: NetLabel['kind'],
-  ): Placement | undefined => {
+  const findLabel = (net: NetlistNet, st: Stub, kind: NetLabel['kind']): Placement | undefined => {
     const make = (at: Point, dir: Dir): NetLabel => ({
       netId: net.id,
       name: net.name,
