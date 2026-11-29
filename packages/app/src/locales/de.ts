@@ -51,6 +51,8 @@ export const de = {
     readError: '„{{name}}“ konnte nicht gelesen werden.',
     autosaveFailed:
       'Dieser Browser erlaubt kein Zwischenspeichern. Bitte speichere deine Arbeit als Datei.',
+    updateAvailable: 'Eine neue Version von BoardSketch ist verfügbar.',
+    reload: 'Neu laden',
     fileError: {
       'invalid-json': '„{{name}}“ ist keine gültige JSON-Datei.',
       'not-boardsketch': '„{{name}}“ ist keine BoardSketch-Datei.',

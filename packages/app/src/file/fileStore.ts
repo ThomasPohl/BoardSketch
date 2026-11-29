@@ -8,7 +8,9 @@ export type Notice =
   | { readonly kind: 'saved'; readonly name: string }
   | { readonly kind: 'file-error'; readonly name: string; readonly error: FileError }
   | { readonly kind: 'read-error'; readonly name: string }
-  | { readonly kind: 'autosave-failed' };
+  | { readonly kind: 'autosave-failed' }
+  /** A new version of the offline app has been downloaded. */
+  | { readonly kind: 'update-available' };
 
 export interface FileState {
   /** File name the document was opened from or last saved to. */

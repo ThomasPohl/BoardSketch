@@ -53,6 +53,8 @@ export const en = {
     saved: 'Saved as “{{name}}” in your downloads.',
     readError: '“{{name}}” could not be read.',
     autosaveFailed: 'This browser does not allow saving a copy. Save your work as a file.',
+    updateAvailable: 'A new version of BoardSketch is available.',
+    reload: 'Reload',
     fileError: {
       'invalid-json': '“{{name}}” is not a valid JSON file.',
       'not-boardsketch': '“{{name}}” is not a BoardSketch file.',

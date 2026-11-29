@@ -2,9 +2,10 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
 import { createDemoBoard } from './demo/demoBoard';
-import { restoreSession, startAutosave } from './file/fileActions';
+import { openFile, restoreSession, startAutosave } from './file/fileActions';
+import { handleLaunchedFiles, registerServiceWorker } from './file/offline';
+import i18n from './i18n';
 import { persistUiSettings } from './store/uiSettings';
-import './i18n';
 import './styles.css';
 
 const root = document.getElementById('root');
@@ -28,6 +29,14 @@ if (storage) {
   startAutosave(storage);
   persistUiSettings(storage);
 }
+
+// Offline app: only for the production build, the dev server serves changing modules.
+if (import.meta.env.PROD) {
+  void registerServiceWorker(import.meta.env.BASE_URL);
+}
+// "Open with BoardSketch" from the file manager (installed app, Chromium).
+const confirmDiscard = () => window.confirm(i18n.t('file.confirmDiscard'));
+handleLaunchedFiles((file) => void openFile(file, confirmDiscard));
 
 createRoot(root).render(
   <StrictMode>
