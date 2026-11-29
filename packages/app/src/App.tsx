@@ -17,6 +17,7 @@ import { zoomAt } from './board/camera';
 import { createDemoBoard } from './demo/demoBoard';
 import { hasContent } from './file/autosave';
 import {
+  copyShareLink,
   MAX_PROJECT_NAME,
   openFile,
   projectName,
@@ -444,6 +445,13 @@ export function App() {
           onClick={() => replaceDocument(createDemoBoard(), files.confirmDiscard)}
         >
           {t('toolbar.example')}
+        </button>
+        <button
+          type="button"
+          title={t('share.buttonHint')}
+          onClick={() => void copyShareLink((url) => window.prompt(t('share.copyManually'), url))}
+        >
+          {t('share.button')}
         </button>
         <button type="button" onClick={() => setShoppingList(true)} title={t('bom.buttonHint')}>
           {t('bom.button')}

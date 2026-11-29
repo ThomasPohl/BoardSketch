@@ -5,7 +5,10 @@ import { fileStore, type Notice, useFileStore } from './fileStore';
 /** Notices that only confirm something disappear on their own; problems stay. */
 const AUTO_HIDE_MS = 5000;
 const isProblem = (n: Notice) =>
-  n.kind === 'file-error' || n.kind === 'read-error' || n.kind === 'autosave-failed';
+  n.kind === 'file-error' ||
+  n.kind === 'read-error' ||
+  n.kind === 'autosave-failed' ||
+  (n.kind === 'link-copied' && n.long);
 
 export function NoticeBar() {
   const { t } = useTranslation();
@@ -43,6 +46,12 @@ export function NoticeBar() {
       break;
     case 'autosave-failed':
       text = t('notice.autosaveFailed');
+      break;
+    case 'link-copied':
+      text = notice.long ? t('notice.linkCopiedLong') : t('notice.linkCopied');
+      break;
+    case 'link-opened':
+      text = t('notice.linkOpened', { name: notice.name });
       break;
     case 'file-error': {
       const { error } = notice;

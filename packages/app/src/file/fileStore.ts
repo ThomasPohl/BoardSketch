@@ -8,7 +8,10 @@ export type Notice =
   | { readonly kind: 'saved'; readonly name: string }
   | { readonly kind: 'file-error'; readonly name: string; readonly error: FileError }
   | { readonly kind: 'read-error'; readonly name: string }
-  | { readonly kind: 'autosave-failed' };
+  | { readonly kind: 'autosave-failed' }
+  /** `long`: the link may be too long for some chats and forums. */
+  | { readonly kind: 'link-copied'; readonly long: boolean }
+  | { readonly kind: 'link-opened'; readonly name: string };
 
 export interface FileState {
   /** File name the document was opened from or last saved to. */
