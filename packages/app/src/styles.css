@@ -708,3 +708,138 @@ body {
     border: none;
   }
 }
+
+/* Shopping list */
+.shopping-list {
+  width: min(56rem, calc(100vw - 2rem));
+  max-height: calc(100vh - 2rem);
+  padding: 1rem 1.25rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--panel);
+  color: var(--fg);
+  font-size: 0.9rem;
+}
+
+.shopping-list::backdrop {
+  background: rgb(0 0 0 / 0.35);
+}
+
+.shopping-list > header {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.shopping-list h2 {
+  flex: 1;
+  margin: 0;
+  font-size: 1.1rem;
+}
+
+.shopping-list .close {
+  font: inherit;
+  font-size: 1.3rem;
+  line-height: 1;
+  border: none;
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.shopping-list .check {
+  display: block;
+  margin: 0.5rem 0;
+}
+
+.shopping-list table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 0.5rem 0 1rem;
+}
+
+.shopping-list th,
+.shopping-list td {
+  padding: 0.35rem 0.5rem;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  vertical-align: top;
+}
+
+.shopping-list th {
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+}
+
+.shopping-list .qty {
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.shopping-list .value {
+  font-weight: 600;
+}
+
+.shopping-list .details,
+.shopping-list .refs {
+  color: var(--muted);
+}
+
+.shopping-list tr.done td:not(:first-child) {
+  text-decoration: line-through;
+  opacity: 0.5;
+}
+
+.shopping-list .actions button {
+  font: inherit;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Printing with the shopping list open prints only the list, as a paper checklist. */
+@media print {
+  body:has(.shopping-list[open]) .app > :not(.shopping-list) {
+    display: none;
+  }
+
+  body:has(.shopping-list[open]),
+  body:has(.shopping-list[open]) #root,
+  body:has(.shopping-list[open]) .app {
+    display: block;
+    height: auto;
+    background: #fff;
+  }
+
+  .shopping-list {
+    position: static;
+    width: auto;
+    max-height: none;
+    border: none;
+    padding: 0;
+    color: #000;
+    background: #fff;
+  }
+
+  .shopping-list .close,
+  .shopping-list .actions,
+  .shopping-list .check {
+    display: none;
+  }
+
+  .shopping-list .details,
+  .shopping-list .refs,
+  .shopping-list th {
+    color: #444;
+  }
+}

@@ -1,3 +1,4 @@
+export * from './bom/bom';
 export * from './derive/derive';
 export * from './derive/pins';
 export * from './derive/union-find';

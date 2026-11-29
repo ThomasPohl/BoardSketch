@@ -7,7 +7,6 @@ import {
   GRID_PITCH_MM,
   isSelectionEmpty,
   type ParamDef,
-  type ParamValue,
   parseResistance,
   refreshComponentPins,
   resistorAxial,
@@ -23,6 +22,7 @@ import {
 } from '@board-sketch/core';
 import { type KeyboardEvent, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { formatOhms, mm, optionLabel } from '../i18n/format';
 import { footprintName, paramName } from '../i18n/names';
 import { useDerived } from '../store/derived';
 import { documentStore, useDocument, useSelection } from '../store/documentStore';
@@ -98,38 +98,6 @@ function NumberInput({
       }}
     />
   );
-}
-
-/** Power ratings as printed in catalogues. */
-const WATT_FRACTIONS: Readonly<Record<string, string>> = {
-  '0.125': '1/8',
-  '0.25': '1/4',
-  '0.5': '1/2',
-};
-
-const mm = (n: number) => n.toFixed(2).replace(/\.?0+$/, '');
-
-function optionLabel(def: ParamDef, value: ParamValue): string {
-  if (def.unit === 'grid' && typeof value === 'number') {
-    return `${value} (${mm(value * GRID_PITCH_MM)} mm)`;
-  }
-  if (def.unit === 'W') {
-    return `${WATT_FRACTIONS[String(value)] ?? value} W`;
-  }
-  return def.unit === 'mm' ? `${value} mm` : String(value);
-}
-
-const SI_PREFIXES = [
-  [1e9, 'G'],
-  [1e6, 'M'],
-  [1e3, 'k'],
-] as const;
-
-/** Resistance with SI prefix in the UI language, e.g. "4,7 kΩ". */
-function formatOhms(ohms: number, language: string): string {
-  const [factor, prefix] = SI_PREFIXES.find(([f]) => ohms >= f) ?? [1, ''];
-  const n = new Intl.NumberFormat(language, { maximumFractionDigits: 3 }).format(ohms / factor);
-  return `${n} ${prefix}Ω`;
 }
 
 /** Colour band swatch with its name as tooltip. */

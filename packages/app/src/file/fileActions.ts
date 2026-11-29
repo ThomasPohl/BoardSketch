@@ -76,11 +76,9 @@ export function currentFile(now = new Date()): BoardSketchFile {
 
 export const currentFileText = (): string => serializeFile(currentFile());
 
-/** Downloads the document as a file. */
-export function saveFile(defaultName: string) {
-  const { fileName } = fileStore.getState();
-  const name = fileName ?? `${defaultName}${FILE_EXTENSION}`;
-  const blob = new Blob([currentFileText()], { type: 'application/json' });
+/** Lets the browser download `text` as a file called `name`. */
+export function downloadText(name: string, text: string, type: string) {
+  const blob = new Blob([text], { type });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
@@ -90,6 +88,13 @@ export function saveFile(defaultName: string) {
   a.remove();
   // Give the browser time to start the download before releasing the data.
   setTimeout(() => URL.revokeObjectURL(url), 10_000);
+}
+
+/** Downloads the document as a file. */
+export function saveFile(defaultName: string) {
+  const { fileName } = fileStore.getState();
+  const name = fileName ?? `${defaultName}${FILE_EXTENSION}`;
+  downloadText(name, currentFileText(), 'application/json');
   fileStore.getState().markSaved(name, present());
   fileStore.getState().setNotice({ kind: 'saved', name });
 }

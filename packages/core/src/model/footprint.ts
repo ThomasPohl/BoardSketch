@@ -81,6 +81,11 @@ export interface ParamDef {
   readonly max?: number;
   readonly step?: number;
   readonly options?: readonly ParamValue[];
+  /**
+   * Whether the parameter matters when buying the part (default true).
+   * False for e.g. the lead spacing of axial parts, which are bent to fit.
+   */
+  readonly purchase?: boolean;
 }
 
 export type FootprintCategory = 'passive' | 'semiconductor' | 'ic' | 'connector';
@@ -92,6 +97,11 @@ export interface FootprintDef {
   /** "R", "C", "U", … */
   readonly designatorPrefix: string;
   readonly params: readonly ParamDef[];
+  /**
+   * Whether a value is needed to buy the part (default true). False for parts
+   * fully described by their parameters, such as pin headers.
+   */
+  readonly needsValue?: boolean;
   /** Pure function from parameters to pins and body. */
   build(params: ParamValues): { pins: readonly PinDef[]; body: readonly BodyShape[] };
   /**

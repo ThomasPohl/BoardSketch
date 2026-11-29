@@ -47,6 +47,7 @@ const axialPitch: ParamDef = {
   default: 4,
   min: 3,
   max: 10,
+  purchase: false,
 };
 const radialPitch: ParamDef = {
   key: 'pitch',
@@ -103,6 +104,7 @@ const resistorPitch: ParamDef = {
   default: 4,
   min: 1,
   max: 12,
+  purchase: false,
 };
 const resistorPower: ParamDef = {
   key: 'power',
@@ -388,6 +390,7 @@ export const pinHeader: FootprintDef = {
   id: 'pin-header',
   category: 'connector',
   designatorPrefix: 'J',
+  needsValue: false,
   params: [headerPins],
   build(params) {
     const n = numParam(headerPins, params);
@@ -405,6 +408,7 @@ export const terminalBlock: FootprintDef = {
   id: 'terminal-block',
   category: 'connector',
   designatorPrefix: 'J',
+  needsValue: false,
   params: [terminalPins],
   build(params) {
     const n = numParam(terminalPins, params);
