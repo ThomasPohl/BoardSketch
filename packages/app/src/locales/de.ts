@@ -46,6 +46,9 @@ export const de = {
     param: {
       pitch: 'Rastermaß',
       pins: 'Pins',
+      diameter: 'Durchmesser',
+      size: 'Größe',
+      rowSpacing: 'Reihenabstand',
     },
   },
   conflict: {
