@@ -1172,6 +1172,60 @@ button.link {
   }
 }
 
+/* Assembly mode: the current step is selected, everything else is dimmed. */
+.assembly-mode .component:not(.selected),
+.assembly-mode .wire:not(.selected),
+.assembly-mode .layer-cuts > :not(.selected),
+.assembly-mode .component-label {
+  opacity: 0.25;
+}
+
+.assembly-panel {
+  position: absolute;
+  left: 50%;
+  bottom: 0.75rem;
+  transform: translateX(-50%);
+  width: min(40rem, calc(100% - 1.5rem));
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--panel);
+  box-shadow: 0 2px 8px #0003;
+}
+
+.assembly-panel p {
+  margin: 0 0 0.4rem;
+}
+
+.assembly-progress {
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.assembly-step {
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+
+.assembly-step.done {
+  text-decoration: line-through;
+  color: var(--muted);
+}
+
+.assembly-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0.5rem 0;
+}
+
+/* Large touch targets for a tablet next to the workbench. */
+.assembly-actions button {
+  min-height: 2.75rem;
+  min-width: 6rem;
+  font-size: 1rem;
+}
+
 /* 1:1 board print (cut and assembly sheet), only present while printing. */
 .print-sheet {
   display: none;

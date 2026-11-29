@@ -1,3 +1,4 @@
+export * from './assembly/steps';
 export * from './bom/bom';
 export * from './check/hints';
 export * from './check/ic-cuts';

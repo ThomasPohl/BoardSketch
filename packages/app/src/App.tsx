@@ -18,6 +18,7 @@ import {
 } from '@board-sketch/core';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { AssemblyPanel } from './board/AssemblyPanel';
 import { BoardView } from './board/BoardView';
 import { zoomAt } from './board/camera';
 import { ExportImageDialog } from './board/ExportImageDialog';
@@ -504,6 +505,7 @@ export function App() {
   const view = useUiStore((s) => s.view);
   const setView = useUiStore((s) => s.setView);
   const mainView = useUiStore((s) => s.mainView);
+  const assembly = useUiStore((s) => s.assembly);
   useKeyboardShortcuts();
   useClipboard();
   const files = useFileCommands();
@@ -536,6 +538,15 @@ export function App() {
           onClick={() => replaceDocument(createDemoBoard(), files.confirmDiscard)}
         >
           {t('toolbar.example')}
+        </button>
+        <button
+          type="button"
+          className={assembly ? 'active' : undefined}
+          aria-pressed={assembly}
+          title={t('assembly.buttonHint')}
+          onClick={() => uiStore.getState().setAssembly(!assembly)}
+        >
+          {t('assembly.button')}
         </button>
         <button
           type="button"
@@ -585,6 +596,7 @@ export function App() {
           <>
             <ToolBar />
             <BoardView title={t('board.title')} />
+            {assembly && <AssemblyPanel />}
             <ReferenceCheckPanel />
             <LayoutHints />
           </>
