@@ -247,6 +247,22 @@ export const de = {
       silver: 'silber',
     },
   },
+  check: {
+    hints_one: '{{count}} Hinweis zum Layout',
+    hints_other: '{{count}} Hinweise zum Layout',
+    'ic-rows-shorted':
+      '{{component}}: Pins {{pins}} sind über einen Streifen kurzgeschlossen. Trenne den Streifen zwischen den Pinreihen.',
+    'ic-rows-shorted-short': 'Gegenüberliegende Pins dieses ICs sind über Streifen verbunden.',
+    'pin-shorted-to-itself':
+      '{{component}}: Beide Pins liegen auf demselben Netz, das Bauteil ist wirkungslos. Trenne den Streifen dazwischen.',
+    'ic-possibly-rotated':
+      '{{component}}: Versorgungspin {{pins}} ist mit der anderen Versorgung oder einem Ausgang verbunden. Ist das Bauteil verdreht?',
+    'redundant-cut': 'Dieser Schnitt trennt keine Pins und kann entfallen.',
+    'redundant-wire': 'Diese Brücke verbindet bereits verbundene Löcher und kann entfallen.',
+    cutUnderIc: 'Streifen unter IC trennen',
+    autoCut: 'Streifen unter ICs trennen',
+    autoCutHint: 'Beim Platzieren eines ICs die Streifen zwischen den Pinreihen trennen',
+  },
   conflict: {
     'multi-occupied': 'Loch ist mehrfach belegt',
     'pin-on-drilled-hole': 'Pin liegt auf einem gebohrten Loch',
