@@ -158,6 +158,25 @@ export const en = {
     cancel: 'Cancel',
     download: 'Download',
   },
+  print: {
+    button: 'Print…',
+    buttonHint: 'Print the board at 1:1 scale as cut and assembly sheet',
+    title: 'Print board at 1:1',
+    sheets: 'Sheets',
+    preset: {
+      both: 'Cut sheet and assembly sheet',
+      cut: 'Cut sheet only',
+      assembly: 'Assembly sheet only',
+    },
+    cut: 'Cut sheet (copper side, mirrored)',
+    cutHint: 'Lay it on the copper side of the board and mark the cuts and solder bridges.',
+    assembly: 'Assembly sheet (component side)',
+    assemblyHint: 'Parts with designators and values, and the wire bridges on top.',
+    scaleHint:
+      'In the browser\'s print dialog, set the scale to 100 % and turn off "Fit to page", otherwise the holes will not match the board.',
+    check: 'This ruler must measure exactly {{mm}} mm. If not, the page was scaled while printing.',
+    print: 'Print',
+  },
   status: {
     hole: 'Hole {{label}}',
     noHole: 'Point at a hole to see its net, click to pin it',

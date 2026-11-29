@@ -22,9 +22,17 @@ import { visualOf } from './visuals';
 
 const EMPTY: ReadonlySet<string> = new Set();
 
+/**
+ * What is drawn: `all` like the editor; `cut` only copper, cuts (large
+ * markers) and copper-side bridges, for marking cuts on the real board;
+ * `assembly` parts and top-side wires, without copper-side items.
+ */
+export type ImageContent = 'all' | 'cut' | 'assembly';
+
 export interface BoardImageOptions {
   /** Title of the image (project name); defaults to "BoardSketch". */
   readonly title?: string;
+  readonly content?: ImageContent;
   /** `bottom` = copper side, mirrored left–right like the board view. */
   readonly side: Side;
   /** Row and column labels around the board. */
@@ -61,6 +69,9 @@ function BoardImage({
   css: string;
 }) {
   const { board } = doc;
+  const content = options.content ?? 'all';
+  const parts = content !== 'cut';
+  const copper = content !== 'assembly';
   const mirrored = options.side === 'bottom';
   const mirror = mirrored ? `translate(${board.cols - 1} 0) scale(-1 1)` : undefined;
   const net = options.highlight ? netAt(model, options.highlight) : undefined;
@@ -73,7 +84,7 @@ function BoardImage({
   return (
     <svg
       xmlns="http://www.w3.org/2000/svg"
-      className={`board view-${options.side}`}
+      className={`board view-${options.side} content-${content}`}
       viewBox={`${b.x} ${b.y} ${b.w} ${b.h}`}
       width={`${(b.w * GRID_PITCH_MM).toFixed(2)}mm`}
       height={`${(b.h * GRID_PITCH_MM).toFixed(2)}mm`}
@@ -82,24 +93,26 @@ function BoardImage({
       <style>{css}</style>
       <g transform={mirror}>
         <StaticLayer board={board} />
-        <CutLayer board={board} cuts={doc.cuts} />
+        {copper && <CutLayer board={board} cuts={doc.cuts} />}
         {net && <NetLayer board={board} net={net} cuts={doc.cuts} className="net-active" />}
-        <WireLayer wires={doc.wires} side="bottom" highlighted={netWires} />
-        <g className="layer-components">
-          {doc.components.map((c) => (
-            <ComponentGraphic
-              key={c.id}
-              visual={visualOf(c)}
-              selected={false}
-              netPins={netPins.get(c.id) ?? EMPTY}
-              problem={false}
-            />
-          ))}
-        </g>
-        <WireLayer wires={doc.wires} side="top" highlighted={netWires} />
+        {copper && <WireLayer wires={doc.wires} side="bottom" highlighted={netWires} />}
+        {parts && (
+          <g className="layer-components">
+            {doc.components.map((c) => (
+              <ComponentGraphic
+                key={c.id}
+                visual={visualOf(c)}
+                selected={false}
+                netPins={netPins.get(c.id) ?? EMPTY}
+                problem={false}
+              />
+            ))}
+          </g>
+        )}
+        {parts && <WireLayer wires={doc.wires} side="top" highlighted={netWires} />}
       </g>
       {options.coordinates && <LabelLayer board={board} mirrored={mirrored} />}
-      {options.labels && (
+      {parts && options.labels && (
         <g className="layer-component-labels">
           {doc.components.map((c) => (
             <ComponentLabel key={c.id} component={c} board={board} mirrored={mirrored} />
@@ -110,9 +123,16 @@ function BoardImage({
   );
 }
 
+/** Extra rules for the cut sheet: cut markers large enough to find on the real board. */
+const CUT_SHEET_CSS = `
+.content-cut .cut-gap, .content-cut .cut-hole { fill: #fff; stroke: #000; stroke-width: 0.08; }
+.content-cut .cut-hole { r: 0.42; }
+.content-cut .wires-bottom .wire line { stroke-width: 0.22; }
+`;
+
 /** Stand-alone SVG file text: styles inlined, light colours, 2.54 mm per hole. */
 export function boardSvg(doc: BoardDocument, model: DerivedModel, options: BoardImageOptions) {
-  const css = boardExportCss(documentRules());
+  const css = boardExportCss(documentRules()) + CUT_SHEET_CSS;
   const markup = renderToStaticMarkup(
     <BoardImage doc={doc} model={model} options={options} css={css} />,
   );
