@@ -67,6 +67,7 @@ export const en = {
       'newer-version':
         '“{{name}}” was made with a newer BoardSketch (file version {{version}}). Please update.',
       invalid: '“{{name}}” is damaged (problem at {{path}}).',
+      'too-large': '“{{name}}” is too large to open (too many parts, wires or cuts).',
     },
   },
   share: {

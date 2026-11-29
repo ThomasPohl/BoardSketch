@@ -16,6 +16,12 @@ export const SHARE_PARAM = 'doc';
 /** Links longer than this may be cut off by chats, forums and mail clients. */
 export const LONG_LINK = 8000;
 
+/**
+ * Largest decompressed size of a shared file. Deflate expands up to about
+ * 1000:1, so a crafted link could otherwise grow to gigabytes before parsing.
+ */
+export const MAX_SHARED_BYTES = 5_000_000;
+
 function toBase64Url(bytes: Uint8Array): string {
   let binary = '';
   for (let i = 0; i < bytes.length; i += 0x8000) {
@@ -44,17 +50,36 @@ export async function encodeShare(file: BoardSketchFile): Promise<string> {
   return toBase64Url(await pipe(json, new CompressionStream('deflate-raw')));
 }
 
+/** Decompresses to text, or returns `null` as soon as the output exceeds `limit` bytes. */
+async function inflate(bytes: Uint8Array<ArrayBuffer>, limit: number): Promise<string | null> {
+  const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+  const reader = stream.getReader();
+  const decoder = new TextDecoder();
+  let text = '';
+  let size = 0;
+  let chunk = await reader.read();
+  while (!chunk.done) {
+    size += chunk.value.byteLength;
+    if (size > limit) {
+      await reader.cancel();
+      return null;
+    }
+    text += decoder.decode(chunk.value, { stream: true });
+    chunk = await reader.read();
+  }
+  return text + decoder.decode();
+}
+
 /** Decodes and validates a shared file like an opened one. */
-export async function decodeShare(encoded: string): Promise<ParseResult> {
-  let text: string;
+export async function decodeShare(encoded: string, limit = MAX_SHARED_BYTES): Promise<ParseResult> {
+  let text: string | null;
   try {
-    const bytes = await pipe(fromBase64Url(encoded), new DecompressionStream('deflate-raw'));
-    text = new TextDecoder().decode(bytes);
+    text = await inflate(fromBase64Url(encoded), limit);
   } catch {
     const error: FileError = { kind: 'invalid-json' };
     return { ok: false, error };
   }
-  return parseFile(text);
+  return text === null ? { ok: false, error: { kind: 'too-large' } } : parseFile(text);
 }
 
 /** The full link: `base` without any fragment, plus `#doc=…`. */

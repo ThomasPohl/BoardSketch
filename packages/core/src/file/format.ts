@@ -24,6 +24,22 @@ export const MAX_BOARD_SIZE = 500;
 /** Coordinates may lie off the board (shown as conflicts), but within reason. */
 const MAX_COORD = 10_000;
 
+/**
+ * Upper limits for loaded files, far above any real stripboard layout. They
+ * keep crafted or damaged files (and share links) from freezing the app.
+ */
+export const FILE_LIMITS = {
+  /** Characters of the whole JSON text. */
+  text: 32_000_000,
+  components: 5_000,
+  pinsPerComponent: 256,
+  wires: 20_000,
+  cuts: 50_000,
+  referenceComponents: 5_000,
+  referenceNets: 20_000,
+  nodesPerNet: 5_000,
+} as const;
+
 export interface FileMeta {
   readonly title?: string;
   /** ISO 8601 */
@@ -57,7 +73,9 @@ export type FileError =
   | { readonly kind: 'invalid-json' }
   | { readonly kind: 'not-boardsketch' }
   | { readonly kind: 'newer-version'; readonly version: number }
-  | { readonly kind: 'invalid'; readonly path: string };
+  | { readonly kind: 'invalid'; readonly path: string }
+  /** More text or items than `FILE_LIMITS` allows. */
+  | { readonly kind: 'too-large' };
 
 export type ParseResult =
   | { readonly ok: true; readonly file: BoardSketchFile }
@@ -80,6 +98,8 @@ class Invalid extends Error {
 
 const isObject = (v: unknown): v is Raw => typeof v === 'object' && v !== null && !Array.isArray(v);
 
+class TooLarge extends Error {}
+
 function obj(v: unknown, path: string): Raw {
   if (!isObject(v)) {
     throw new Invalid(path);
@@ -87,9 +107,12 @@ function obj(v: unknown, path: string): Raw {
   return v;
 }
 
-function arr(v: unknown, path: string): unknown[] {
+function arr(v: unknown, path: string, max: number): unknown[] {
   if (!Array.isArray(v)) {
     throw new Invalid(path);
+  }
+  if (v.length > max) {
+    throw new TooLarge();
   }
   return v;
 }
@@ -179,11 +202,12 @@ function params(v: unknown, path: string): Record<string, ParamValue> {
 function component(v: unknown, path: string, ids: Set<string>): ComponentInstance {
   const o = obj(v, path);
   const pinIds = new Set<string>();
+  const pins = arr(o.pins, `${path}.pins`, FILE_LIMITS.pinsPerComponent);
   return {
     id: uniqueId(o.id, `${path}.id`, ids),
     footprint: str(o.footprint, `${path}.footprint`),
     params: params(o.params ?? {}, `${path}.params`),
-    pins: arr(o.pins, `${path}.pins`).map((p, i) => pin(p, `${path}.pins[${i}]`, pinIds)),
+    pins: pins.map((p, i) => pin(p, `${path}.pins[${i}]`, pinIds)),
     position: pos(o.position, `${path}.position`),
     rotation: oneOf<Rotation>(o.rotation, ROTATIONS, `${path}.rotation`),
     designator: str(o.designator, `${path}.designator`),
@@ -215,7 +239,8 @@ function cut(v: unknown, path: string, ids: Set<string>): Cut {
 function referenceNetlist(v: unknown): ReferenceNetlist {
   const path = 'document.reference';
   const o = obj(v, path);
-  const components = arr(o.components, `${path}.components`).map((c, i): ReferenceComponent => {
+  const refs = arr(o.components, `${path}.components`, FILE_LIMITS.referenceComponents);
+  const components = refs.map((c, i): ReferenceComponent => {
     const p = `${path}.components[${i}]`;
     const r = obj(c, p);
     return {
@@ -224,12 +249,13 @@ function referenceNetlist(v: unknown): ReferenceNetlist {
       ...opt('footprint', optStr(r.footprint, `${p}.footprint`)),
     };
   });
-  const nets = arr(o.nets, `${path}.nets`).map((n, i): ReferenceNet => {
+  const nets = arr(o.nets, `${path}.nets`, FILE_LIMITS.referenceNets).map((n, i): ReferenceNet => {
     const p = `${path}.nets[${i}]`;
     const r = obj(n, p);
+    const nodes = arr(r.nodes, `${p}.nodes`, FILE_LIMITS.nodesPerNet);
     return {
       name: str(r.name, `${p}.name`),
-      nodes: arr(r.nodes, `${p}.nodes`).map((x, j): ReferenceNode => {
+      nodes: nodes.map((x, j): ReferenceNode => {
         const q = `${p}.nodes[${j}]`;
         const node = obj(x, q);
         return {
@@ -247,13 +273,15 @@ function referenceNetlist(v: unknown): ReferenceNetlist {
 export function validateDocument(v: unknown): BoardDocument {
   const o = obj(v, 'document');
   const ids = new Set<string>();
+  const validBoard = board(o.board);
+  const components = arr(o.components, 'document.components', FILE_LIMITS.components);
+  const wires = arr(o.wires, 'document.wires', FILE_LIMITS.wires);
+  const cuts = arr(o.cuts, 'document.cuts', FILE_LIMITS.cuts);
   return {
-    board: board(o.board),
-    components: arr(o.components, 'document.components').map((c, i) =>
-      component(c, `document.components[${i}]`, ids),
-    ),
-    wires: arr(o.wires, 'document.wires').map((w, i) => wire(w, `document.wires[${i}]`, ids)),
-    cuts: arr(o.cuts, 'document.cuts').map((c, i) => cut(c, `document.cuts[${i}]`, ids)),
+    board: validBoard,
+    components: components.map((c, i) => component(c, `document.components[${i}]`, ids)),
+    wires: wires.map((w, i) => wire(w, `document.wires[${i}]`, ids)),
+    cuts: cuts.map((c, i) => cut(c, `document.cuts[${i}]`, ids)),
     ...(o.reference === undefined ? {} : { reference: referenceNetlist(o.reference) }),
   };
 }
@@ -275,6 +303,9 @@ function meta(v: unknown): FileMeta {
  * newer versions are rejected, unknown fields are dropped.
  */
 export function parseFile(text: string, migrations = MIGRATIONS): ParseResult {
+  if (text.length > FILE_LIMITS.text) {
+    return { ok: false, error: { kind: 'too-large' } };
+  }
   let raw: unknown;
   try {
     raw = JSON.parse(text);
@@ -304,6 +335,9 @@ export function parseFile(text: string, migrations = MIGRATIONS): ParseResult {
   } catch (e) {
     if (e instanceof Invalid) {
       return { ok: false, error: { kind: 'invalid', path: e.path } };
+    }
+    if (e instanceof TooLarge) {
+      return { ok: false, error: { kind: 'too-large' } };
     }
     throw e;
   }

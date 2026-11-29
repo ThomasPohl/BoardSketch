@@ -120,6 +120,25 @@ describe('derive – wires', () => {
     expect(sameNet(d, pos(0, 0), pos(0, 1))).toBe(false);
     expect(derive(d).conflicts.map((c) => c.kind)).toEqual(['pin-on-drilled-hole']);
   });
+
+  it('assigns a wire with one drilled end to the net of the other end', () => {
+    const d = doc(H, {
+      cuts: [{ id: 'c', kind: 'hole', at: pos(0, 0) }],
+      wires: [{ id: 'w', from: pos(0, 0), to: pos(2, 1), side: 'top' }],
+    });
+    expect(netAt(derive(d), pos(2, 1))?.wires).toEqual(['w']);
+  });
+
+  it('puts a wire with both ends drilled in no net', () => {
+    const d = doc(H, {
+      cuts: [
+        { id: 'a', kind: 'hole', at: pos(0, 0) },
+        { id: 'b', kind: 'hole', at: pos(0, 1) },
+      ],
+      wires: [{ id: 'w', from: pos(0, 0), to: pos(0, 1), side: 'top' }],
+    });
+    expect(derive(d).nets.flatMap((n) => n.wires)).toEqual([]);
+  });
 });
 
 describe('derive – components', () => {

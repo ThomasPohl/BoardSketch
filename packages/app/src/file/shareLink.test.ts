@@ -60,4 +60,11 @@ describe('share links', () => {
     expect(sharedFromHash('#other=1')).toBeNull();
     expect(sharedFromHash('')).toBeNull();
   });
+
+  it('stops decompressing a link that inflates beyond the limit', async () => {
+    const file = createFile(createDemoBoard(), { ...meta, title: ' '.repeat(100_000) });
+    const encoded = await encodeShare(file);
+    expect(await decodeShare(encoded, 50_000)).toEqual({ ok: false, error: { kind: 'too-large' } });
+    expect((await decodeShare(encoded)).ok).toBe(true);
+  });
 });
