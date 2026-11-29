@@ -59,12 +59,17 @@ export interface BomOptions {
 
 export const DIP_SOCKET = 'dip-socket';
 
+/** Whether a footprint fits a DIP IC socket: dual in-line ICs, not modules (they use headers). */
+export const takesIcSocket = (def: FootprintDef | undefined): boolean =>
+  def?.dualInline === true && def.category === 'ic';
+
 const CATEGORY_ORDER: readonly FootprintCategory[] = [
   'passive',
   'semiconductor',
   'ic',
   'connector',
   'electromechanical',
+  'module',
 ];
 const WIRE_END_MM = 5;
 
@@ -128,7 +133,7 @@ export function buildBom(
       { footprint: c.footprint, category: def?.category, value, params },
       c.designator,
     );
-    if (options.icSockets && def?.dualInline) {
+    if (options.icSockets && takesIcSocket(def)) {
       const socketParams = params.filter((p) => p.key === 'pins' || p.key === 'rowSpacing');
       add(
         `${DIP_SOCKET}|${socketParams.map((p) => `${p.key}=${p.value}`).join('&')}`,

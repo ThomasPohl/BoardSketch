@@ -42,6 +42,8 @@ export interface PartDef {
   readonly pins: readonly PartPin[];
   /** Device letter for SPICE (Q, M, X, …). */
   readonly spice: 'Q' | 'M' | 'X' | 'U';
+  /** The footprint always is this product (modules): used even without a matching value. */
+  readonly ofFootprint?: true;
 }
 
 const p = (id: string, name: string, role?: PinRole, side?: BoxSide): PartPin => ({
@@ -362,8 +364,90 @@ export const BUILTIN_PARTS: readonly PartDef[] = [
     ],
     spice: 'X',
   },
+  // --- Modules ------------------------------------------------------------
+  {
+    id: 'arduino-nano',
+    name: 'Arduino Nano',
+    footprint: 'arduino-nano',
+    match: /^(ARDUINO)?NANO/,
+    symbol: 'box',
+    pins: [
+      p('1', 'D1/TX', 'passive', 'left'),
+      p('2', 'D0/RX', 'passive', 'left'),
+      p('3', 'RESET', 'in', 'left'),
+      p('4', 'GND', 'gnd', 'bottom'),
+      p('5', 'D2', 'passive', 'left'),
+      p('6', 'D3', 'passive', 'left'),
+      p('7', 'D4', 'passive', 'left'),
+      p('8', 'D5', 'passive', 'left'),
+      p('9', 'D6', 'passive', 'left'),
+      p('10', 'D7', 'passive', 'left'),
+      p('11', 'D8', 'passive', 'left'),
+      p('12', 'D9', 'passive', 'left'),
+      p('13', 'D10', 'passive', 'left'),
+      p('14', 'D11', 'passive', 'left'),
+      p('15', 'D12', 'passive', 'left'),
+      p('16', 'D13', 'passive', 'right'),
+      p('17', '3V3', 'supply', 'top'),
+      p('18', 'AREF', 'in', 'right'),
+      p('19', 'A0', 'passive', 'right'),
+      p('20', 'A1', 'passive', 'right'),
+      p('21', 'A2', 'passive', 'right'),
+      p('22', 'A3', 'passive', 'right'),
+      p('23', 'A4', 'passive', 'right'),
+      p('24', 'A5', 'passive', 'right'),
+      p('25', 'A6', 'passive', 'right'),
+      p('26', 'A7', 'passive', 'right'),
+      p('27', '5V', 'supply', 'top'),
+      p('28', 'RESET', 'in', 'right'),
+      p('29', 'GND', 'gnd', 'bottom'),
+      p('30', 'VIN', 'supply', 'top'),
+    ],
+    spice: 'X',
+    ofFootprint: true,
+  },
+  {
+    id: 'esp32-devkit',
+    name: 'ESP32 DevKit V1 (30 pins)',
+    footprint: 'esp32-devkit',
+    match: /^ESP32/,
+    symbol: 'box',
+    pins: [
+      p('1', 'EN', 'in', 'left'),
+      p('2', 'D36/VP', 'in', 'left'),
+      p('3', 'D39/VN', 'in', 'left'),
+      p('4', 'D34', 'in', 'left'),
+      p('5', 'D35', 'in', 'left'),
+      p('6', 'D32', 'passive', 'left'),
+      p('7', 'D33', 'passive', 'left'),
+      p('8', 'D25', 'passive', 'left'),
+      p('9', 'D26', 'passive', 'left'),
+      p('10', 'D27', 'passive', 'left'),
+      p('11', 'D14', 'passive', 'left'),
+      p('12', 'D12', 'passive', 'left'),
+      p('13', 'D13', 'passive', 'left'),
+      p('14', 'GND', 'gnd', 'bottom'),
+      p('15', 'VIN', 'supply', 'top'),
+      p('16', '3V3', 'supply', 'top'),
+      p('17', 'GND', 'gnd', 'bottom'),
+      p('18', 'D15', 'passive', 'right'),
+      p('19', 'D2', 'passive', 'right'),
+      p('20', 'D4', 'passive', 'right'),
+      p('21', 'D16/RX2', 'passive', 'right'),
+      p('22', 'D17/TX2', 'passive', 'right'),
+      p('23', 'D5', 'passive', 'right'),
+      p('24', 'D18', 'passive', 'right'),
+      p('25', 'D19', 'passive', 'right'),
+      p('26', 'D21', 'passive', 'right'),
+      p('27', 'D3/RX0', 'passive', 'right'),
+      p('28', 'D1/TX0', 'passive', 'right'),
+      p('29', 'D22', 'passive', 'right'),
+      p('30', 'D23', 'passive', 'right'),
+    ],
+    spice: 'X',
+    ofFootprint: true,
+  },
 ];
-
 const PARTS_BY_ID: ReadonlyMap<string, PartDef> = new Map(BUILTIN_PARTS.map((d) => [d.id, d]));
 
 /** Value of `ComponentInstance.part` that forces the generic symbol. */
@@ -397,11 +481,14 @@ export function partsFor(component: ComponentInstance): PartDef[] {
   return BUILTIN_PARTS.filter((d) => partFits(d, component));
 }
 
-export type PartSource = 'chosen' | 'value' | 'none';
+export type PartSource = 'chosen' | 'value' | 'footprint' | 'none';
 
 export interface ResolvedPart {
   readonly part: PartDef | undefined;
-  /** `chosen` = set by the user, `value` = recognised from the value. */
+  /**
+   * `chosen` = set by the user, `value` = recognised from the value,
+   * `footprint` = the only product with this footprint (a module).
+   */
   readonly source: PartSource;
   /** `part` is set on the component but unknown or does not fit. */
   readonly mismatch: boolean;
@@ -425,6 +512,10 @@ export function resolvePart(component: ComponentInstance): ResolvedPart {
     if (found) {
       return { part: found, source: 'value', mismatch };
     }
+  }
+  const only = BUILTIN_PARTS.find((d) => d.ofFootprint && partFits(d, component));
+  if (only) {
+    return { part: only, source: 'footprint', mismatch };
   }
   return { part: undefined, source: 'none', mismatch };
 }

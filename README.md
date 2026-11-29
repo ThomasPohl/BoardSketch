@@ -11,7 +11,7 @@ BoardSketch keeps pins in the data model, derives occupancy and nets from it and
 ## Features
 
 - **Board:** any size, horizontal or vertical strips, component side and mirrored copper side view
-- **Parts:** resistor, ceramic and electrolytic capacitor, trimmer, NTC, diode, LED, TO-92, TO-220, DIP ICs (4–40 pins), pin header, terminal block – all parametric (pitch, pin count, size)
+- **Parts:** resistor, ceramic and electrolytic capacitor, trimmer, potentiometer, NTC, inductor (axial, radial), crystal, diode, LED, TO-92, TO-126, TO-220, DIP ICs (4–40 pins), pin header, terminal block, push button, Arduino Nano and ESP32 DevKit modules – parametric where it matters (pitch, pin count, size)
 - **Resistors:** colour bands drawn from the value (`220`, `4k7`, `4,7 kΩ`, `R47`, `1M5`), 4 or 5 bands, power rating from 1/8 to 2 W with real body sizes, standing mount at pitch 1–2, and a warning when the body does not fit the pitch
 - **Editing:** place, move, rotate, delete, rubber-band selection, strip cuts (knife or drill), wire bridges on either side, undo/redo, zoom and pan, keyboard shortcuts
 - **Checks:** live nets (hover or click a hole to highlight everything connected to it) and conflicts such as two pins in one hole or a pin on a drilled hole

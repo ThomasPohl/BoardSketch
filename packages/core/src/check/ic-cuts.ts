@@ -22,7 +22,8 @@ export interface OppositePins {
 
 /**
  * Pairs of opposite pins of a two-row component (same unrotated row, one in
- * each column), or an empty list for any other component.
+ * each column) that must not be connected, or an empty list for any other
+ * component.
  */
 export function oppositePins(component: ComponentInstance): OppositePins[] {
   if (!isDualInline(component.footprint)) {
@@ -40,7 +41,8 @@ export function oppositePins(component: ComponentInstance): OppositePins[] {
   const pairs: OppositePins[] = [];
   for (const p of component.pins) {
     const q = p.offset.col === cols[0] ? right.get(p.offset.row) : undefined;
-    if (q) {
+    // Pins connected inside the part (RESET on both rows of a module) may share a strip.
+    if (q && !(p.internal && p.internal === q.internal)) {
       pairs.push({
         a: { pinId: p.id, pos: abs(p.offset) },
         b: { pinId: q.id, pos: abs(q.offset) },

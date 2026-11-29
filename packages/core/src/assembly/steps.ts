@@ -22,15 +22,24 @@ const HEIGHT_RANK: Readonly<Record<string, number>> = {
   'resistor-axial': 1,
   ntc: 1,
   'diode-axial': 2,
+  'inductor-axial': 2,
   dip: 3,
   'capacitor-ceramic': 4,
+  'crystal-hc49': 5,
+  'push-button': 5,
   led: 5,
   to92: 5,
   trimmer: 6,
+  to126: 6,
   to220: 6,
   'capacitor-electrolytic': 7,
+  'inductor-radial': 7,
+  potentiometer: 8,
   'pin-header': 8,
   'terminal-block': 8,
+  // Modules go on last: they cover the parts underneath.
+  'arduino-nano': 10,
+  'esp32-devkit': 10,
 };
 const UNKNOWN_RANK = 9;
 

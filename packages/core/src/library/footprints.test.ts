@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'vitest';
+import { buildBom } from '../bom/bom';
+import { icCutPositions, oppositePins } from '../check/ic-cuts';
 import { derive, netAt } from '../derive/derive';
 import { addComponent, createComponent } from '../edit/actions';
 import { createFile, parseFile, serializeFile } from '../file/format';
 import { type BoardDocument, createEmptyDocument } from '../model/document';
 import { samePins } from '../model/footprint';
 import type { GridPos } from '../model/grid';
-import { pushButton, to126 } from './builtin';
+import { arduinoNano, builtinLibrary, esp32DevKit, pushButton, to126 } from './builtin';
 import { resolvePart } from './parts';
 
 const pos = (col: number, row: number): GridPos => ({ col, row });
@@ -60,5 +62,37 @@ describe('TO-126', () => {
       expect(part?.symbol).toBe(symbol);
       expect(part?.pins.map((p) => p.name).join('')).toBe('ECB');
     }
+  });
+});
+
+describe('modules', () => {
+  const board = createEmptyDocument({ cols: 20, rows: 24, stripDirection: 'horizontal' });
+  const nano = createComponent(board, arduinoNano, { id: 'a1', position: pos(2, 2) });
+  const withNano = addComponent(board, nano);
+
+  it('connects the GND and RESET pins of each row inside the module', () => {
+    const model = derive(withNano);
+    // GND: pin 4 (2,5) and pin 29 (8,3); RESET: pin 3 (2,4) and pin 28 (8,4).
+    expect(netAt(model, pos(2, 5))?.id).toBe(netAt(model, pos(8, 3))?.id);
+    expect(netAt(model, pos(2, 4))?.id).toBe(netAt(model, pos(8, 4))?.id);
+  });
+
+  it('does not ask to cut the strip between the two RESET pins', () => {
+    const pairs = oppositePins(nano).map(({ a, b }) => `${a.pinId}-${b.pinId}`);
+    expect(pairs).toHaveLength(14);
+    expect(pairs).not.toContain('3-28');
+    expect(icCutPositions(withNano, nano)).toHaveLength(14);
+  });
+
+  it('uses its pinout without a value', () => {
+    expect(resolvePart(nano)).toMatchObject({ part: { id: 'arduino-nano' }, source: 'footprint' });
+    const esp = createComponent(board, esp32DevKit, { id: 'a2', position: pos(2, 2) });
+    expect(resolvePart(esp)).toMatchObject({ part: { id: 'esp32-devkit' }, source: 'footprint' });
+  });
+
+  it('needs no value and no IC socket in the shopping list', () => {
+    const bom = buildBom(withNano, builtinLibrary, { icSockets: true });
+    expect(bom.lines.map((l) => l.footprint)).toEqual(['arduino-nano']);
+    expect(bom.missingValues).toEqual([]);
   });
 });
