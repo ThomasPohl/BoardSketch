@@ -1,0 +1,21 @@
+{
+  "name": "@board-sketch/core",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Data model, footprint library and net derivation for BoardSketch",
+  "license": "Apache-2.0",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "devDependencies": {
+    "fast-check": "^4.3.0",
+    "vitest": "^3.2.4"
+  }
+}
