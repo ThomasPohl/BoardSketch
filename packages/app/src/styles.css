@@ -1136,3 +1136,45 @@ button.link {
     color: #444;
   }
 }
+
+/* 1:1 board print (cut and assembly sheet), only present while printing. */
+.print-sheet {
+  display: none;
+}
+
+@media print {
+  body:has(.print-sheet) .app {
+    display: none;
+  }
+
+  .print-sheet {
+    display: block;
+    color: #000;
+    background: #fff;
+  }
+
+  .print-page {
+    break-inside: avoid;
+    margin-bottom: 10mm;
+  }
+
+  .print-page h1 {
+    margin: 0 0 2mm;
+    font-size: 12pt;
+  }
+
+  .print-page p {
+    margin: 0 0 3mm;
+    font-size: 9pt;
+  }
+
+  .print-page img {
+    display: block;
+    max-width: none;
+    margin-bottom: 3mm;
+  }
+
+  .print-ruler {
+    display: block;
+  }
+}

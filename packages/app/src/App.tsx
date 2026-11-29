@@ -22,6 +22,7 @@ import { BoardView } from './board/BoardView';
 import { zoomAt } from './board/camera';
 import { ExportImageDialog } from './board/ExportImageDialog';
 import { LayoutHints } from './board/LayoutHints';
+import { PrintDialog } from './board/PrintBoard';
 import { createDemoBoard } from './demo/demoBoard';
 import { hasContent } from './file/autosave';
 import {
@@ -247,6 +248,7 @@ function ToolBar() {
   const autoCutIc = useUiStore((s) => s.autoCutIc);
   const ui = uiStore.getState();
   const [exporting, setExporting] = useState(false);
+  const [printing, setPrinting] = useState(false);
   return (
     <div className="tools" role="toolbar" aria-label={t('tool.label')}>
       {TOOLS.map((id) => (
@@ -310,7 +312,11 @@ function ToolBar() {
       <button type="button" title={t('export.buttonHint')} onClick={() => setExporting(true)}>
         {t('export.button')}
       </button>
+      <button type="button" title={t('print.buttonHint')} onClick={() => setPrinting(true)}>
+        {t('print.button')}
+      </button>
       {exporting && <ExportImageDialog onClose={() => setExporting(false)} />}
+      {printing && <PrintDialog onClose={() => setPrinting(false)} />}
     </div>
   );
 }

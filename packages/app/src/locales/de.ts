@@ -187,6 +187,26 @@ export const de = {
     cancel: 'Abbrechen',
     download: 'Herunterladen',
   },
+  print: {
+    button: 'Drucken…',
+    buttonHint: 'Platine im Maßstab 1:1 als Schneide- und Bestückungsblatt drucken',
+    title: 'Platine 1:1 drucken',
+    sheets: 'Blätter',
+    preset: {
+      both: 'Schneideblatt und Bestückungsblatt',
+      cut: 'Nur Schneideblatt',
+      assembly: 'Nur Bestückungsblatt',
+    },
+    cut: 'Schneideblatt (Kupferseite, gespiegelt)',
+    cutHint: 'Auf die Kupferseite der Platine legen und Schnitte und Lötbrücken markieren.',
+    assembly: 'Bestückungsblatt (Bauteilseite)',
+    assemblyHint: 'Bauteile mit Bezeichnern und Werten sowie die Drahtbrücken oben.',
+    scaleHint:
+      'Stelle im Druckdialog des Browsers die Skalierung auf 100 % und schalte „An Seite anpassen“ aus, sonst passen die Löcher nicht zur Platine.',
+    check:
+      'Dieses Lineal muss genau {{mm}} mm messen. Sonst wurde die Seite beim Drucken skaliert.',
+    print: 'Drucken',
+  },
   status: {
     hole: 'Loch {{label}}',
     noHole: 'Zeiger auf ein Loch zeigt sein Netz, Klick hält es fest',
