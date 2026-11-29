@@ -1,5 +1,6 @@
 import {
   addComponent,
+  addPos,
   addWire,
   builtinLibrary,
   type ComponentInstance,
@@ -17,6 +18,7 @@ import {
   moveItems,
   type Net,
   netAt,
+  pasteItems,
   type Point,
   resolvePins,
   samePos,
@@ -85,6 +87,7 @@ export function BoardView({ title }: Props) {
   const tool = useUiStore((s) => s.tool);
   const placeFootprint = useUiStore((s) => s.placeFootprint);
   const placeRotation = useUiStore((s) => s.placeRotation);
+  const pasteFragment = useUiStore((s) => s.pasteFragment);
   const wireSide = useUiStore((s) => s.wireSide);
   const camera = useUiStore((s) => s.camera);
 
@@ -145,6 +148,25 @@ export function BoardView({ title }: Props) {
         (p) => !isOnBoard(board, p) || model.occupancy.has(holeKey(p)) || drilled.has(holeKey(p)),
       );
   }, [ghost, doc.cuts, board, model]);
+
+  /** The paste tool's items, moved to the pointer. */
+  const pastePreview = useMemo(() => {
+    if (tool !== 'paste' || !pasteFragment || !hover) {
+      return null;
+    }
+    return {
+      components: pasteFragment.components.map((c) => ({
+        ...c,
+        position: addPos(c.position, hover),
+      })),
+      wires: pasteFragment.wires.map((w) => ({
+        ...w,
+        from: addPos(w.from, hover),
+        to: addPos(w.to, hover),
+      })),
+      cuts: pasteFragment.cuts.map((k) => ({ ...k, at: addPos(k.at, hover) })),
+    };
+  }, [tool, pasteFragment, hover]);
 
   const cutPreview = tool === 'cut' && pointer ? cutTarget(board, pointer) : null;
 
@@ -276,6 +298,21 @@ export function BoardView({ title }: Props) {
               createComponent(d, def, { id: newId(), position, rotation: placeRotation }),
             ),
           );
+        }
+        return;
+      }
+      case 'paste': {
+        const fragment = uiStore.getState().pasteFragment;
+        if (fragment) {
+          const offset = snap(p);
+          let pasted = store().selection;
+          store().apply((d) => {
+            const result = pasteItems(d, fragment, offset, newId);
+            pasted = result.selection;
+            return result.doc;
+          });
+          store().select(pasted);
+          uiStore.getState().setTool('select');
         }
         return;
       }
@@ -461,6 +498,22 @@ export function BoardView({ title }: Props) {
               ))}
             </g>
           )}
+          {pastePreview && (
+            <g className="ghost">
+              <CutLayer board={board} cuts={pastePreview.cuts} className="cut-preview" />
+              <WireLayer wires={pastePreview.wires} side="bottom" highlighted={EMPTY} />
+              {pastePreview.components.map((c) => (
+                <ComponentGraphic
+                  key={c.id}
+                  visual={visualOf(c)}
+                  selected={false}
+                  netPins={EMPTY}
+                  problem={false}
+                />
+              ))}
+              <WireLayer wires={pastePreview.wires} side="top" highlighted={EMPTY} />
+            </g>
+          )}
           {tool === 'wire' && wireStart && hover && (
             <line
               className={`wire-preview wire-preview-${wireSide}`}
@@ -470,7 +523,7 @@ export function BoardView({ title }: Props) {
               y2={hover.row}
             />
           )}
-          {tool !== 'place' && hover && (
+          {tool !== 'place' && tool !== 'paste' && hover && (
             <circle className="hole-hover" cx={hover.col} cy={hover.row} r={0.34} />
           )}
           {pinned && <circle className="hole-pinned" cx={pinned.col} cy={pinned.row} r={0.4} />}

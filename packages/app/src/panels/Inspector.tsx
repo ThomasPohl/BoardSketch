@@ -4,6 +4,7 @@ import {
   builtinLibrary,
   type ComponentInstance,
   colorCode,
+  copyItems,
   GRID_PITCH_MM,
   isSelectionEmpty,
   NO_PART,
@@ -30,6 +31,7 @@ import { formatOhms, mm, optionLabel } from '../i18n/format';
 import { footprintName, paramName } from '../i18n/names';
 import { useDerived } from '../store/derived';
 import { documentStore, useDocument, useSelection } from '../store/documentStore';
+import { uiStore } from '../store/uiStore';
 
 export const MIN_BOARD = 2;
 export const MAX_BOARD = 200;
@@ -373,6 +375,12 @@ export function Inspector() {
       <div className="actions">
         <button type="button" onClick={() => apply((d) => rotateItems(d, selection))}>
           {t('inspector.rotate')}
+        </button>
+        <button
+          type="button"
+          onClick={() => uiStore.getState().startPasting(copyItems(doc, selection))}
+        >
+          {t('inspector.duplicate')}
         </button>
         <button
           type="button"

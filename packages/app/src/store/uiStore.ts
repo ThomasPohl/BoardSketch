@@ -1,7 +1,7 @@
-import { type GridPos, type Rotation, type Side, samePos } from '@board-sketch/core';
+import { type Fragment, type GridPos, type Rotation, type Side, samePos } from '@board-sketch/core';
 import { createStore, useStore } from 'zustand';
 
-export type Tool = 'select' | 'place' | 'cut' | 'wire';
+export type Tool = 'select' | 'place' | 'paste' | 'cut' | 'wire';
 
 /** What the main area shows. */
 export type MainView = 'board' | 'schematic';
@@ -35,6 +35,8 @@ export interface UiState {
   /** Footprint id for the place tool. */
   readonly placeFootprint: string | null;
   readonly placeRotation: Rotation;
+  /** Items following the pointer for the paste tool, origin at the pointer. */
+  readonly pasteFragment: Fragment | null;
   readonly wireSide: Side;
   /** `null` = fit the whole board. */
   readonly camera: Camera | null;
@@ -50,6 +52,8 @@ export interface UiState {
   setTool(tool: Tool): void;
   startPlacing(footprint: string, rotation: Rotation): void;
   setPlaceRotation(rotation: Rotation): void;
+  /** Starts the paste tool with a fragment (also used to rotate the preview). */
+  startPasting(fragment: Fragment): void;
   setWireSide(side: Side): void;
   setCamera(camera: Camera | null): void;
   setMainView(view: MainView): void;
@@ -66,6 +70,7 @@ export const uiStore = createStore<UiState>()((set, get) => ({
   tool: 'select',
   placeFootprint: null,
   placeRotation: 0,
+  pasteFragment: null,
   wireSide: 'top',
   camera: null,
   mainView: 'board',
@@ -85,13 +90,20 @@ export const uiStore = createStore<UiState>()((set, get) => ({
     set({ view });
   },
   setTool(tool) {
-    set(tool === 'place' ? { tool } : { tool, placeFootprint: null });
+    set({
+      tool,
+      ...(tool === 'place' ? {} : { placeFootprint: null }),
+      ...(tool === 'paste' ? {} : { pasteFragment: null }),
+    });
   },
   startPlacing(placeFootprint, placeRotation) {
     set({ tool: 'place', placeFootprint, placeRotation });
   },
   setPlaceRotation(placeRotation) {
     set({ placeRotation });
+  },
+  startPasting(pasteFragment) {
+    set({ tool: 'paste', placeFootprint: null, pasteFragment });
   },
   setWireSide(wireSide) {
     set({ wireSide });
@@ -102,7 +114,9 @@ export const uiStore = createStore<UiState>()((set, get) => ({
   setMainView(mainView) {
     // Board tools do not apply to the schematic.
     set(
-      mainView === 'schematic' ? { mainView, tool: 'select', placeFootprint: null } : { mainView },
+      mainView === 'schematic'
+        ? { mainView, tool: 'select', placeFootprint: null, pasteFragment: null }
+        : { mainView },
     );
   },
   setSchematicCamera(schematicCamera) {
