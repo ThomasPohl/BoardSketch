@@ -59,12 +59,10 @@ Footprints are pure functions from parameters to pins and body shapes (`packages
 
 What the rest of BoardSketch needs to know about a kind of part is declared as a trait on the definition, never by comparing footprint ids:
 
-| Trait | Effect |
-|---|---|
-| `symbol` | Schematic symbol when no part is chosen (pin ids must match the symbol), KiCad and SPICE export |
-| `valueKind: 'resistance'` | Values compared and merged as numbers (`4k7` = `4700`) in the shopping list and the netlist check |
-| `connector` | Schematic box with all pins on one side, exported as `Conn_01xNN` |
-| `dualInline` | Strips between the pin rows are cut automatically; optional IC socket in the shopping list |
+- `symbol`: schematic symbol when no part is chosen (pin ids must match the symbol), KiCad and SPICE export.
+- `valueKind: 'resistance'`: values are compared and merged as numbers (`4k7` = `4700`) in the shopping list and the netlist check.
+- `connector`: schematic box with all pins on one side, exported as `Conn_01xNN`.
+- `dualInline`: the strips between the pin rows are cut automatically; optional IC socket in the shopping list.
 
 `library/traits.test.ts` checks every built-in footprint that declares a trait.
 
