@@ -56,8 +56,7 @@ function fakeHandle(name: string, options: { fail?: boolean; permission?: Permis
   return handle satisfies WritableHandle;
 }
 
-const boardFile = (name: string) =>
-  new File([JSON.stringify(createFile(createDemoBoard(), meta))], name);
+const boardFile = (name: string) => new File([JSON.stringify(createFile(empty, meta))], name);
 
 const wire = { id: 'w', from: { col: 1, row: 1 }, to: { col: 1, row: 4 }, side: 'top' } as const;
 const edit = () => documentStore.getState().apply((d) => addWire(d, wire));
