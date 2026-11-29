@@ -16,6 +16,7 @@ const ALLOWED: Readonly<Record<string, readonly string[]>> = {
   schematic: ['model', 'library', 'derive'],
   bom: ['model', 'library'],
   assembly: ['model', 'library', 'derive'],
+  optimize: ['model', 'derive', 'check'],
 };
 
 declare global {

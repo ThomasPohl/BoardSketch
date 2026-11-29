@@ -2,6 +2,7 @@ import { isDualInline, type Side } from '@board-sketch/core';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ExportImageDialog } from '../board/ExportImageDialog';
+import { OptimizeDialog } from '../board/OptimizeDialog';
 import { PrintDialog } from '../board/PrintBoard';
 import { ImportNetlistButton } from '../board/ReferenceCheck';
 import { fitView, zoomBy } from '../commands/zoom';
@@ -18,6 +19,7 @@ export function ToolBar() {
   const ui = uiStore.getState();
   const [exporting, setExporting] = useState(false);
   const [printing, setPrinting] = useState(false);
+  const [optimizing, setOptimizing] = useState(false);
   return (
     <div className="tools" role="toolbar" aria-label={t('tool.label')}>
       {TOOLS.map((id) => (
@@ -79,6 +81,9 @@ export function ToolBar() {
       </button>
       <span className="divider" />
       <ImportNetlistButton />
+      <button type="button" title={t('optimize.buttonHint')} onClick={() => setOptimizing(true)}>
+        {t('optimize.button')}
+      </button>
       <button type="button" title={t('export.buttonHint')} onClick={() => setExporting(true)}>
         {t('export.button')}
       </button>
@@ -87,6 +92,7 @@ export function ToolBar() {
       </button>
       {exporting && <ExportImageDialog onClose={() => setExporting(false)} />}
       {printing && <PrintDialog onClose={() => setPrinting(false)} />}
+      {optimizing && <OptimizeDialog onClose={() => setOptimizing(false)} />}
     </div>
   );
 }

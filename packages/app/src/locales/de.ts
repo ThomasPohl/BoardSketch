@@ -231,6 +231,23 @@ export const de = {
     cancel: 'Abbrechen',
     download: 'Herunterladen',
   },
+  optimize: {
+    button: 'Optimieren…',
+    buttonHint:
+      'Überflüssiges aus dem Layout entfernen und die Platine verkleinern, ohne die Schaltung zu ändern',
+    title: 'Layout optimieren',
+    intro:
+      'Vereinfacht das Layout, ohne ein Bauteil zu verschieben. Die Pins bleiben genau so verbunden wie jetzt.',
+    cuts: 'Schnitte entfernen, die nichts trennen',
+    wires: 'Drähte entfernen, die nichts Neues verbinden',
+    trim: 'Platine auf den genutzten Bereich verkleinern',
+    board: 'Platine',
+    cutsRow: 'Schnitte',
+    wiresRow: 'Drähte',
+    nothing: 'Mit diesen Optionen gibt es nichts zu vereinfachen.',
+    cancel: 'Abbrechen',
+    apply: 'Optimieren',
+  },
   print: {
     button: 'Drucken…',
     buttonHint: 'Platine im Maßstab 1:1 als Schneide- und Bestückungsblatt drucken',
