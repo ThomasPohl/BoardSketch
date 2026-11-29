@@ -75,9 +75,7 @@ export function hitTest(doc: BoardDocument, p: Point): HitItem | null {
   if (top) {
     return { kind: 'wire', id: top.id };
   }
-  const component = [...doc.components]
-    .reverse()
-    .find((c) => inRect(componentBounds(c), p.x, p.y));
+  const component = [...doc.components].reverse().find((c) => inRect(componentBounds(c), p.x, p.y));
   if (component) {
     return { kind: 'component', id: component.id };
   }

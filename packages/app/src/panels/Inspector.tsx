@@ -168,9 +168,7 @@ function ComponentSection({ component }: { component: ComponentInstance }) {
             onChange={(e) => {
               const raw = e.target.value;
               const value = p.options?.find((o) => String(o) === raw) ?? raw;
-              apply((d) =>
-                setComponentParams(d, component.id, { [p.key]: value }, builtinLibrary),
-              );
+              apply((d) => setComponentParams(d, component.id, { [p.key]: value }, builtinLibrary));
             }}
           >
             {(p.options ?? paramRange(p)).map((o) => (
@@ -225,9 +223,7 @@ export function Inspector() {
   }
 
   const single =
-    selection.components.length === 1 &&
-    selection.wires.length === 0 &&
-    selection.cuts.length === 0
+    selection.components.length === 1 && selection.wires.length === 0 && selection.cuts.length === 0
       ? doc.components.find((c) => c.id === selection.components[0])
       : undefined;
   const wires = doc.wires.filter((w) => selection.wires.includes(w.id));

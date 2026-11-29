@@ -67,7 +67,8 @@ export const de = {
     delete: 'Löschen (Entf)',
     outdated: 'Die Bibliotheksversion dieses Bauteils hat andere Pins.',
     refresh: 'Bauteil aktualisieren',
-    unknownFootprint: 'Unbekannter Bauteiltyp: Es bleibt erhalten, kann aber nicht bearbeitet werden.',
+    unknownFootprint:
+      'Unbekannter Bauteiltyp: Es bleibt erhalten, kann aber nicht bearbeitet werden.',
   },
   status: {
     hole: 'Loch {{label}}',

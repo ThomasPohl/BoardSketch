@@ -142,8 +142,7 @@ export function BoardView({ title }: Props) {
     return resolvePins(ghost)
       .map((p) => p.pos)
       .filter(
-        (p) =>
-          !isOnBoard(board, p) || model.occupancy.has(holeKey(p)) || drilled.has(holeKey(p)),
+        (p) => !isOnBoard(board, p) || model.occupancy.has(holeKey(p)) || drilled.has(holeKey(p)),
       );
   }, [ghost, doc.cuts, board, model]);
 
