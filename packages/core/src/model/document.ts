@@ -33,6 +33,11 @@ export interface ComponentInstance {
    * `none` forces the generic symbol. Never affects pins, nets or the layout.
    */
   readonly part?: string;
+  /**
+   * The layout optimizer never moves a fixed part (and keeps the board origin,
+   * so it stays on the same hole). Has no effect on pins, nets or the layout.
+   */
+  readonly fixed?: true;
 }
 
 /** Break in a copper strip. */

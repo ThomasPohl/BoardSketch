@@ -26,6 +26,7 @@ import {
   setBoard,
   setComponentParams,
   setComponentPart,
+  setComponentsFixed,
   setWireSide,
   updateComponentLabels,
 } from '@board-sketch/core';
@@ -385,6 +386,14 @@ function ComponentSection({ component }: { component: ComponentInstance }) {
           </select>
         </label>
       ))}
+      <label title={t('inspector.fixedHint')}>
+        <input
+          type="checkbox"
+          checked={component.fixed === true}
+          onChange={(e) => apply((d) => setComponentsFixed(d, [component.id], e.target.checked))}
+        />{' '}
+        {t('inspector.fixed')}
+      </label>
       {def === resistorAxial && <ResistorInfo component={component} />}
       <PartSelect component={component} />
       <PinNets component={component} />

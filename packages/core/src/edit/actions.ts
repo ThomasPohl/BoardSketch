@@ -162,6 +162,21 @@ export function setComponentPart(
   });
 }
 
+/** Marks parts as fixed (or not): the layout optimizer never moves a fixed part. */
+export function setComponentsFixed(
+  doc: BoardDocument,
+  ids: readonly string[],
+  fixed: boolean,
+): BoardDocument {
+  return mapComponents(doc, ids, (c) => {
+    if ((c.fixed === true) === fixed) {
+      return c;
+    }
+    const { fixed: _old, ...rest } = c;
+    return fixed ? { ...rest, fixed: true } : rest;
+  });
+}
+
 /** Sets parameters and rebuilds the pin snapshot from the library. */
 export function setComponentParams(
   doc: BoardDocument,

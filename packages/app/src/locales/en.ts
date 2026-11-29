@@ -111,6 +111,8 @@ export const en = {
     cols: 'Columns',
     rows: 'Rows',
     hint: 'Pick a part on the left and click on the board to place it. Drag empty space to select several items.',
+    fixed: 'Fixed in place',
+    fixedHint: 'The layout optimizer never moves this part.',
     designator: 'Designator',
     value: 'Value',
     selected_one: '{{count}} item selected',
@@ -250,6 +252,21 @@ export const en = {
     placement: 'Placement',
     placementIntro:
       'Moves and rotates parts to find a smaller board or fewer cuts and wires. Cuts and wires are laid out afresh; the circuit stays the same.',
+    boardSize: 'Board size',
+    boardSizeMode: {
+      shrink: 'Shrink to what is needed',
+      keep: 'Keep the current size',
+      grow: 'Smaller or larger, as it fits',
+    },
+    split: 'Allow breaking pin headers and terminal blocks apart',
+    splitHint:
+      'The pieces get the designator plus a letter (J1a, J1b …) and number their pins from 1 again.',
+    splitUnavailable:
+      'Not available while a netlist is loaded, its designators would no longer match.',
+    fixedNote: 'Parts marked as fixed are never moved, and stay on the same holes.',
+    previewAlt: 'Preview of the board',
+    variantSplit_one: ', {{count}} connector broken apart',
+    variantSplit_other: ', {{count}} connectors broken apart',
     effort: 'Effort',
     effortLevel: { quick: 'Quick', normal: 'Normal', thorough: 'Thorough' },
     keepSelected: 'Keep selected parts in place',

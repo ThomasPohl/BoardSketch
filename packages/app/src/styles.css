@@ -817,11 +817,42 @@ body {
 }
 
 .placement-variants li {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
   margin: 0.4rem 0;
+}
+
+.placement-variant {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.15rem;
+  width: 100%;
+  text-align: left;
+}
+
+.fixed-mark {
+  stroke: var(--selection);
+  stroke-width: 0.08;
+  stroke-dasharray: 0.16 0.12;
+  pointer-events: none;
+}
+
+.variant-preview {
+  position: fixed;
+  z-index: 10;
+  padding: 0.5rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--panel);
+  box-shadow: 0 4px 16px rgb(0 0 0 / 0.25);
+  pointer-events: none;
+}
+
+.variant-preview img {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 60vh;
+  object-fit: contain;
 }
 
 .optimize-layout p {

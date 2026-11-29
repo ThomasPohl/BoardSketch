@@ -109,6 +109,8 @@ export const de = {
     cols: 'Spalten',
     rows: 'Zeilen',
     hint: 'Links ein Bauteil wählen und auf die Platine klicken, um es zu platzieren. Auf freier Fläche ziehen, um mehrere Elemente auszuwählen.',
+    fixed: 'Fixiert',
+    fixedHint: 'Die Layout-Optimierung verschiebt dieses Bauteil nie.',
     designator: 'Bezeichner',
     value: 'Wert',
     selected_one: '{{count}} Element ausgewählt',
@@ -251,6 +253,22 @@ export const de = {
     placement: 'Platzierung',
     placementIntro:
       'Verschiebt und dreht Bauteile, um eine kleinere Platine oder weniger Schnitte und Drähte zu finden. Schnitte und Drähte werden neu verlegt; die Schaltung bleibt gleich.',
+    boardSize: 'Platinengröße',
+    boardSizeMode: {
+      shrink: 'Auf das Nötige verkleinern',
+      keep: 'Aktuelle Größe beibehalten',
+      grow: 'Kleiner oder größer, wie es passt',
+    },
+    split: 'Stiftleisten und Schraubklemmen dürfen aufgeteilt werden',
+    splitHint:
+      'Die Teile bekommen den Bezeichner plus einen Buchstaben (J1a, J1b …) und zählen ihre Pins wieder ab 1.',
+    splitUnavailable:
+      'Nicht verfügbar, solange eine Netzliste geladen ist, ihre Bezeichner würden nicht mehr passen.',
+    fixedNote:
+      'Als fixiert markierte Bauteile werden nie verschoben und bleiben auf denselben Löchern.',
+    previewAlt: 'Vorschau der Platine',
+    variantSplit_one: ', {{count}} Steckverbinder aufgeteilt',
+    variantSplit_other: ', {{count}} Steckverbinder aufgeteilt',
     effort: 'Aufwand',
     effortLevel: { quick: 'Schnell', normal: 'Normal', thorough: 'Gründlich' },
     keepSelected: 'Ausgewählte Bauteile nicht verschieben',
