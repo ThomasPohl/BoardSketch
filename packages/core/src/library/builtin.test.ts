@@ -41,6 +41,9 @@ describe('built-in footprint pins', () => {
     ['terminal-block', {}, '1@0,0 2@0,2'],
     ['terminal-block', { pins: 3 }, '1@0,0 2@0,2 3@0,4'],
     ['trimmer', {}, '1@0,0 2@0,1 3@0,2'],
+    ['to220', {}, '1@0,0 2@0,1 3@0,2'],
+    ['ntc', {}, '1@0,0 2@0,2'],
+    ['ntc', { pitch: 1 }, '1@0,0 2@0,1'],
   ] as const)('%s %o', (id, params, expected) => {
     expect(pinsOf(id, params)).toBe(expected);
   });
@@ -52,9 +55,11 @@ describe('built-in footprint pins', () => {
       'diode-axial',
       'dip',
       'led',
+      'ntc',
       'pin-header',
       'resistor-axial',
       'terminal-block',
+      'to220',
       'to92',
       'trimmer',
     ]);

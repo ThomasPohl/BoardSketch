@@ -114,6 +114,8 @@ export const en = {
     'capacitor-electrolytic': { name: 'Electrolytic capacitor (radial)' },
     led: { name: 'LED' },
     to92: { name: 'Transistor (TO-92)' },
+    to220: { name: 'Transistor / regulator (TO-220)' },
+    ntc: { name: 'NTC thermistor' },
     dip: { name: 'IC (DIP)' },
     'pin-header': { name: 'Pin header' },
     'terminal-block': { name: 'Terminal block' },

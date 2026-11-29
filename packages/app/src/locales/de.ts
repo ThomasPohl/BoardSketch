@@ -113,6 +113,8 @@ export const de = {
     'capacitor-electrolytic': { name: 'Elektrolytkondensator (radial)' },
     led: { name: 'LED' },
     to92: { name: 'Transistor (TO-92)' },
+    to220: { name: 'Transistor / Regler (TO-220)' },
+    ntc: { name: 'NTC-Thermistor' },
     dip: { name: 'IC (DIP)' },
     'pin-header': { name: 'Stiftleiste' },
     'terminal-block': { name: 'Schraubklemme' },
