@@ -23,6 +23,8 @@ import { visualOf } from './visuals';
 const EMPTY: ReadonlySet<string> = new Set();
 
 export interface BoardImageOptions {
+  /** Title of the image (project name); defaults to "BoardSketch". */
+  readonly title?: string;
   /** `bottom` = copper side, mirrored left–right like the board view. */
   readonly side: Side;
   /** Row and column labels around the board. */
@@ -76,6 +78,7 @@ function BoardImage({
       width={`${(b.w * GRID_PITCH_MM).toFixed(2)}mm`}
       height={`${(b.h * GRID_PITCH_MM).toFixed(2)}mm`}
     >
+      <title>{options.title ?? 'BoardSketch'}</title>
       <style>{css}</style>
       <g transform={mirror}>
         <StaticLayer board={board} />

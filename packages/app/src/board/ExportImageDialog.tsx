@@ -40,9 +40,15 @@ export function ExportImageDialog({ onClose }: { onClose: () => void }) {
   }, []);
 
   const download = async () => {
-    const options = { side, coordinates, labels, highlight: highlight ? pinned : null };
-    const svg = boardSvg(doc, model, options);
     const project = projectName(fileStore.getState()) ?? t('file.defaultName');
+    const options = {
+      title: project,
+      side,
+      coordinates,
+      labels,
+      highlight: highlight ? pinned : null,
+    };
+    const svg = boardSvg(doc, model, options);
     if (format === 'svg') {
       downloadText(imageFileName(project, side, 'svg'), svg, 'image/svg+xml');
       dialogRef.current?.close();
@@ -99,11 +105,7 @@ export function ExportImageDialog({ onClose }: { onClose: () => void }) {
         {t('export.coordinates')}
       </label>
       <label>
-        <input
-          type="checkbox"
-          checked={labels}
-          onChange={(e) => setLabels(e.target.checked)}
-        />{' '}
+        <input type="checkbox" checked={labels} onChange={(e) => setLabels(e.target.checked)} />{' '}
         {t('export.labels')}
       </label>
       <label title={pinned ? undefined : t('export.highlightHint')}>
