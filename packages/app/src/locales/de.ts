@@ -20,9 +20,13 @@ export const de = {
       label: 'Ansicht',
       top: 'Bestückungsseite',
       bottom: 'Lötseite (gespiegelt)',
+      topShort: 'Oben',
+      bottomShort: 'Unten',
     },
   },
   toolbar: {
+    file: 'Datei',
+    export: 'Exportieren',
     new: 'Neu',
     example: 'Beispiel',
     undo: 'Rückgängig',
@@ -102,6 +106,8 @@ export const de = {
   },
   panel: {
     parts: 'Bauteile',
+    search: 'Bauteile suchen',
+    noMatch: 'Kein passendes Bauteil',
   },
   inspector: {
     title: 'Eigenschaften',

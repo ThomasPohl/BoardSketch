@@ -1,4 +1,4 @@
-import { createEmptyDocument, type Side } from '@board-sketch/core';
+import { type BoardDocument, createEmptyDocument } from '@board-sketch/core';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AssemblyPanel } from './board/AssemblyPanel';
@@ -7,6 +7,7 @@ import { LayoutHints } from './board/LayoutHints';
 import { ReferenceCheckPanel } from './board/ReferenceCheck';
 import { FileName } from './components/FileName';
 import { MainViewSwitch } from './components/MainViewSwitch';
+import { Menu, type MenuItem } from './components/Menu';
 import { StatusBar } from './components/StatusBar';
 import { ToolBar } from './components/ToolBar';
 import { createDemoBoard } from './demo/demoBoard';
@@ -28,8 +29,6 @@ export function App() {
   const { t, i18n } = useTranslation();
   const canUndo = useCanUndo();
   const canRedo = useCanRedo();
-  const view = useUiStore((s) => s.view);
-  const setView = useUiStore((s) => s.setView);
   const mainView = useUiStore((s) => s.mainView);
   const assembly = useUiStore((s) => s.assembly);
   const files = useFileCommands();
@@ -39,75 +38,89 @@ export function App() {
 
   const { undo, redo } = documentStore.getState();
 
+  const replaceWith = (doc: BoardDocument) => replaceDocument(doc, files.confirmDiscard);
+  const saveAs: MenuItem = {
+    id: 'saveAs',
+    label: t('file.saveAs'),
+    title: t('file.saveAsHint'),
+    onSelect: files.saveAs,
+  };
+  const fileItems: MenuItem[] = [
+    {
+      id: 'new',
+      label: t('toolbar.new'),
+      onSelect: () => replaceWith(createEmptyDocument(DEFAULT_BOARD)),
+    },
+    { id: 'example', label: t('toolbar.example'), onSelect: () => replaceWith(createDemoBoard()) },
+    {
+      id: 'open',
+      label: t('file.open'),
+      title: t('file.openHint'),
+      onSelect: files.open,
+      separated: true,
+    },
+    { id: 'save', label: t('file.save'), title: t('file.saveHint'), onSelect: files.save },
+    ...(canWriteFiles() ? [saveAs] : []),
+  ];
+
   return (
     <div className="app">
       <header className="toolbar">
-        <h1>{t('app.title')}</h1>
-        <FileName />
-        <MainViewSwitch />
-        <span className="spacer" />
-        <button
-          type="button"
-          onClick={() => replaceDocument(createEmptyDocument(DEFAULT_BOARD), files.confirmDiscard)}
-        >
-          {t('toolbar.new')}
-        </button>
-        <button type="button" onClick={files.open} title={t('file.openHint')}>
-          {t('file.open')}
-        </button>
-        <button type="button" onClick={files.save} title={t('file.saveHint')}>
-          {t('file.save')}
-        </button>
-        {canWriteFiles() && (
-          <button type="button" onClick={files.saveAs} title={t('file.saveAsHint')}>
-            {t('file.saveAs')}
-          </button>
-        )}
-        {files.input}
-        <button
-          type="button"
-          onClick={() => replaceDocument(createDemoBoard(), files.confirmDiscard)}
-        >
-          {t('toolbar.example')}
-        </button>
-        <button
-          type="button"
-          className={assembly ? 'active' : undefined}
-          aria-pressed={assembly}
-          title={t('assembly.buttonHint')}
-          onClick={() => uiStore.getState().setAssembly(!assembly)}
-        >
-          {t('assembly.button')}
-        </button>
-        <button
-          type="button"
-          title={t('share.buttonHint')}
-          onClick={() => void copyShareLink((url) => window.prompt(t('share.copyManually'), url))}
-        >
-          {t('share.button')}
-        </button>
-        <button type="button" onClick={() => setShoppingList(true)} title={t('bom.buttonHint')}>
-          {t('bom.button')}
-        </button>
-        <button type="button" onClick={undo} disabled={!canUndo} title={t('toolbar.undoHint')}>
-          {t('toolbar.undo')}
-        </button>
-        <button type="button" onClick={redo} disabled={!canRedo} title={t('toolbar.redoHint')}>
-          {t('toolbar.redo')}
-        </button>
-        {mainView === 'board' && (
-          <select
-            aria-label={t('board.view.label')}
-            value={view}
-            onChange={(e) => setView(e.target.value as Side)}
+        <div className="toolbar-start">
+          <h1>{t('app.title')}</h1>
+          <FileName />
+          <Menu label={t('toolbar.file')} items={fileItems} />
+          {files.input}
+          <div className="button-group">
+            <button
+              type="button"
+              className="icon"
+              onClick={undo}
+              disabled={!canUndo}
+              title={t('toolbar.undoHint')}
+              aria-label={t('toolbar.undo')}
+            >
+              ↶
+            </button>
+            <button
+              type="button"
+              className="icon"
+              onClick={redo}
+              disabled={!canRedo}
+              title={t('toolbar.redoHint')}
+              aria-label={t('toolbar.redo')}
+            >
+              ↷
+            </button>
+          </div>
+        </div>
+        <div className="toolbar-center">
+          <MainViewSwitch />
+        </div>
+        <div className="toolbar-end">
+          <button
+            type="button"
+            className={assembly ? 'active' : undefined}
+            aria-pressed={assembly}
+            title={t('assembly.buttonHint')}
+            onClick={() => uiStore.getState().setAssembly(!assembly)}
           >
-            <option value="top">{t('board.view.top')}</option>
-            <option value="bottom">{t('board.view.bottom')}</option>
-          </select>
-        )}
-        <label>
-          {t('language.label')}{' '}
+            {t('assembly.button')}
+          </button>
+          <button type="button" onClick={() => setShoppingList(true)} title={t('bom.buttonHint')}>
+            {t('bom.button')}
+          </button>
+          <button
+            type="button"
+            title={t('share.buttonHint')}
+            onClick={() => void copyShareLink((url) => window.prompt(t('share.copyManually'), url))}
+          >
+            {t('share.button')}
+          </button>
           <select
+            className="language"
+            aria-label={t('language.label')}
+            title={t('language.label')}
             value={i18n.resolvedLanguage}
             onChange={(e) => void i18n.changeLanguage(e.target.value)}
           >
@@ -117,7 +130,7 @@ export function App() {
               </option>
             ))}
           </select>
-        </label>
+        </div>
       </header>
 
       <PartPicker />
