@@ -18,6 +18,8 @@ export interface Net {
   readonly id: number;
   readonly holes: readonly GridPos[];
   readonly pins: readonly { readonly componentId: string; readonly pinId: string }[];
+  /** Wires (both sides) connecting holes of this net. */
+  readonly wires: readonly string[];
 }
 
 export interface DerivedModel {
