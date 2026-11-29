@@ -127,10 +127,7 @@ describe('checkLayout', () => {
   it('lists warnings before infos', () => {
     let doc = place(empty, resistorAxial, 'r1', pos(8, 8), { rotation: 90 });
     doc = { ...doc, cuts: [{ id: 'k', kind: 'gap', at: pos(4, 5) }] };
-    expect(checkLayout(doc).map((h) => h.kind)).toEqual([
-      'pin-shorted-to-itself',
-      'redundant-cut',
-    ]);
+    expect(checkLayout(doc).map((h) => h.kind)).toEqual(['pin-shorted-to-itself', 'redundant-cut']);
   });
 
   it('does not double-report an IC with shorted rows as rotated', () => {
