@@ -3,7 +3,7 @@ import type { Conflict, DerivedModel, Net, Occupant } from '../model/derived';
 import type { BoardDocument } from '../model/document';
 import { type FootprintLibrary, samePins } from '../model/footprint';
 import { type GridPos, type HoleKey, holeKey } from '../model/grid';
-import { resolvePins } from './pins';
+import { internalLinks, resolvePins } from './pins';
 import { UnionFind } from './union-find';
 
 /**
@@ -133,6 +133,15 @@ export function derive(doc: BoardDocument, library?: FootprintLibrary): DerivedM
     // A wire belongs to the net of an end that has copper; with both ends drilled it is in none.
     if (!drilled[a] || !drilled[b]) {
       wireRoots.push({ wireId: wire.id, hole: drilled[a] ? b : a });
+    }
+  }
+
+  // Pins connected inside a part join their holes, like a wire under the body.
+  for (const component of doc.components) {
+    for (const [a, b] of internalLinks(component)) {
+      if (isOnBoard(board, a) && isOnBoard(board, b)) {
+        uf.union(holeIndex(board, a), holeIndex(board, b));
+      }
     }
   }
 

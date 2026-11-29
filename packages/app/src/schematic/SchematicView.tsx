@@ -41,13 +41,14 @@ function Shape({ s }: { s: SchematicShape }) {
       );
     case 'circle':
       return <circle cx={s.cx} cy={s.cy} r={s.r} />;
-    case 'poly':
-      return (
-        <polygon
-          points={s.points.map((p) => `${p.x},${p.y}`).join(' ')}
-          className={s.fill ? 'filled' : undefined}
-        />
+    case 'poly': {
+      const points = s.points.map((p) => `${p.x},${p.y}`).join(' ');
+      return s.closed ? (
+        <polygon points={points} className={s.fill ? 'filled' : undefined} />
+      ) : (
+        <polyline points={points} />
       );
+    }
     case 'text':
       return (
         <text x={s.x} y={s.y} textAnchor={s.anchor} className={s.small ? 'small' : undefined}>

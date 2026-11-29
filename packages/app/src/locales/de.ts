@@ -269,11 +269,17 @@ export const de = {
     'pin-header': { name: 'Stiftleiste' },
     'terminal-block': { name: 'Schraubklemme' },
     trimmer: { name: 'Trimmer' },
+    potentiometer: { name: 'Potentiometer' },
+    'inductor-axial': { name: 'Spule (axial)' },
+    'crystal-hc49': { name: 'Quarz (HC-49)' },
+    to126: { name: 'Transistor (TO-126)' },
+    'push-button': { name: 'Taster 6 × 6 mm' },
     category: {
       passive: 'Passiv',
       semiconductor: 'Halbleiter',
       ic: 'ICs',
       connector: 'Steckverbinder',
+      electromechanical: 'Schalter',
     },
     param: {
       pitch: 'Rastermaß',

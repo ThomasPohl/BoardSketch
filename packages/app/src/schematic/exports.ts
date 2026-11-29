@@ -14,7 +14,7 @@ const MM_PER_UNIT = 2.54;
 /** Styles for a stand-alone SVG file (the app styles are not available there). */
 const EXPORT_CSS = `
 svg { background: #fff; }
-line, rect, circle, polygon { fill: none; stroke: #1d1d1b; stroke-width: 0.15; stroke-linecap: round; stroke-linejoin: round; }
+line, rect, circle, polygon, polyline { fill: none; stroke: #1d1d1b; stroke-width: 0.15; stroke-linecap: round; stroke-linejoin: round; }
 .filled { fill: #1d1d1b; }
 text { font-family: system-ui, sans-serif; font-size: 1.1px; fill: #1d1d1b; dominant-baseline: central; stroke: none; }
 text.small { font-size: 0.85px; }

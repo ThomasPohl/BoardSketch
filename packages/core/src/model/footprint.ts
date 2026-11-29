@@ -10,6 +10,11 @@ export interface PinDef {
   readonly name?: string;
   /** Offset relative to the anchor (pin 1 sits at {0,0}), unrotated. */
   readonly offset: GridPos;
+  /**
+   * Pins of one part with the same group are connected inside the part, e.g.
+   * the two pins of each side of a push button.
+   */
+  readonly internal?: string;
 }
 
 /**
@@ -88,7 +93,13 @@ export interface ParamDef {
   readonly purchase?: boolean;
 }
 
-export type FootprintCategory = 'passive' | 'semiconductor' | 'ic' | 'connector';
+export type FootprintCategory =
+  | 'passive'
+  | 'semiconductor'
+  | 'ic'
+  | 'connector'
+  /** Switches, buttons, relays. */
+  | 'electromechanical';
 
 /** Schematic symbols a footprint can stand for on its own, without a chosen part. */
 export type FootprintSymbol =
@@ -97,6 +108,8 @@ export type FootprintSymbol =
   | 'capacitor-polarized'
   | 'potentiometer'
   | 'thermistor'
+  | 'inductor'
+  | 'crystal'
   | 'diode'
   | 'led';
 
@@ -164,13 +177,18 @@ export function samePins(a: readonly PinDef[], b: readonly PinDef[]): boolean {
   if (a.length !== b.length) {
     return false;
   }
-  const byId = new Map(a.map((p) => [p.id, p.offset]));
+  const byId = new Map(a.map((p) => [p.id, p]));
   if (byId.size !== a.length || new Set(b.map((p) => p.id)).size !== b.length) {
     return false;
   }
   return b.every((p) => {
-    const o = byId.get(p.id);
-    return o !== undefined && o.col === p.offset.col && o.row === p.offset.row;
+    const q = byId.get(p.id);
+    return (
+      q !== undefined &&
+      q.offset.col === p.offset.col &&
+      q.offset.row === p.offset.row &&
+      q.internal === p.internal
+    );
   });
 }
 

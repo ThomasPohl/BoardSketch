@@ -185,6 +185,7 @@ function pin(v: unknown, path: string, seen: Set<string>): PinDef {
     id: uniqueId(o.id, `${path}.id`, seen),
     ...opt('name', optStr(o.name, `${path}.name`)),
     offset: pos(o.offset, `${path}.offset`),
+    ...opt('internal', optStr(o.internal, `${path}.internal`)),
   };
 }
 
