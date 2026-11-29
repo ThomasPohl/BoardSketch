@@ -653,7 +653,25 @@ body {
 
 /* File name, notices, drop target */
 .file-name {
+  font: inherit;
   color: var(--muted);
+  background: none;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  padding: 0.1rem 0.35rem;
+  cursor: text;
+}
+
+.file-name:hover,
+.file-name:focus-visible {
+  border-color: var(--border);
+  color: inherit;
+}
+
+.file-name-input {
+  font: inherit;
+  width: 16rem;
+  padding: 0.1rem 0.35rem;
 }
 
 .dirty {

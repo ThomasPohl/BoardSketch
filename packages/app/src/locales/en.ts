@@ -39,6 +39,8 @@ export const en = {
     save: 'Save',
     saveHint: 'Download as a BoardSketch file (Ctrl+S)',
     untitled: 'Untitled',
+    name: 'Project name',
+    renameHint: 'Click to rename the project',
     defaultName: 'board',
     unsaved: 'Changes not saved to a file',
     confirmDiscard: 'Discard the changes that have not been saved to a file?',

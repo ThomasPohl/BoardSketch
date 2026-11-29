@@ -16,7 +16,14 @@ import { BoardView } from './board/BoardView';
 import { zoomAt } from './board/camera';
 import { createDemoBoard } from './demo/demoBoard';
 import { hasContent } from './file/autosave';
-import { displayName, openFile, replaceDocument, saveFile } from './file/fileActions';
+import {
+  MAX_PROJECT_NAME,
+  openFile,
+  projectName,
+  renameProject,
+  replaceDocument,
+  saveFile,
+} from './file/fileActions';
 import { useFileStore } from './file/fileStore';
 import { NoticeBar } from './file/NoticeBar';
 import { LANGUAGES } from './i18n';
@@ -249,24 +256,78 @@ function MainViewSwitch() {
   );
 }
 
-/** File name with a marker for unsaved changes; also used as the window title. */
+/**
+ * Project name with a marker for unsaved changes; also used as the window title.
+ * A click turns it into a text field to rename the project (Enter or leaving the
+ * field applies, Escape cancels).
+ */
 function FileName() {
   const { t } = useTranslation();
   const fileName = useFileStore((s) => s.fileName);
+  const title = useFileStore((s) => s.title);
   const saved = useFileStore((s) => s.savedDocument);
   const doc = useDocument();
-  const name = fileName ? displayName(fileName) : t('file.untitled');
+  const current = projectName({ title, fileName });
+  const name = current ?? t('file.untitled');
   const dirty = saved !== doc && hasContent(doc);
+  const [editing, setEditing] = useState(false);
+  const inputRef = useRef<HTMLInputElement>(null);
+  // Some browsers fire blur when the field is removed; apply or cancel only once.
+  const finished = useRef(false);
 
   useEffect(() => {
     document.title = `${dirty ? '• ' : ''}${name} – BoardSketch`;
   }, [name, dirty]);
 
+  useEffect(() => {
+    if (editing) {
+      finished.current = false;
+      inputRef.current?.focus();
+      inputRef.current?.select();
+    }
+  }, [editing]);
+
+  const finish = (value: string | null) => {
+    if (finished.current) {
+      return;
+    }
+    finished.current = true;
+    if (value !== null) {
+      renameProject(value);
+    }
+    setEditing(false);
+  };
+
+  if (editing) {
+    return (
+      <input
+        ref={inputRef}
+        className="file-name-input"
+        aria-label={t('file.name')}
+        defaultValue={current ?? ''}
+        placeholder={t('file.untitled')}
+        maxLength={MAX_PROJECT_NAME}
+        onBlur={(e) => finish(e.currentTarget.value)}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter') {
+            finish(e.currentTarget.value);
+          } else if (e.key === 'Escape') {
+            finish(null);
+          }
+        }}
+      />
+    );
+  }
   return (
-    <span className="file-name" title={dirty ? t('file.unsaved') : undefined}>
+    <button
+      type="button"
+      className="file-name"
+      title={dirty ? `${t('file.unsaved')}. ${t('file.renameHint')}` : t('file.renameHint')}
+      onClick={() => setEditing(true)}
+    >
       {name}
       {dirty && <span className="dirty"> •</span>}
-    </span>
+    </button>
   );
 }
 

@@ -3,7 +3,16 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { createDemoBoard } from '../demo/demoBoard';
 import { documentStore } from '../store/documentStore';
 import { writeAutosave } from './autosave';
-import { displayName, isDirty, replaceDocument, restoreSession } from './fileActions';
+import {
+  currentFile,
+  displayName,
+  fileNameFor,
+  isDirty,
+  projectName,
+  renameProject,
+  replaceDocument,
+  restoreSession,
+} from './fileActions';
 import { fileStore } from './fileStore';
 
 const empty = createEmptyDocument({ cols: 10, rows: 10, stripDirection: 'horizontal' });
@@ -76,5 +85,38 @@ describe('file actions', () => {
     expect(displayName('blinker.boardsketch.json')).toBe('blinker');
     expect(displayName('old.JSON')).toBe('old');
     expect(displayName('notes')).toBe('notes');
+  });
+
+  it('prefers the title over the file name', () => {
+    const fileName = 'platine.boardsketch.json';
+    expect(projectName({ title: 'Thermostat', fileName })).toBe('Thermostat');
+    expect(projectName({ title: undefined, fileName })).toBe('platine');
+    expect(projectName({ title: undefined, fileName: null })).toBeNull();
+  });
+
+  it('makes file names from project names', () => {
+    expect(fileNameFor('Thermostat')).toBe('Thermostat.boardsketch.json');
+    expect(fileNameFor('a/b: c?')).toBe('a-b- c-.boardsketch.json');
+  });
+
+  it('renames the project for the file and the next download', () => {
+    restoreSession(memoryStorage(), createDemoBoard);
+    expect(isDirty()).toBe(false);
+    expect(renameProject('  Solar thermostat  ')).toBe(true);
+    expect(fileStore.getState()).toMatchObject({
+      title: 'Solar thermostat',
+      fileName: 'Solar thermostat.boardsketch.json',
+    });
+    expect(currentFile().meta.title).toBe('Solar thermostat');
+    // The file on disk still has the old name.
+    expect(isDirty()).toBe(true);
+  });
+
+  it('ignores empty names and unchanged names', () => {
+    renameProject('Thermostat');
+    const before = fileStore.getState();
+    expect(renameProject('   ')).toBe(false);
+    expect(renameProject('Thermostat')).toBe(true);
+    expect(fileStore.getState()).toBe(before);
   });
 });

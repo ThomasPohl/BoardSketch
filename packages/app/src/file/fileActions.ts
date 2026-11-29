@@ -64,6 +64,47 @@ export function displayName(fileName: string): string {
     : fileName.replace(/\.json$/i, '');
 }
 
+/** Longest project name; keeps file names well below common limits. */
+export const MAX_PROJECT_NAME = 100;
+const UNSAFE_IN_FILE_NAMES = '\\/:*?"<>|';
+
+/** Shown name of the project: its title, else the file name without extension. */
+export function projectName(file: { title: string | undefined; fileName: string | null }) {
+  return file.title ?? (file.fileName ? displayName(file.fileName) : null);
+}
+
+/** File name for a project name; characters that file systems reject become "-". */
+export function fileNameFor(name: string): string {
+  const safe = [...name]
+    .map((c) => (c < ' ' || UNSAFE_IN_FILE_NAMES.includes(c) ? '-' : c))
+    .join('')
+    .trim();
+  return `${safe}${FILE_EXTENSION}`;
+}
+
+/**
+ * Renames the project: the title stored in the file and the name of the next
+ * download. The file on disk still has the old name, so the document counts
+ * as unsaved afterwards. Returns false (and changes nothing) for an empty name.
+ */
+export function renameProject(name: string): boolean {
+  const title = name.trim().slice(0, MAX_PROJECT_NAME).trim();
+  if (!title) {
+    return false;
+  }
+  const state = fileStore.getState();
+  if (title === projectName(state)) {
+    return true;
+  }
+  state.setFile({
+    fileName: fileNameFor(title),
+    title,
+    created: state.created,
+    savedDocument: null,
+  });
+  return true;
+}
+
 export function currentFile(now = new Date()): BoardSketchFile {
   const { title, created } = fileStore.getState();
   const meta = {
@@ -181,7 +222,11 @@ export function startAutosave(storage: KeyValueStorage): () => void {
     }
   });
   const unsubFile = fileStore.subscribe((s, prev) => {
-    if (s.fileName !== prev.fileName || s.savedDocument !== prev.savedDocument) {
+    if (
+      s.fileName !== prev.fileName ||
+      s.title !== prev.title ||
+      s.savedDocument !== prev.savedDocument
+    ) {
       schedule();
     }
   });
