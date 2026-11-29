@@ -115,6 +115,19 @@ export const de = {
     refresh: 'Bauteil aktualisieren',
     unknownFootprint:
       'Unbekannter Bauteiltyp: Es bleibt erhalten, kann aber nicht bearbeitet werden.',
+    net: {
+      title: 'Netz {{name}}',
+      unnamed: 'ohne Namen',
+      noPins: 'Noch keine Pins in diesem Netz.',
+      holes_one: '{{count}} Loch',
+      holes_other: '{{count}} Löcher',
+      wiresTop_one: '{{count}} Drahtbrücke oben',
+      wiresTop_other: '{{count}} Drahtbrücken oben',
+      wiresBottom_one: '{{count}} Brücke auf der Kupferseite',
+      wiresBottom_other: '{{count}} Brücken auf der Kupferseite',
+      pins: 'Pins und Netze',
+      unconnected: 'nicht verbunden',
+    },
     part: {
       label: 'Pinbelegung (Schaltplan)',
       auto: 'Automatisch ({{name}})',
