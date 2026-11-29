@@ -121,6 +121,11 @@ export const de = {
     spice: 'SPICE',
     spiceHint: 'SPICE-Netzliste zur Simulation herunterladen (.cir)',
     print: 'Drucken',
+    labels: 'Netzlabels',
+    labelsHint:
+      'Signalnetze mit so vielen Pins werden über Labels statt über Leitungen verbunden. Versorgungsnetze bekommen immer Symbole.',
+    labelsFrom: 'ab {{n}} Pins',
+    labelsNever: 'nie',
     fileSuffix: 'schaltplan',
     warnings_one: '{{count}} Hinweis',
     warnings_other: '{{count}} Hinweise',

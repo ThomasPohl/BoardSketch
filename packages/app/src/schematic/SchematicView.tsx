@@ -17,7 +17,7 @@ import { type RefObject, useEffect, useMemo, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useDerived, useSchematic } from '../store/derived';
 import { documentStore, useDocument, useSelection } from '../store/documentStore';
-import { uiStore, useUiStore } from '../store/uiStore';
+import { LABEL_FROM_PINS, uiStore, useUiStore } from '../store/uiStore';
 import { exportKicad, exportSchematicSvg, exportSpice, printSchematic } from './exports';
 import { panSchematic, schematicViewBox, zoomSchematic } from './schematicCamera';
 
@@ -243,9 +243,24 @@ function Warnings({
 function SchematicToolbar({ svg }: { svg: RefObject<SVGSVGElement | null> }) {
   const { t } = useTranslation();
   const layout = useSchematic();
+  const labelFromPins = useUiStore((s) => s.labelFromPins);
   const ui = uiStore.getState();
   return (
     <div className="tools" role="toolbar" aria-label={t('schematic.title')}>
+      <label title={t('schematic.labelsHint')}>
+        {t('schematic.labels')}{' '}
+        <select
+          value={String(labelFromPins)}
+          onChange={(e) => ui.setLabelFromPins(Number(e.target.value))}
+        >
+          {LABEL_FROM_PINS.map((n) => (
+            <option key={n} value={String(n)}>
+              {Number.isFinite(n) ? t('schematic.labelsFrom', { n }) : t('schematic.labelsNever')}
+            </option>
+          ))}
+        </select>
+      </label>
+      <span className="divider" />
       <button
         type="button"
         title={t('schematic.svgHint')}
