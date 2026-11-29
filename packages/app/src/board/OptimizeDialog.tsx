@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { fitView } from '../commands/zoom';
 import { newId } from '../store/derived';
 import { documentStore, useDocument } from '../store/documentStore';
+import { PlacementSearch } from './PlacementSearch';
 
 /** Removes waste from the layout and shrinks the board; the circuit stays the same. */
 export function OptimizeDialog({ onClose }: { onClose: () => void }) {
@@ -85,6 +86,7 @@ export function OptimizeDialog({ onClose }: { onClose: () => void }) {
       ) : (
         <p>{t('optimize.nothing')}</p>
       )}
+      <PlacementSearch onApplied={() => dialogRef.current?.close()} />
       <div className="actions">
         <button type="button" onClick={() => dialogRef.current?.close()}>
           {t('optimize.cancel')}

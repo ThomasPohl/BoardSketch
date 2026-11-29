@@ -193,7 +193,15 @@ export {
   sameCircuit,
 } from './optimize/connectivity';
 export { type LayoutMetrics, layoutMetrics } from './optimize/metrics';
-export { type RouteResult, routeForPlacement } from './optimize/route';
+export {
+  PLACEMENT_PRESETS,
+  type PlacementOptions,
+  type PlacementPreset,
+  type PlacementVariant,
+  type PlacementWeights,
+  searchPlacements,
+} from './optimize/placement';
+export { type RouteOptions, type RouteResult, routeForPlacement } from './optimize/route';
 export {
   type Airwire,
   compareWithReference,

@@ -1,9 +1,9 @@
 import { redundantCuts, redundantWires } from '../check/layout';
 import { derive } from '../derive/derive';
-import { resolvePins } from '../derive/pins';
-import { isOnBoard, nextAlongStrip } from '../model/board';
+import { isOnBoard } from '../model/board';
 import type { BoardDocument, Cut } from '../model/document';
 import type { GridPos } from '../model/grid';
+import { usedPositions } from './bounds';
 import { connectivityKey, pinGroups } from './connectivity';
 import { type LayoutMetrics, layoutMetrics } from './metrics';
 import { routeForPlacement } from './route';
@@ -103,27 +103,6 @@ function dedupeCuts(doc: BoardDocument): BoardDocument {
     }
   }
   return cuts.length === doc.cuts.length ? doc : { ...doc, cuts };
-}
-
-/** Every position the document uses: pins, wire ends and cuts (a gap also covers the hole after it). */
-function usedPositions(doc: BoardDocument): GridPos[] {
-  const used: GridPos[] = [];
-  for (const c of doc.components) {
-    used.push(...resolvePins(c).map((p) => p.pos));
-  }
-  for (const w of doc.wires) {
-    used.push(w.from, w.to);
-  }
-  for (const cut of doc.cuts) {
-    used.push(cut.at);
-    if (cut.kind === 'gap') {
-      const next = nextAlongStrip(doc.board, cut.at);
-      if (isOnBoard(doc.board, next)) {
-        used.push(next);
-      }
-    }
-  }
-  return used;
 }
 
 /**

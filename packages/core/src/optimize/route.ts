@@ -20,6 +20,15 @@ import { type CircuitPin, type PinGroups, partitionKey, pinGroups } from './conn
  *   pieces for every net, found as a minimum spanning tree by wire length.
  */
 
+export interface RouteOptions {
+  /**
+   * Check the result against the target circuit (default `true`). Turning it
+   * off saves a derivation per call, e.g. in a search that verifies only its
+   * final result; `ok` is then always `true`.
+   */
+  readonly verify?: boolean;
+}
+
 export interface RouteResult {
   /** The document with the new cuts and wires; components and board are unchanged. */
   readonly doc: BoardDocument;
@@ -32,6 +41,9 @@ export interface RouteResult {
 
 /** Penalty (in hole steps) for putting a wire end under a component body. */
 const UNDER_BODY = 4;
+
+/** Tie-breaker per hole step between a wire end and the nearest pin of its piece. */
+const NEAR_PINS = 0.01;
 
 interface Candidate {
   readonly a: number;
@@ -51,6 +63,7 @@ export function routeForPlacement(
   doc: BoardDocument,
   groups: PinGroups,
   newId: () => string,
+  options: RouteOptions = {},
 ): RouteResult {
   const { board } = doc;
   const count = board.cols * board.rows;
@@ -136,6 +149,22 @@ export function routeForPlacement(
   };
   const used = new Set<number>(pinHoles);
   const wires: Wire[] = [];
+  const pinsOfPiece = new Map<number, GridPos[]>();
+  for (const p of pins) {
+    const root = pieces.find(p.hole);
+    const list = pinsOfPiece.get(root) ?? [];
+    list.push(holeAt(board, p.hole));
+    pinsOfPiece.set(root, list);
+  }
+  /** Distance to the nearest pin of the piece: among equal wires, stay near the parts. */
+  const nearPins = (hole: number, piece: number): number => {
+    const at = holeAt(board, hole);
+    let best = Number.POSITIVE_INFINITY;
+    for (const q of pinsOfPiece.get(piece) ?? []) {
+      best = Math.min(best, Math.abs(at.col - q.col) + Math.abs(at.row - q.row));
+    }
+    return Number.isFinite(best) ? best : 0;
+  };
 
   /** Cheapest wire between two pieces, on holes that are still free; else a bottom wire. */
   const bestWire = (pa: number, pb: number): Candidate => {
@@ -149,6 +178,7 @@ export function routeForPlacement(
           const pb2 = holeAt(board, b);
           const cost =
             Math.hypot(pa2.col - pb2.col, pa2.row - pb2.row) +
+            NEAR_PINS * (nearPins(a, pa) + nearPins(b, pb)) +
             (side === 'top' ? UNDER_BODY * (Number(underBody(a)) + Number(underBody(b))) : 0);
           if (!result || cost < result.cost) {
             result = { a, b, cost, side };
@@ -208,5 +238,7 @@ export function routeForPlacement(
   });
 
   const routed: BoardDocument = { ...doc, cuts, wires };
-  return { doc: routed, ok: partitionKey(pinGroups(derive(routed))) === partitionKey(groups) };
+  const ok =
+    options.verify === false || partitionKey(pinGroups(derive(routed))) === partitionKey(groups);
+  return { doc: routed, ok };
 }
