@@ -4,8 +4,9 @@ import { resolvePins } from '../derive/pins';
 import { isOnBoard, nextAlongStrip } from '../model/board';
 import type { BoardDocument, Cut } from '../model/document';
 import type { GridPos } from '../model/grid';
-import { connectivityKey } from './connectivity';
+import { connectivityKey, pinGroups } from './connectivity';
 import { type LayoutMetrics, layoutMetrics } from './metrics';
+import { routeForPlacement } from './route';
 
 /*
  * Stage 1 of the layout optimization: make a layout smaller and simpler
@@ -20,6 +21,14 @@ export interface CleanupOptions {
   readonly wires?: boolean;
   /** Shrink the board to the area that is actually used. Default `true`. */
   readonly trim?: boolean;
+  /**
+   * Replace all cuts and wires by a freshly derived minimal set (see
+   * `routeForPlacement`) if that is better. Needs `newId`. Default `false`,
+   * because it discards the user's own choice of wire positions.
+   */
+  readonly reroute?: boolean;
+  /** Creates ids for the cuts and wires of `reroute`. */
+  readonly newId?: () => string;
 }
 
 export interface CleanupResult {
@@ -29,6 +38,8 @@ export interface CleanupResult {
   readonly removedWires: number;
   /** Whether the board got smaller. */
   readonly trimmed: boolean;
+  /** Whether cuts and wires were replaced by freshly derived ones. */
+  readonly rerouted: boolean;
   readonly before: LayoutMetrics;
   readonly after: LayoutMetrics;
 }
@@ -72,6 +83,12 @@ function removeWhileSameCircuit(
     }
   }
   return { doc: current, removed };
+}
+
+/** Fewer cuts and wires win; with the same count, shorter wires. */
+function isBetter(a: LayoutMetrics, b: LayoutMetrics): boolean {
+  const parts = (m: LayoutMetrics) => m.cuts + m.wires;
+  return parts(a) < parts(b) || (parts(a) === parts(b) && a.wireLength < b.wireLength - 1e-9);
 }
 
 /** Drops cuts that repeat an earlier one (same kind and position). */
@@ -147,7 +164,7 @@ export function trimBoard(doc: BoardDocument): BoardDocument {
  * pins is skipped.
  */
 export function cleanupLayout(doc: BoardDocument, options: CleanupOptions = {}): CleanupResult {
-  const { cuts = true, wires = true, trim = true } = options;
+  const { cuts = true, wires = true, trim = true, reroute = false, newId } = options;
   const before = layoutMetrics(doc);
   const original = derive(doc);
   const key = connectivityKey(original);
@@ -193,6 +210,19 @@ export function cleanupLayout(doc: BoardDocument, options: CleanupOptions = {}):
     }
   }
 
+  let rerouted = false;
+  if (reroute && newId) {
+    const routed = routeForPlacement(current, pinGroups(derive(current)), newId);
+    if (
+      routed.ok &&
+      isBetter(layoutMetrics(routed.doc), layoutMetrics(current)) &&
+      derive(routed.doc).conflicts.length <= derive(current).conflicts.length
+    ) {
+      current = routed.doc;
+      rerouted = true;
+    }
+  }
+
   let trimmed = false;
   if (trim) {
     const smaller = trimBoard(current);
@@ -209,13 +239,22 @@ export function cleanupLayout(doc: BoardDocument, options: CleanupOptions = {}):
   }
 
   if (current === doc) {
-    return { doc, removedCuts: 0, removedWires: 0, trimmed: false, before, after: before };
+    return {
+      doc,
+      removedCuts: 0,
+      removedWires: 0,
+      trimmed: false,
+      rerouted: false,
+      before,
+      after: before,
+    };
   }
   return {
     doc: current,
     removedCuts,
     removedWires,
     trimmed,
+    rerouted,
     before,
     after: layoutMetrics(current),
   };
