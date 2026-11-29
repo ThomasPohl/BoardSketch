@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { App } from './App';
 import { createDemoBoard } from './demo/demoBoard';
 import { restoreSession, startAutosave } from './file/fileActions';
+import { persistUiSettings } from './store/uiSettings';
 import './i18n';
 import './styles.css';
 
@@ -25,6 +26,7 @@ const storage = browserStorage();
 restoreSession(storage, createDemoBoard);
 if (storage) {
   startAutosave(storage);
+  persistUiSettings(storage);
 }
 
 createRoot(root).render(
