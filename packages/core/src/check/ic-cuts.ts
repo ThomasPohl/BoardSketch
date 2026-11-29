@@ -1,6 +1,7 @@
 import { isOnBoard, nextAlongStrip } from '../derive/derive';
 import type { Board, BoardDocument, ComponentInstance, Cut } from '../model/document';
 import { addPos, type GridPos, holeKey, rotateOffset } from '../model/grid';
+import type { LayoutHint } from './hints';
 
 /*
  * DIP ICs on stripboard: the strips running across an IC must be cut between
@@ -130,15 +131,6 @@ export function needsIcCuts(doc: BoardDocument, component: ComponentInstance): b
   return icCutPositions(doc, component).length > 0;
 }
 
-/** Also used as translation key (`check.<kind>`). */
-export type LayoutHintKind = 'ic-rows-shorted';
-
-export interface LayoutHint {
-  readonly kind: LayoutHintKind;
-  readonly componentId: string;
-  readonly pinIds: readonly string[];
-}
-
 /**
  * Opposite pins of a DIP that share a strip without a cut between the rows:
  * almost always a forgotten cut.
@@ -153,9 +145,4 @@ export function icRowsShorted(doc: BoardDocument): LayoutHint[] {
     }
   }
   return hints;
-}
-
-/** All layout hints of a document, in a stable order. */
-export function checkLayout(doc: BoardDocument): LayoutHint[] {
-  return icRowsShorted(doc);
 }

@@ -1,5 +1,7 @@
 export * from './bom/bom';
+export * from './check/hints';
 export * from './check/ic-cuts';
+export * from './check/layout';
 export * from './derive/derive';
 export * from './derive/pins';
 export * from './derive/union-find';

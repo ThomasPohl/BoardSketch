@@ -5,7 +5,8 @@ import { createComponent } from '../edit/actions';
 import { dip } from '../library/builtin';
 import { type Board, type BoardDocument, createEmptyDocument } from '../model/document';
 import { type GridPos, ROTATIONS, type Rotation } from '../model/grid';
-import { checkLayout, cutStripsUnderIcs, icCutPositions, icRowsShorted } from './ic-cuts';
+import { cutStripsUnderIcs, icCutPositions, icRowsShorted } from './ic-cuts';
+import { checkLayout } from './layout';
 
 const H: Board = { cols: 20, rows: 20, stripDirection: 'horizontal' };
 const V: Board = { ...H, stripDirection: 'vertical' };
