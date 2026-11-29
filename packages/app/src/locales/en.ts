@@ -33,6 +33,32 @@ export const en = {
     redo: 'Redo',
     redoHint: 'Redo (Ctrl+Shift+Z)',
   },
+  file: {
+    open: 'Open…',
+    openHint: 'Open a BoardSketch file (Ctrl+O)',
+    save: 'Save',
+    saveHint: 'Download as a BoardSketch file (Ctrl+S)',
+    untitled: 'Untitled',
+    defaultName: 'board',
+    unsaved: 'Changes not saved to a file',
+    confirmDiscard: 'Discard the changes that have not been saved to a file?',
+    drop: 'Drop a BoardSketch file to open it',
+  },
+  notice: {
+    dismiss: 'Dismiss',
+    restored: 'Your last session was restored from this browser.',
+    opened: '“{{name}}” opened.',
+    saved: 'Saved as “{{name}}” in your downloads.',
+    readError: '“{{name}}” could not be read.',
+    autosaveFailed: 'This browser does not allow saving a copy. Save your work as a file.',
+    fileError: {
+      'invalid-json': '“{{name}}” is not a valid JSON file.',
+      'not-boardsketch': '“{{name}}” is not a BoardSketch file.',
+      'newer-version':
+        '“{{name}}” was made with a newer BoardSketch (file version {{version}}). Please update.',
+      invalid: '“{{name}}” is damaged (problem at {{path}}).',
+    },
+  },
   tool: {
     label: 'Tools',
     select: 'Select',

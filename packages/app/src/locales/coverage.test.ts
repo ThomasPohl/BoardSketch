@@ -1,11 +1,17 @@
-import { BUILTIN_FOOTPRINTS, type ConflictKind, type FootprintCategory } from '@board-sketch/core';
+import {
+  BUILTIN_FOOTPRINTS,
+  type ConflictKind,
+  type FileError,
+  type FootprintCategory,
+} from '@board-sketch/core';
 import { describe, expect, it } from 'vitest';
 import { LANGUAGES } from '../i18n/languages';
 import { en } from './en';
 
-// Compile-time: every conflict kind and category from core has a text.
+// Compile-time: every conflict kind, category and file error from core has a text.
 const _conflicts: Record<ConflictKind, string> = en.conflict;
 const _categories: Record<FootprintCategory, string> = en.footprint.category;
+const _fileErrors: Record<FileError['kind'], string> = en.notice.fileError;
 
 describe('translations', () => {
   it.each(LANGUAGES.map((l) => [l.code, l.resources] as const))(
