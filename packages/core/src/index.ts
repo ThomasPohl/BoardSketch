@@ -6,6 +6,7 @@ export * from './derive/derive';
 export * from './derive/pins';
 export * from './derive/union-find';
 export * from './edit/actions';
+export * from './edit/clipboard';
 export * from './edit/history';
 export * from './edit/hit';
 export * from './file/format';

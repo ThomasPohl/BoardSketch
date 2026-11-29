@@ -146,7 +146,8 @@ body {
 
 .board.tool-cut,
 .board.tool-wire,
-.board.tool-place {
+.board.tool-place,
+.board.tool-paste {
   cursor: crosshair;
 }
 
