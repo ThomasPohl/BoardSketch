@@ -187,6 +187,13 @@ export {
   trimBoard,
 } from './optimize/cleanup';
 export {
+  type AspectChange,
+  compareLayouts,
+  LAYOUT_ASPECTS,
+  type LayoutAspect,
+  type LayoutComparison,
+} from './optimize/compare';
+export {
   type CircuitPin,
   connectivityKey,
   type PinGroups,

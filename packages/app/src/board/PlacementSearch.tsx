@@ -1,9 +1,19 @@
-import { type BoardSizeMode, derive, type PlacementVariant } from '@board-sketch/core';
+import {
+  type BoardDocument,
+  type BoardSizeMode,
+  cleanupLayout,
+  compareLayouts,
+  derive,
+  type LayoutMetrics,
+  layoutMetrics,
+  type PlacementVariant,
+} from '@board-sketch/core';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { fitView } from '../commands/zoom';
 import { documentStore, useDocument, useDocumentStore } from '../store/documentStore';
 import { boardSvg } from './exportImage';
+import { LayoutChanges } from './LayoutChanges';
 import { type PlacementRun, runPlacementSearch } from './placementSearch';
 
 const EFFORTS = { quick: 400, normal: 1000, thorough: 2500 } as const;
@@ -28,9 +38,29 @@ interface Preview {
   readonly width: number;
 }
 
-/** The variant as an image URL, drawn like the exported board. */
-function previewUrl(variant: PlacementVariant, title: string): string {
-  const svg = boardSvg(variant.doc, derive(variant.doc), {
+/** What a variant can be the best of among all variants found. */
+const BEST_OF = {
+  area: (m: LayoutMetrics) => m.holes,
+  buildSteps: (m: LayoutMetrics) => m.cuts + m.wires,
+  wireLength: (m: LayoutMetrics) => m.wireLength,
+} as const;
+type BestOf = keyof typeof BEST_OF;
+
+/** For every variant, what it is clearly the best of (no tie with another variant). */
+function bestOf(variants: readonly PlacementVariant[]): BestOf[][] {
+  return variants.map((v, i) =>
+    variants.length < 2
+      ? []
+      : (Object.keys(BEST_OF) as BestOf[]).filter((key) => {
+          const value = BEST_OF[key](v.metrics);
+          return variants.every((o, k) => k === i || BEST_OF[key](o.metrics) > value + 1e-9);
+        }),
+  );
+}
+
+/** A board as an image URL, drawn like the exported board. */
+function previewUrl(doc: BoardDocument, title: string): string {
+  const svg = boardSvg(doc, derive(doc), {
     title,
     side: 'top',
     coordinates: false,
@@ -54,6 +84,8 @@ export function PlacementSearch({ onApplied }: { onApplied: () => void }) {
   const run = useRef<PlacementRun | null>(null);
   /** The document the variants belong to. */
   const searched = useRef(doc);
+  /** The board size mode the variants were searched with. */
+  const searchedSize = useRef(boardSize);
 
   // A search that is still running when the dialog closes is of no use.
   useEffect(() => () => run.current?.cancel(), []);
@@ -64,6 +96,7 @@ export function PlacementSearch({ onApplied }: { onApplied: () => void }) {
 
   const start = () => {
     searched.current = doc;
+    searchedSize.current = boardSize;
     setPreview(null);
     setState({ status: 'running', share: 0 });
     const search = runPlacementSearch(
@@ -115,9 +148,25 @@ export function PlacementSearch({ onApplied }: { onApplied: () => void }) {
   const variants = state.status === 'done' ? state.variants : [];
   const shown = preview ? variants[preview.index] : undefined;
   const url = useMemo(
-    () => (shown ? previewUrl(shown, t(`optimize.preset.${shown.preset}`)) : undefined),
+    () => (shown ? previewUrl(shown.doc, t(`optimize.preset.${shown.preset}`)) : undefined),
     [shown, t],
   );
+  // The board the variants are compared with: the one that was searched.
+  const current = state.status === 'done' ? searched.current : undefined;
+  const currentMetrics = useMemo(() => (current ? layoutMetrics(current) : undefined), [current]);
+  const currentUrl = useMemo(
+    () => (current ? previewUrl(current, t('optimize.previewNow')) : undefined),
+    [current, t],
+  );
+  const best = useMemo(() => bestOf(variants), [variants]);
+  // Part of every saving in area comes from trimming alone; say how much, to be fair.
+  const trimmedOnly = useMemo(() => {
+    if (!current || searchedSize.current === 'keep') {
+      return undefined;
+    }
+    const trimmed = cleanupLayout(current, { cuts: false, wires: false });
+    return trimmed.trimmed ? trimmed.after : undefined;
+  }, [current]);
 
   const running = state.status === 'running';
   return (
@@ -185,6 +234,17 @@ export function PlacementSearch({ onApplied }: { onApplied: () => void }) {
       )}
       {state.status === 'failed' && <p className="warning">{t('optimize.searchFailed')}</p>}
       {state.status === 'done' && variants.length === 0 && <p>{t('optimize.noVariant')}</p>}
+      {variants.length > 0 && currentMetrics && (
+        <p className="hint">
+          {t('optimize.comparedWith', {
+            size: `${currentMetrics.cols} × ${currentMetrics.rows}`,
+            cuts: currentMetrics.cuts,
+            wires: currentMetrics.wires,
+          })}
+          {trimmedOnly &&
+            t('optimize.trimOnly', { size: `${trimmedOnly.cols} × ${trimmedOnly.rows}` })}
+        </p>
+      )}
       {variants.length > 0 && (
         <ul className="placement-variants">
           {variants.map((v, i) => (
@@ -199,17 +259,16 @@ export function PlacementSearch({ onApplied }: { onApplied: () => void }) {
                 onFocus={(e) => showPreview(i, e.currentTarget)}
                 onBlur={() => setPreview(null)}
               >
-                <strong>{t(`optimize.preset.${v.preset}`)}</strong>
-                <span>
-                  {t('optimize.variantSummary', {
-                    cols: v.metrics.cols,
-                    rows: v.metrics.rows,
-                    cuts: v.metrics.cuts,
-                    wires: v.metrics.wires,
-                    moved: v.moved,
-                  })}
-                  {v.split > 0 && t('optimize.variantSplit', { count: v.split })}
+                <span className="variant-head">
+                  <strong>{t(`optimize.preset.${v.preset}`)}</strong>
+                  {best[i]?.map((key) => (
+                    <span key={key} className="variant-best">
+                      {t(`optimize.best.${key}`)}
+                    </span>
+                  ))}
                 </span>
+                <span className="hint">{t(`optimize.presetGoal.${v.preset}`)}</span>
+                {currentMetrics && <VariantExplanation variant={v} before={currentMetrics} />}
               </button>
             </li>
           ))}
@@ -220,9 +279,47 @@ export function PlacementSearch({ onApplied }: { onApplied: () => void }) {
           className="variant-preview"
           style={{ left: preview.left, top: preview.top, width: preview.width }}
         >
-          <img src={url} alt={t('optimize.previewAlt')} />
+          {currentUrl && shown && (
+            <figure>
+              <figcaption>{t('optimize.previewNow')}</figcaption>
+              <img src={currentUrl} alt={t('optimize.previewNowAlt')} />
+            </figure>
+          )}
+          <figure>
+            <figcaption>{shown && t(`optimize.preset.${shown.preset}`)}</figcaption>
+            <img src={url} alt={t('optimize.previewAlt')} />
+          </figure>
         </div>
       )}
     </fieldset>
+  );
+}
+
+/** Why a variant is better than the current layout, and what it costs. */
+function VariantExplanation({
+  variant,
+  before,
+}: {
+  variant: PlacementVariant;
+  before: LayoutMetrics;
+}) {
+  const { t } = useTranslation();
+  const after = variant.metrics;
+  const comparison = compareLayouts(before, after);
+  const steps = comparison.buildSteps;
+  return (
+    <>
+      <LayoutChanges comparison={comparison} before={before} after={after} />
+      {steps.after !== steps.before && (
+        <span>{t('optimize.steps', { from: steps.before, to: steps.after })}</span>
+      )}
+      {comparison.worse.length > 0 && (
+        <span className="hint">{t(`optimize.tradeOff.${variant.preset}`)}</span>
+      )}
+      <span className="hint">
+        {t('optimize.variantVerified', { count: variant.moved })}
+        {variant.split > 0 && t('optimize.variantSplit', { count: variant.split })}
+      </span>
+    </>
   );
 }
