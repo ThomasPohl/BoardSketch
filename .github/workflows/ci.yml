@@ -24,11 +24,17 @@ jobs:
           # TODO: once pnpm-lock.yaml is committed, remove this line (caching then
           # turns on automatically) and switch to `pnpm install --frozen-lockfile`.
           package-manager-cache: false
-      - run: pnpm install --no-frozen-lockfile
+      - id: install
+        run: pnpm install --no-frozen-lockfile
+      # Run all checks even if an earlier one fails, so one run shows every problem.
       - run: pnpm lint
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
       - run: pnpm typecheck
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
       - run: pnpm test
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
       - run: pnpm build
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         env:
           BASE_PATH: /${{ github.event.repository.name }}/
       - uses: actions/upload-pages-artifact@v3
