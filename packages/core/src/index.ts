@@ -16,13 +16,13 @@ export {
   toCsv,
   type WireNeed,
 } from './bom/bom';
+export { bodyAreas, overlappingBodies } from './check/collision';
 export {
   HINT_LEVEL,
   type LayoutHint,
   type LayoutHintKind,
   type LayoutHintLevel,
 } from './check/hints';
-export { bodyAreas, overlappingBodies } from './check/collision';
 export { cutStripsUnderIcs, isDualInline, needsIcCuts, type OppositePins } from './check/ic-cuts';
 export { checkLayout } from './check/layout';
 export { derive, netAt } from './derive/derive';
