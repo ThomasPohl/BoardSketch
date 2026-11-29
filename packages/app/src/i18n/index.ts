@@ -1,21 +1,9 @@
 import i18n from 'i18next';
 import LanguageDetector from 'i18next-browser-languagedetector';
 import { initReactI18next } from 'react-i18next';
-import { de } from '../locales/de';
-import { en } from '../locales/en';
+import { FALLBACK_LANGUAGE, LANGUAGES } from './languages';
 
-/**
- * Supported languages. To add one: create `locales/<code>.ts` satisfying
- * `Translation`, then add it here. `label` is the endonym and is not translated.
- */
-export const LANGUAGES = [
-  { code: 'en', label: 'English', resources: en },
-  { code: 'de', label: 'Deutsch', resources: de },
-] as const;
-
-export type LanguageCode = (typeof LANGUAGES)[number]['code'];
-
-export const FALLBACK_LANGUAGE: LanguageCode = 'en';
+export { FALLBACK_LANGUAGE, type LanguageCode, LANGUAGES } from './languages';
 
 const STORAGE_KEY = 'boardsketch.language';
 
