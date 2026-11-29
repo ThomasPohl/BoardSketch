@@ -21,11 +21,8 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version-file: .nvmrc
-          # TODO: once pnpm-lock.yaml is committed, remove this line (caching then
-          # turns on automatically) and switch to `pnpm install --frozen-lockfile`.
-          package-manager-cache: false
       - id: install
-        run: pnpm i
+        run: pnpm install --frozen-lockfile
       # Run all checks even if an earlier one fails, so one run shows every problem.
       - run: pnpm lint
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
