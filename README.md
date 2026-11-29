@@ -21,10 +21,8 @@ pnpm build        # production build of the editor
 
 ## Repository layout
 
-| Package | Purpose |
-|---|---|
-| [`packages/core`](packages/core) – `@board-sketch/core` | Data model, footprint library, net derivation, file format. No DOM, no UI, no translated strings. |
-| [`packages/app`](packages/app) – `@board-sketch/app` | Web editor (React, SVG, i18n). |
+- [`packages/core`](packages/core) – `@board-sketch/core`: data model, footprint library, net derivation, file format. No DOM, no UI, no translated strings.
+- [`packages/app`](packages/app) – `@board-sketch/app`: web editor (React, SVG, i18n).
 
 ## Languages
 
