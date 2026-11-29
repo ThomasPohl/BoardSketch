@@ -32,7 +32,7 @@ import {
   useRef,
   useState,
 } from 'react';
-import { newId, useDerived } from '../store/derived';
+import { newId, useDerived, useReferenceCheck } from '../store/derived';
 import { documentStore, useDocument, useSelection } from '../store/documentStore';
 import { uiStore, useUiStore } from '../store/uiStore';
 import { panBy, viewBoxFor, zoomAt } from './camera';
@@ -79,6 +79,7 @@ export function BoardView({ title }: Props) {
   const doc = useDocument();
   const selection = useSelection();
   const model = useDerived();
+  const referenceCheck = useReferenceCheck();
   const view = useUiStore((s) => s.view);
   const hover = useUiStore((s) => s.hover);
   const pinned = useUiStore((s) => s.pinned);
@@ -440,6 +441,20 @@ export function BoardView({ title }: Props) {
         </g>
         <WireLayer wires={doc.wires} side="top" highlighted={netWires} selected={selectedWires} />
         <ConflictLayer conflicts={model.conflicts} />
+        {referenceCheck && referenceCheck.airwires.length > 0 && (
+          <g className="layer-airwires">
+            {referenceCheck.airwires.map((a) => (
+              <line
+                key={`${a.net}|${a.from.col},${a.from.row}|${a.to.col},${a.to.row}`}
+                className="airwire"
+                x1={a.from.col}
+                y1={a.from.row}
+                x2={a.to.col}
+                y2={a.to.row}
+              />
+            ))}
+          </g>
+        )}
         <g className="layer-overlay">
           {cutPreview && (
             <CutLayer

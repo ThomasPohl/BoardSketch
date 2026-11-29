@@ -8,7 +8,9 @@ export type Notice =
   | { readonly kind: 'saved'; readonly name: string }
   | { readonly kind: 'file-error'; readonly name: string; readonly error: FileError }
   | { readonly kind: 'read-error'; readonly name: string }
-  | { readonly kind: 'autosave-failed' };
+  | { readonly kind: 'autosave-failed' }
+  | { readonly kind: 'netlist-imported'; readonly name: string }
+  | { readonly kind: 'netlist-error'; readonly name: string };
 
 export interface FileState {
   /** File name the document was opened from or last saved to. */

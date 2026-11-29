@@ -14,6 +14,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { BoardView } from './board/BoardView';
 import { zoomAt } from './board/camera';
+import { ImportNetlistButton, ReferenceCheckPanel } from './board/ReferenceCheck';
 import { createDemoBoard } from './demo/demoBoard';
 import { hasContent } from './file/autosave';
 import {
@@ -228,6 +229,8 @@ function ToolBar() {
       >
         +
       </button>
+      <span className="divider" />
+      <ImportNetlistButton />
     </div>
   );
 }
@@ -486,6 +489,7 @@ export function App() {
           <>
             <ToolBar />
             <BoardView title={t('board.title')} />
+            <ReferenceCheckPanel />
           </>
         ) : (
           <SchematicView />

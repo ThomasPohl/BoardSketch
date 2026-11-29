@@ -8,6 +8,12 @@ import type {
 } from '../model/document';
 import type { ParamValue, PinDef } from '../model/footprint';
 import { type GridPos, ROTATIONS, type Rotation } from '../model/grid';
+import type {
+  ReferenceComponent,
+  ReferenceNet,
+  ReferenceNetlist,
+  ReferenceNode,
+} from '../reference/kicad';
 
 export const FILE_FORMAT = 'boardsketch';
 export const FILE_VERSION = 1;
@@ -206,6 +212,37 @@ function cut(v: unknown, path: string, ids: Set<string>): Cut {
   };
 }
 
+function referenceNetlist(v: unknown): ReferenceNetlist {
+  const path = 'document.reference';
+  const o = obj(v, path);
+  const components = arr(o.components, `${path}.components`).map((c, i): ReferenceComponent => {
+    const p = `${path}.components[${i}]`;
+    const r = obj(c, p);
+    return {
+      ref: str(r.ref, `${p}.ref`),
+      ...opt('value', optStr(r.value, `${p}.value`)),
+      ...opt('footprint', optStr(r.footprint, `${p}.footprint`)),
+    };
+  });
+  const nets = arr(o.nets, `${path}.nets`).map((n, i): ReferenceNet => {
+    const p = `${path}.nets[${i}]`;
+    const r = obj(n, p);
+    return {
+      name: str(r.name, `${p}.name`),
+      nodes: arr(r.nodes, `${p}.nodes`).map((x, j): ReferenceNode => {
+        const q = `${p}.nodes[${j}]`;
+        const node = obj(x, q);
+        return {
+          ref: str(node.ref, `${q}.ref`),
+          pin: str(node.pin, `${q}.pin`),
+          ...opt('pinfunction', optStr(node.pinfunction, `${q}.pinfunction`)),
+        };
+      }),
+    };
+  });
+  return { ...opt('source', optStr(o.source, `${path}.source`)), components, nets };
+}
+
 /** Validates a document and rebuilds it with known fields only. */
 export function validateDocument(v: unknown): BoardDocument {
   const o = obj(v, 'document');
@@ -217,6 +254,7 @@ export function validateDocument(v: unknown): BoardDocument {
     ),
     wires: arr(o.wires, 'document.wires').map((w, i) => wire(w, `document.wires[${i}]`, ids)),
     cuts: arr(o.cuts, 'document.cuts').map((c, i) => cut(c, `document.cuts[${i}]`, ids)),
+    ...(o.reference === undefined ? {} : { reference: referenceNetlist(o.reference) }),
   };
 }
 

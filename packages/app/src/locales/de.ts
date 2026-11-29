@@ -51,6 +51,8 @@ export const de = {
     readError: '„{{name}}“ konnte nicht gelesen werden.',
     autosaveFailed:
       'Dieser Browser erlaubt kein Zwischenspeichern. Bitte speichere deine Arbeit als Datei.',
+    netlistImported: 'Netzliste „{{name}}“ importiert. Die Platine wird jetzt damit verglichen.',
+    netlistError: '„{{name}}“ ist keine KiCad-Netzliste (.net, Format E).',
     fileError: {
       'invalid-json': '„{{name}}“ ist keine gültige JSON-Datei.',
       'not-boardsketch': '„{{name}}“ ist keine BoardSketch-Datei.',
@@ -139,6 +141,22 @@ export const de = {
       'generic-symbol': '{{component}}: Pinbelegung unbekannt, als Kasten dargestellt.',
       'part-mismatch': '{{component}}: Die gewählte Pinbelegung passt nicht.',
     },
+  },
+  reference: {
+    import: 'Netzliste…',
+    importHint: 'KiCad-Netzliste (.net) importieren und die Platine damit vergleichen',
+    netlist: 'Netzliste',
+    clean: 'Platine stimmt mit {{source}} überein',
+    problems_one: '{{count}} Abweichung von {{source}}',
+    problems_other: '{{count}} Abweichungen von {{source}}',
+    missing: '{{designator}} steht in der Netzliste, fehlt aber auf der Platine.',
+    extra: '{{designator}} ist auf der Platine, aber nicht in der Netzliste.',
+    value: '{{designator}}: Wert {{actual}}, laut Netzliste {{expected}}.',
+    unknownPin: '{{designator}} hat keinen Pin {{pin}} (andere Pin-Nummerierung?).',
+    short: 'Kurzschluss: Netze {{nets}} sind verbunden ({{pins}}).',
+    open: 'Netz {{net}} ist nicht verbunden: {{groups}}.',
+    airwires: 'Gestrichelte Linien auf der Platine zeigen die noch fehlenden Verbindungen.',
+    remove: 'Netzliste entfernen',
   },
   status: {
     hole: 'Loch {{label}}',
