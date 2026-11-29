@@ -3,15 +3,18 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { createDemoBoard } from '../demo/demoBoard';
 import { documentStore } from '../store/documentStore';
 import { writeAutosave } from './autosave';
+import type { WritableHandle } from './fileAccess';
 import {
   currentFile,
   displayName,
   fileNameFor,
   isDirty,
+  openFile,
   projectName,
   renameProject,
   replaceDocument,
   restoreSession,
+  saveFile,
 } from './fileActions';
 import { fileStore } from './fileStore';
 
@@ -27,6 +30,33 @@ function memoryStorage() {
     },
   };
 }
+
+/** A file that can be written to, like one opened with the File System Access API. */
+function fakeHandle(name: string, options: { fail?: boolean; permission?: PermissionState } = {}) {
+  const handle = {
+    name,
+    written: [] as string[],
+    queryPermission: async () => options.permission ?? 'granted',
+    requestPermission: async () => options.permission ?? 'granted',
+    createWritable: async () => {
+      if (options.fail) {
+        throw new Error('disk full');
+      }
+      let text = '';
+      return {
+        write: async (chunk: string) => {
+          text += chunk;
+        },
+        close: async () => {
+          handle.written.push(text);
+        },
+      };
+    },
+  };
+  return handle satisfies WritableHandle;
+}
+
+const boardFile = (name: string) => new File([JSON.stringify(createFile(empty, meta))], name);
 
 const wire = { id: 'w', from: { col: 1, row: 1 }, to: { col: 1, row: 4 }, side: 'top' } as const;
 const edit = () => documentStore.getState().apply((d) => addWire(d, wire));
@@ -118,5 +148,48 @@ describe('file actions', () => {
     expect(renameProject('   ')).toBe(false);
     expect(renameProject('Thermostat')).toBe(true);
     expect(fileStore.getState()).toBe(before);
+  });
+
+  it('saves back to the opened file', async () => {
+    const handle = fakeHandle('blinker.boardsketch.json');
+    await openFile(boardFile(handle.name), () => true, handle);
+    expect(fileStore.getState().handle).toBe(handle);
+    edit();
+    expect(isDirty()).toBe(true);
+
+    await saveFile('Untitled');
+    expect(handle.written).toHaveLength(1);
+    expect(JSON.parse(handle.written[0] ?? '').document.wires).toHaveLength(1);
+    expect(isDirty()).toBe(false);
+    expect(fileStore.getState().notice).toEqual({ kind: 'written', name: handle.name });
+  });
+
+  it('reports a failed write and keeps the changes unsaved', async () => {
+    const handle = fakeHandle('locked.boardsketch.json', { fail: true });
+    await openFile(boardFile(handle.name), () => true, handle);
+    edit();
+    await saveFile('Untitled');
+    expect(isDirty()).toBe(true);
+    expect(fileStore.getState().notice).toEqual({ kind: 'write-error', name: handle.name });
+  });
+
+  it('does not write without permission', async () => {
+    const handle = fakeHandle('denied.boardsketch.json', { permission: 'denied' });
+    await openFile(boardFile(handle.name), () => true, handle);
+    edit();
+    await saveFile('Untitled');
+    expect(handle.written).toEqual([]);
+    expect(fileStore.getState().notice).toMatchObject({ kind: 'write-error' });
+  });
+
+  it('forgets the opened file when the document is replaced or renamed', async () => {
+    const handle = fakeHandle('blinker.boardsketch.json');
+    await openFile(boardFile(handle.name), () => true, handle);
+    renameProject('Thermostat');
+    expect(fileStore.getState().handle).toBeNull();
+
+    await openFile(boardFile(handle.name), () => true, handle);
+    replaceDocument(empty, () => true);
+    expect(fileStore.getState().handle).toBeNull();
   });
 });
