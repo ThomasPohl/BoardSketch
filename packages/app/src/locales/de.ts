@@ -142,7 +142,8 @@ export const de = {
   },
   assembly: {
     button: 'Bestücken',
-    buttonHint: 'Platine Schritt für Schritt aufbauen: Schnitte, Brücken, dann Bauteile von niedrig nach hoch',
+    buttonHint:
+      'Platine Schritt für Schritt aufbauen: Schnitte, Brücken, dann Bauteile von niedrig nach hoch',
     title: 'Bestücken',
     empty: 'Noch nichts aufzubauen.',
     progress: 'Schritt {{step}} von {{steps}} · {{done}} erledigt',

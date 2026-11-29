@@ -12,8 +12,8 @@ import {
 } from '@board-sketch/core';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { BoardView } from './board/BoardView';
 import { AssemblyPanel } from './board/AssemblyPanel';
+import { BoardView } from './board/BoardView';
 import { zoomAt } from './board/camera';
 import { createDemoBoard } from './demo/demoBoard';
 import { hasContent } from './file/autosave';

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { KeyValueStorage } from './autosave';
 import { progressKey, readProgress, writeProgress } from './assemblyProgress';
+import type { KeyValueStorage } from './autosave';
 
 function memoryStorage(): KeyValueStorage & { data: Map<string, string> } {
   const data = new Map<string, string>();

@@ -88,7 +88,7 @@ export function AssemblyPanel() {
   });
   const [index, setIndex] = useState(() => {
     const first = steps.findIndex((s) => !done.has(stepKey(s)));
-    return first < 0 ? 0 : first;
+    return Math.max(first, 0);
   });
   const current = steps[Math.min(index, steps.length - 1)];
 
@@ -116,8 +116,7 @@ export function AssemblyPanel() {
       writeProgress(s, created, next);
     }
   };
-  const go = (delta: number) =>
-    setIndex((i) => Math.max(0, Math.min(steps.length - 1, i + delta)));
+  const go = (delta: number) => setIndex((i) => Math.max(0, Math.min(steps.length - 1, i + delta)));
 
   // Keys of the assembly mode take precedence over the board shortcuts (arrows move parts there).
   const latest = useRef({ toggle, go, current });
@@ -127,20 +126,27 @@ export function AssemblyPanel() {
       if (document.querySelector('dialog[open]')) {
         return;
       }
-      const actions: Record<string, () => void> = {
-        ' ': () => latest.current.toggle(latest.current.current, true),
-        ArrowRight: () => latest.current.go(1),
-        ArrowDown: () => latest.current.go(1),
-        ArrowLeft: () => latest.current.go(-1),
-        ArrowUp: () => latest.current.go(-1),
-        Escape: () => uiStore.getState().setAssembly(false),
-      };
-      const action = actions[e.key];
-      if (action) {
-        e.preventDefault();
-        e.stopImmediatePropagation();
-        action();
+      const { toggle: tick, go: move, current: step } = latest.current;
+      switch (e.key) {
+        case ' ':
+          tick(step, true);
+          break;
+        case 'ArrowRight':
+        case 'ArrowDown':
+          move(1);
+          break;
+        case 'ArrowLeft':
+        case 'ArrowUp':
+          move(-1);
+          break;
+        case 'Escape':
+          uiStore.getState().setAssembly(false);
+          break;
+        default:
+          return;
       }
+      e.preventDefault();
+      e.stopImmediatePropagation();
     };
     window.addEventListener('keydown', onKey, { capture: true });
     return () => window.removeEventListener('keydown', onKey, { capture: true });
