@@ -1,8 +1,8 @@
 import {
   copyItems,
   createEmptyDocument,
-  DUAL_ROW_FOOTPRINTS,
   holeLabel,
+  isDualInline,
   isFragmentEmpty,
   isSelectionEmpty,
   moveItems,
@@ -275,7 +275,7 @@ function ToolBar() {
           <option value="bottom">{t('wire.bottom')}</option>
         </select>
       )}
-      {tool === 'place' && placeFootprint && DUAL_ROW_FOOTPRINTS.has(placeFootprint) && (
+      {tool === 'place' && placeFootprint && isDualInline(placeFootprint) && (
         <label title={t('check.autoCutHint')}>
           <input
             type="checkbox"

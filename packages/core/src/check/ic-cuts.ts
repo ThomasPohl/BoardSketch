@@ -1,4 +1,5 @@
 import { isOnBoard, nextAlongStrip } from '../derive/derive';
+import { builtinLibrary } from '../library/builtin';
 import type { Board, BoardDocument, ComponentInstance, Cut } from '../model/document';
 import { addPos, type GridPos, holeKey, rotateOffset } from '../model/grid';
 import type { LayoutHint } from './hints';
@@ -8,8 +9,10 @@ import type { LayoutHint } from './hints';
  * its two pin rows, otherwise opposite pins (1 and 8 of a DIP-8 …) are shorted.
  */
 
-/** Footprints with two parallel pin rows that need their strips cut. */
-export const DUAL_ROW_FOOTPRINTS: ReadonlySet<string> = new Set(['dip']);
+/** Whether a footprint has two parallel pin rows whose strips need cutting (DIP). */
+export function isDualInline(footprint: string): boolean {
+  return builtinLibrary.get(footprint)?.dualInline === true;
+}
 
 /** Two pins facing each other across the body, as absolute board positions. */
 export interface OppositePins {
@@ -22,7 +25,7 @@ export interface OppositePins {
  * each column), or an empty list for any other component.
  */
 export function oppositePins(component: ComponentInstance): OppositePins[] {
-  if (!DUAL_ROW_FOOTPRINTS.has(component.footprint)) {
+  if (!isDualInline(component.footprint)) {
     return [];
   }
   const cols = [...new Set(component.pins.map((p) => p.offset.col))].sort((x, y) => x - y);

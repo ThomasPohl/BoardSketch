@@ -1,4 +1,5 @@
 import { resolvePins } from '../derive/pins';
+import { builtinLibrary } from '../library/builtin';
 import { parseResistance } from '../library/resistor-code';
 import type { DerivedModel } from '../model/derived';
 import type { BoardDocument, ComponentInstance } from '../model/document';
@@ -79,7 +80,7 @@ export function sameValue(a: string, b: string, footprint: string): boolean {
   if (normalizeValue(a) === normalizeValue(b)) {
     return true;
   }
-  if (footprint === 'resistor-axial' || footprint === 'trimmer' || footprint === 'ntc') {
+  if (builtinLibrary.get(footprint)?.valueKind === 'resistance') {
     const ra = parseResistance(a);
     return ra !== null && ra === parseResistance(b);
   }

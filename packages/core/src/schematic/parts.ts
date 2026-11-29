@@ -1,5 +1,5 @@
 import type { ComponentInstance } from '../model/document';
-import type { ParamValues } from '../model/footprint';
+import type { FootprintSymbol, ParamValues } from '../model/footprint';
 
 /*
  * Parts: concrete components with a known pinout, used to draw a meaningful
@@ -24,18 +24,7 @@ export interface PartPin {
 }
 
 /** Symbols with a fixed drawing; everything else is drawn as a box. */
-export type FixedSymbolId =
-  | 'resistor'
-  | 'capacitor'
-  | 'capacitor-polarized'
-  | 'potentiometer'
-  | 'thermistor'
-  | 'diode'
-  | 'led'
-  | 'npn'
-  | 'pnp'
-  | 'nmos'
-  | 'pmos';
+export type FixedSymbolId = FootprintSymbol | 'npn' | 'pnp' | 'nmos' | 'pmos';
 
 export interface PartDef {
   /** Stable id, stored in `ComponentInstance.part`. */

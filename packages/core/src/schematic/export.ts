@@ -1,3 +1,4 @@
+import { builtinLibrary } from '../library/builtin';
 import type { Netlist, NetlistComponent, NetlistNet } from './netlist';
 
 /*
@@ -8,20 +9,29 @@ import type { Netlist, NetlistComponent, NetlistNet } from './netlist';
 
 const quote = (s: string) => `"${s.replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"`;
 
+/**
+ * What a component stands for: the symbol of its part, else the default
+ * symbol of its footprint, `connector`, or the footprint id if nothing is known.
+ */
+function kindOf(c: NetlistComponent): string {
+  const def = builtinLibrary.get(c.footprint);
+  return c.part?.symbol ?? def?.symbol ?? (def?.connector ? 'connector' : c.footprint);
+}
+
 /** KiCad library symbol used for a component in the exported netlist. */
 function kicadLibPart(c: NetlistComponent): string {
-  switch (c.part?.symbol ?? c.footprint) {
-    case 'resistor-axial':
+  switch (kindOf(c)) {
+    case 'resistor':
       return 'R';
-    case 'ntc':
+    case 'thermistor':
       return 'Thermistor_NTC';
-    case 'trimmer':
+    case 'potentiometer':
       return 'R_Potentiometer_Trim';
-    case 'capacitor-ceramic':
+    case 'capacitor':
       return 'C';
-    case 'capacitor-electrolytic':
+    case 'capacitor-polarized':
       return 'C_Polarized';
-    case 'diode-axial':
+    case 'diode':
       return 'D';
     case 'led':
       return 'LED';
@@ -33,8 +43,7 @@ function kicadLibPart(c: NetlistComponent): string {
       return 'Q_NMOS';
     case 'pmos':
       return 'Q_PMOS';
-    case 'pin-header':
-    case 'terminal-block':
+    case 'connector':
       return `Conn_01x${String(c.pins.length).padStart(2, '0')}`;
     default:
       return c.part?.name ?? c.footprint;
@@ -182,16 +191,16 @@ export function toSpiceNetlist(netlist: Netlist, meta: ExportMeta = {}): string 
   }
   const todo: string[] = [];
   for (const c of netlist.components) {
-    const symbol = c.part?.symbol ?? c.footprint;
+    const symbol = kindOf(c);
     const all = c.pins.map((p) => node(c, p.id));
     switch (symbol) {
-      case 'resistor-axial':
-      case 'ntc':
+      case 'resistor':
+      case 'thermistor':
         lines.push(
           `${spiceName('R', c.designator)} ${nodesByName(c, ['1', '2']).join(' ')} ${value(c, 'R')}`,
         );
         break;
-      case 'trimmer': {
+      case 'potentiometer': {
         const [a, w, b] = nodesByName(c, ['1', '2', '3']);
         const name = spiceName('R', c.designator);
         lines.push(
@@ -202,17 +211,17 @@ export function toSpiceNetlist(netlist: Netlist, meta: ExportMeta = {}): string 
         todo.push('.param pos=0.5');
         break;
       }
-      case 'capacitor-ceramic':
+      case 'capacitor':
         lines.push(
           `${spiceName('C', c.designator)} ${nodesByName(c, ['1', '2']).join(' ')} ${value(c, 'C')}`,
         );
         break;
-      case 'capacitor-electrolytic':
+      case 'capacitor-polarized':
         lines.push(
           `${spiceName('C', c.designator)} ${nodesByName(c, ['+', '-']).join(' ')} ${value(c, 'C')}`,
         );
         break;
-      case 'diode-axial':
+      case 'diode':
       case 'led': {
         const m = model(c, symbol === 'led' ? 'LED' : 'D');
         lines.push(`${spiceName('D', c.designator)} ${nodesByName(c, ['A', 'K']).join(' ')} ${m}`);
@@ -236,8 +245,7 @@ export function toSpiceNetlist(netlist: Netlist, meta: ExportMeta = {}): string 
         todo.push(`.model ${m} ${symbol === 'nmos' ? 'NMOS' : 'PMOS'}`);
         break;
       }
-      case 'pin-header':
-      case 'terminal-block':
+      case 'connector':
         lines.push(`* ${c.designator} connector: ${all.join(' ')}`);
         break;
       default: {
