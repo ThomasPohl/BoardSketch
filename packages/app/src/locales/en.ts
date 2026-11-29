@@ -254,6 +254,23 @@ export const en = {
     board: 'Board',
     cutsRow: 'Cuts',
     wiresRow: 'Wires',
+    wireLengthRow: 'Wire length',
+    cm: '{{cm}} cm',
+    reason: {
+      unusedCuts_one: '{{count}} cut separated no pins of different nets and is wasted work.',
+      unusedCuts_other: '{{count}} cuts separated no pins of different nets and are wasted work.',
+      duplicateCuts_one: '{{count}} cut was there twice at the same place.',
+      duplicateCuts_other: '{{count}} cuts were there twice at the same place.',
+      wires_one: '{{count}} wire joined points that the strips already connected.',
+      wires_other: '{{count}} wires joined points that the strips already connected.',
+      rerouted:
+        'Re-routed: only the cuts needed between pins of different nets, and the shortest wires for every net.',
+      trimmed_one:
+        'Nothing was at the edges: board {{from}} → {{to}}, {{count}} hole fewer to buy and saw.',
+      trimmed_other:
+        'Nothing was at the edges: board {{from}} → {{to}}, {{count}} holes fewer to buy and saw.',
+    },
+    verified: 'Checked: every pin is connected exactly as before.',
     nothing: 'Nothing to simplify with these options.',
     placement: 'Placement',
     placementIntro:
@@ -282,8 +299,53 @@ export const en = {
     searchFailed: 'The search could not run in this browser.',
     noVariant: 'No better placement found. Try a higher effort.',
     preset: { compact: 'Compact', balanced: 'Balanced', fewCuts: 'Few cuts and wires' },
-    variantSummary:
-      'Board {{cols}} × {{rows}}, {{cuts}} cuts, {{wires}} wires, {{moved}} parts moved',
+    presetGoal: {
+      compact: 'Goal: the smallest board. More cuts and wires are fine for that.',
+      balanced: 'Goal: a much smaller board for only a little more work.',
+      fewCuts: 'Goal: as little work as possible when building. The board may stay larger.',
+    },
+    tradeOff: {
+      compact: 'The price of the smaller board: "Compact" cares most about the area.',
+      balanced: 'A small price: "Balanced" accepts it because the saving elsewhere is larger.',
+      fewCuts: 'The price of less work: "Few cuts and wires" hardly cares about the area.',
+    },
+    best: {
+      area: 'Smallest board',
+      buildSteps: 'Least work',
+      wireLength: 'Shortest wires',
+    },
+    change: {
+      area: {
+        less: 'Board {{percent}} % smaller ({{from}} → {{to}})',
+        more: 'Board {{percent}} % larger ({{from}} → {{to}})',
+      },
+      cuts: {
+        less_one: '{{count}} cut fewer',
+        less_other: '{{count}} cuts fewer',
+        more_one: '{{count}} cut more',
+        more_other: '{{count}} cuts more',
+      },
+      wires: {
+        less_one: '{{count}} wire fewer',
+        less_other: '{{count}} wires fewer',
+        more_one: '{{count}} wire more',
+        more_other: '{{count}} wires more',
+      },
+      wireLength: {
+        less: 'Wires {{cm}} cm shorter in total',
+        more: 'Wires {{cm}} cm longer in total',
+      },
+    },
+    steps: 'Steps when building (cuts and wires): {{from}} → {{to}}',
+    variantVerified_one:
+      'Checked: same circuit, no additional overlaps. {{count}} part moved or rotated',
+    variantVerified_other:
+      'Checked: same circuit, no additional overlaps. {{count}} parts moved or rotated',
+    comparedWith:
+      'Compared with the current layout: board {{size}}, cuts: {{cuts}}, wires: {{wires}}.',
+    trimOnly: ' Trimming alone, without moving anything, would give {{size}}.',
+    previewNow: 'Now',
+    previewNowAlt: 'The board as it is now',
     useVariant: 'Use',
     cancel: 'Cancel',
     apply: 'Optimize',

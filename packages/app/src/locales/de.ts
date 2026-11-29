@@ -255,6 +255,26 @@ export const de = {
     board: 'Platine',
     cutsRow: 'Schnitte',
     wiresRow: 'Drähte',
+    wireLengthRow: 'Drahtlänge',
+    cm: '{{cm}} cm',
+    reason: {
+      unusedCuts_one:
+        '{{count}} Schnitt trennte keine Pins verschiedener Netze und ist überflüssige Arbeit.',
+      unusedCuts_other:
+        '{{count}} Schnitte trennten keine Pins verschiedener Netze und sind überflüssige Arbeit.',
+      duplicateCuts_one: '{{count}} Schnitt lag doppelt an derselben Stelle.',
+      duplicateCuts_other: '{{count}} Schnitte lagen doppelt an derselben Stelle.',
+      wires_one: '{{count}} Draht verband Stellen, die schon über die Streifen verbunden waren.',
+      wires_other:
+        '{{count}} Drähte verbanden Stellen, die schon über die Streifen verbunden waren.',
+      rerouted:
+        'Neu verlegt: nur die Schnitte, die zwischen Pins verschiedener Netze nötig sind, und je Netz die kürzesten Drähte.',
+      trimmed_one:
+        'Am Rand lag nichts: Platine {{from}} → {{to}}, {{count}} Loch weniger zu kaufen und zu sägen.',
+      trimmed_other:
+        'Am Rand lag nichts: Platine {{from}} → {{to}}, {{count}} Löcher weniger zu kaufen und zu sägen.',
+    },
+    verified: 'Geprüft: Alle Pins sind genau so verbunden wie vorher.',
     nothing: 'Mit diesen Optionen gibt es nichts zu vereinfachen.',
     placement: 'Platzierung',
     placementIntro:
@@ -284,8 +304,55 @@ export const de = {
     searchFailed: 'Die Suche konnte in diesem Browser nicht laufen.',
     noVariant: 'Keine bessere Platzierung gefunden. Versuche einen höheren Aufwand.',
     preset: { compact: 'Kompakt', balanced: 'Ausgewogen', fewCuts: 'Wenig Schnitte und Drähte' },
-    variantSummary:
-      'Platine {{cols}} × {{rows}}, {{cuts}} Schnitte, {{wires}} Drähte, {{moved}} Bauteile verschoben',
+    presetGoal: {
+      compact: 'Ziel: die kleinste Platine. Mehr Schnitte und Drähte sind dafür in Ordnung.',
+      balanced: 'Ziel: eine deutlich kleinere Platine bei nur wenig mehr Arbeit.',
+      fewCuts: 'Ziel: möglichst wenig Arbeit beim Bauen. Die Platine darf dafür größer bleiben.',
+    },
+    tradeOff: {
+      compact: 'Der Preis für die kleinere Platine: Bei „Kompakt“ zählt die Fläche am meisten.',
+      balanced:
+        'Kleiner Aufpreis: „Ausgewogen“ nimmt ihn hin, weil die Ersparnis an anderer Stelle größer ist.',
+      fewCuts:
+        'Der Preis für weniger Arbeit: Bei „Wenig Schnitte und Drähte“ zählt die Fläche kaum.',
+    },
+    best: {
+      area: 'Kleinste Platine',
+      buildSteps: 'Am wenigsten Arbeit',
+      wireLength: 'Kürzeste Drähte',
+    },
+    change: {
+      area: {
+        less: 'Platine {{percent}} % kleiner ({{from}} → {{to}})',
+        more: 'Platine {{percent}} % größer ({{from}} → {{to}})',
+      },
+      cuts: {
+        less_one: '{{count}} Schnitt weniger',
+        less_other: '{{count}} Schnitte weniger',
+        more_one: '{{count}} Schnitt mehr',
+        more_other: '{{count}} Schnitte mehr',
+      },
+      wires: {
+        less_one: '{{count}} Draht weniger',
+        less_other: '{{count}} Drähte weniger',
+        more_one: '{{count}} Draht mehr',
+        more_other: '{{count}} Drähte mehr',
+      },
+      wireLength: {
+        less: 'Drähte zusammen {{cm}} cm kürzer',
+        more: 'Drähte zusammen {{cm}} cm länger',
+      },
+    },
+    steps: 'Arbeitsschritte beim Bauen (Schnitte und Drähte): {{from}} → {{to}}',
+    variantVerified_one:
+      'Geprüft: gleiche Schaltung, keine zusätzlichen Überlappungen. {{count}} Bauteil verschoben oder gedreht',
+    variantVerified_other:
+      'Geprüft: gleiche Schaltung, keine zusätzlichen Überlappungen. {{count}} Bauteile verschoben oder gedreht',
+    comparedWith:
+      'Verglichen mit dem jetzigen Layout: Platine {{size}}, Schnitte: {{cuts}}, Drähte: {{wires}}.',
+    trimOnly: ' Nur Zuschneiden, ohne etwas zu verschieben, ergäbe {{size}}.',
+    previewNow: 'Jetzt',
+    previewNowAlt: 'Die Platine, wie sie jetzt ist',
     useVariant: 'Übernehmen',
     cancel: 'Abbrechen',
     apply: 'Optimieren',

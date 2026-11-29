@@ -34,7 +34,10 @@ export interface CleanupOptions {
 export interface CleanupResult {
   /** The input object itself if nothing changed. */
   readonly doc: BoardDocument;
+  /** All cuts removed, including `duplicateCuts`. */
   readonly removedCuts: number;
+  /** Cuts removed because an equal cut was already at the same place. */
+  readonly duplicateCuts: number;
   readonly removedWires: number;
   /** Whether the board got smaller. */
   readonly trimmed: boolean;
@@ -159,11 +162,13 @@ export function cleanupLayout(doc: BoardDocument, options: CleanupOptions = {}):
 
   let current = doc;
   let removedCuts = 0;
+  let duplicateCuts = 0;
   let removedWires = 0;
 
   if (cuts) {
     const deduped = dedupeCuts(current);
-    removedCuts += current.cuts.length - deduped.cuts.length;
+    duplicateCuts = current.cuts.length - deduped.cuts.length;
+    removedCuts += duplicateCuts;
     current = deduped;
   }
   for (let pass = 0; pass < MAX_PASSES; pass++) {
@@ -229,6 +234,7 @@ export function cleanupLayout(doc: BoardDocument, options: CleanupOptions = {}):
     return {
       doc,
       removedCuts: 0,
+      duplicateCuts: 0,
       removedWires: 0,
       trimmed: false,
       rerouted: false,
@@ -239,6 +245,7 @@ export function cleanupLayout(doc: BoardDocument, options: CleanupOptions = {}):
   return {
     doc: current,
     removedCuts,
+    duplicateCuts,
     removedWires,
     trimmed,
     rerouted,

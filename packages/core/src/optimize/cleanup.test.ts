@@ -85,6 +85,7 @@ describe('cleanupLayout', () => {
     expect(sameCircuit(doc, result.doc)).toBe(true);
     expect(result.doc.cuts).toHaveLength(1);
     expect(result.removedCuts).toBe(2);
+    expect(result.duplicateCuts).toBe(1);
   });
 
   it('removes a wire between holes that are already connected', () => {
