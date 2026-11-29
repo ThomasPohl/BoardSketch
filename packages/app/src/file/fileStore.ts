@@ -10,7 +10,10 @@ export type Notice =
   | { readonly kind: 'read-error'; readonly name: string }
   | { readonly kind: 'autosave-failed' }
   /** A new version of the offline app has been downloaded. */
-  | { readonly kind: 'update-available' };
+  | { readonly kind: 'update-available' }
+  /** `long`: the link may be too long for some chats and forums. */
+  | { readonly kind: 'link-copied'; readonly long: boolean }
+  | { readonly kind: 'link-opened'; readonly name: string };
 
 export interface FileState {
   /** File name the document was opened from or last saved to. */

@@ -6,7 +6,10 @@ import { reloadToUpdate } from './offline';
 /** Notices that only confirm something disappear on their own; problems stay. */
 const AUTO_HIDE_MS = 5000;
 const isProblem = (n: Notice) =>
-  n.kind === 'file-error' || n.kind === 'read-error' || n.kind === 'autosave-failed';
+  n.kind === 'file-error' ||
+  n.kind === 'read-error' ||
+  n.kind === 'autosave-failed' ||
+  (n.kind === 'link-copied' && n.long);
 /** Notices that wait for the user, without being a problem. */
 const isPersistent = (n: Notice) => isProblem(n) || n.kind === 'update-available';
 
@@ -49,6 +52,12 @@ export function NoticeBar() {
       break;
     case 'update-available':
       text = t('notice.updateAvailable');
+      break;
+    case 'link-copied':
+      text = notice.long ? t('notice.linkCopiedLong') : t('notice.linkCopied');
+      break;
+    case 'link-opened':
+      text = t('notice.linkOpened', { name: notice.name });
       break;
     case 'file-error': {
       const { error } = notice;

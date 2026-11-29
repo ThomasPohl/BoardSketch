@@ -1,9 +1,12 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import type { KeyValueStorage } from '../file/autosave';
 import {
+  AUTO_CUT_IC_KEY,
   LABEL_FROM_PINS_KEY,
   persistUiSettings,
+  readAutoCutIc,
   readLabelFromPins,
+  writeAutoCutIc,
   writeLabelFromPins,
 } from './uiSettings';
 import { DEFAULT_LABEL_FROM_PINS, uiStore } from './uiStore';
@@ -22,6 +25,27 @@ function memoryStorage(): KeyValueStorage & { data: Map<string, string> } {
 describe('UI settings', () => {
   afterEach(() => {
     uiStore.getState().setLabelFromPins(DEFAULT_LABEL_FROM_PINS);
+    uiStore.getState().setAutoCutIc(true);
+  });
+
+  it('keeps auto-cut for ICs on unless it was turned off', () => {
+    const storage = memoryStorage();
+    expect(readAutoCutIc(storage)).toBe(true);
+    writeAutoCutIc(storage, false);
+    expect(storage.data.get(AUTO_CUT_IC_KEY)).toBe('false');
+    expect(readAutoCutIc(storage)).toBe(false);
+    storage.data.set(AUTO_CUT_IC_KEY, 'garbage');
+    expect(readAutoCutIc(storage)).toBe(true);
+  });
+
+  it('restores and stores the auto-cut switch', () => {
+    const storage = memoryStorage();
+    storage.data.set(AUTO_CUT_IC_KEY, 'false');
+    const stop = persistUiSettings(storage);
+    expect(uiStore.getState().autoCutIc).toBe(false);
+    uiStore.getState().setAutoCutIc(true);
+    expect(storage.data.get(AUTO_CUT_IC_KEY)).toBe('true');
+    stop();
   });
 
   it('round-trips the label threshold, including "never"', () => {
