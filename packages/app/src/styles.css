@@ -80,8 +80,6 @@ body {
   height: 100%;
 }
 
-
-
 .toolbar,
 .statusbar {
   display: flex;
@@ -140,6 +138,67 @@ body {
 .board.tool-wire,
 .board.tool-place {
   cursor: crosshair;
+}
+
+.toolbar button {
+  font: inherit;
+}
+
+/* Tool bar floating over the board */
+.tools {
+  position: absolute;
+  top: 0.75rem;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.25rem;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--panel);
+  box-shadow: 0 1px 4px #0002;
+  z-index: 1;
+}
+
+.tools button,
+.tools select {
+  font: inherit;
+  min-width: 2rem;
+}
+
+.tools button.active {
+  background: var(--selection);
+  border-color: var(--selection);
+  color: #fff;
+}
+
+.tools .divider {
+  width: 1px;
+  align-self: stretch;
+  margin: 0 0.25rem;
+  background: var(--border);
+}
+
+.substrate {
+  fill: var(--substrate);
+  rx: 0.15;
+}
+
+.strip {
+  fill: var(--strip);
+  opacity: 0.55;
+}
+
+.hole {
+  fill: var(--hole);
+}
+
+.labels text {
+  fill: var(--label);
+  font-size: 0.4px;
+  text-anchor: middle;
+  dominant-baseline: central;
 }
 
 /* Panels */
@@ -258,67 +317,6 @@ body {
 .warning {
   color: var(--conflict);
   font-size: 0.85rem;
-}
-
-/* Tool bar floating over the board */
-.tools {
-  position: absolute;
-  top: 0.75rem;
-  left: 50%;
-  transform: translateX(-50%);
-  display: flex;
-  align-items: center;
-  gap: 0.25rem;
-  padding: 0.25rem;
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  background: var(--panel);
-  box-shadow: 0 1px 4px #0002;
-  z-index: 1;
-}
-
-.tools button,
-.tools select {
-  font: inherit;
-  min-width: 2rem;
-}
-
-.tools button.active {
-  background: var(--selection);
-  border-color: var(--selection);
-  color: #fff;
-}
-
-.tools .divider {
-  width: 1px;
-  align-self: stretch;
-  margin: 0 0.25rem;
-  background: var(--border);
-}
-
-.substrate {
-  fill: var(--substrate);
-  rx: 0.15;
-}
-
-.strip {
-  fill: var(--strip);
-  opacity: 0.55;
-}
-
-.hole {
-  fill: var(--hole);
-}
-
-.labels text {
-  fill: var(--label);
-  font-size: 0.4px;
-  text-anchor: middle;
-  dominant-baseline: central;
-}
-
-.toolbar button {
-  font: inherit;
 }
 
 /* Cuts */
