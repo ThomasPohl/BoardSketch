@@ -1,0 +1,134 @@
+import fc from 'fast-check';
+import { describe, expect, it } from 'vitest';
+import {
+  defaultParams,
+  type FootprintDef,
+  type ParamValues,
+  type PinDef,
+} from '../model/footprint';
+import { BUILTIN_FOOTPRINTS, builtinLibrary } from './builtin';
+
+/** Compact, reviewable pin list: "id@col,row ..." */
+const pinString = (pins: readonly PinDef[]) =>
+  pins.map((p) => `${p.id}@${p.offset.col},${p.offset.row}`).join(' ');
+
+const pinsOf = (id: string, params: ParamValues = {}) => {
+  const def = builtinLibrary.get(id);
+  if (!def) {
+    throw new Error(`unknown footprint ${id}`);
+  }
+  return pinString(def.build(defaultParams(def, params)).pins);
+};
+
+/*
+ * Pin snapshots. These protect saved files: if one of these changes, the
+ * footprint needs a new id instead (see builtin.ts).
+ */
+describe('built-in footprint pins', () => {
+  it.each([
+    ['resistor-axial', {}, '1@0,0 2@0,4'],
+    ['resistor-axial', { pitch: 6 }, '1@0,0 2@0,6'],
+    ['diode-axial', {}, 'A@0,0 K@0,4'],
+    ['capacitor-ceramic', {}, '1@0,0 2@0,2'],
+    ['capacitor-electrolytic', {}, '+@0,0 -@0,2'],
+    ['capacitor-electrolytic', { pitch: 3, diameter: 10 }, '+@0,0 -@0,3'],
+    ['led', {}, 'A@0,0 K@0,1'],
+    ['to92', {}, '1@0,0 2@0,1 3@0,2'],
+    ['dip', {}, '1@0,0 2@0,1 3@0,2 4@0,3 5@3,3 6@3,2 7@3,1 8@3,0'],
+    ['dip', { pins: 4, rowSpacing: 6 }, '1@0,0 2@0,1 3@6,1 4@6,0'],
+    ['pin-header', {}, '1@0,0 2@0,1 3@0,2 4@0,3'],
+    ['pin-header', { pins: 1 }, '1@0,0'],
+    ['terminal-block', {}, '1@0,0 2@0,2'],
+    ['terminal-block', { pins: 3 }, '1@0,0 2@0,2 3@0,4'],
+    ['trimmer', {}, '1@0,0 2@0,1 3@0,2'],
+  ] as const)('%s %o', (id, params, expected) => {
+    expect(pinsOf(id, params)).toBe(expected);
+  });
+
+  it('covers every built-in footprint', () => {
+    expect(BUILTIN_FOOTPRINTS.map((f) => f.id).sort()).toEqual([
+      'capacitor-ceramic',
+      'capacitor-electrolytic',
+      'diode-axial',
+      'dip',
+      'led',
+      'pin-header',
+      'resistor-axial',
+      'terminal-block',
+      'to92',
+      'trimmer',
+    ]);
+  });
+});
+
+describe('parameter handling', () => {
+  it('clamps out-of-range and replaces invalid values', () => {
+    expect(pinsOf('resistor-axial', { pitch: 99 })).toBe('1@0,0 2@0,10');
+    expect(pinsOf('resistor-axial', { pitch: 1 })).toBe('1@0,0 2@0,3');
+    expect(pinsOf('resistor-axial', { pitch: 'x' })).toBe('1@0,0 2@0,4');
+    expect(pinsOf('dip', { pins: 7 })).toBe(pinsOf('dip'));
+  });
+});
+
+// --- Properties -----------------------------------------------------------
+
+/** Random parameter values, including invalid ones. */
+const arbParams = (def: FootprintDef) =>
+  fc.record(
+    Object.fromEntries(
+      def.params.map((p) => [
+        p.key,
+        fc.oneof(
+          fc.constantFrom(...(p.options ?? [p.default])),
+          fc.integer({ min: (p.min ?? 0) - 5, max: (p.max ?? 10) + 5 }),
+        ),
+      ]),
+    ),
+  );
+
+const arbFootprintWithParams = fc
+  .constantFrom(...BUILTIN_FOOTPRINTS)
+  .chain((def) => fc.record({ def: fc.constant(def), params: arbParams(def) }));
+
+describe('built-in footprint invariants', () => {
+  it('has pin 1 at the anchor, unique pin ids and positions on the grid', () => {
+    fc.assert(
+      fc.property(arbFootprintWithParams, ({ def, params }) => {
+        const { pins, body } = def.build(params);
+        expect(pins.length).toBeGreaterThan(0);
+        expect(pins[0]?.offset).toEqual({ col: 0, row: 0 });
+        expect(new Set(pins.map((p) => p.id)).size).toBe(pins.length);
+        const positions = pins.map((p) => `${p.offset.col},${p.offset.row}`);
+        expect(new Set(positions).size).toBe(pins.length);
+        for (const p of pins) {
+          expect(Number.isInteger(p.offset.col) && Number.isInteger(p.offset.row)).toBe(true);
+        }
+        for (const shape of body) {
+          for (const v of Object.values(shape)) {
+            if (typeof v === 'number') {
+              expect(Number.isFinite(v)).toBe(true);
+            }
+          }
+        }
+      }),
+    );
+  });
+
+  it('is deterministic', () => {
+    fc.assert(
+      fc.property(arbFootprintWithParams, ({ def, params }) => {
+        expect(def.build(params)).toEqual(def.build(params));
+      }),
+    );
+  });
+
+  it('has unique ids and a designator prefix', () => {
+    for (const def of BUILTIN_FOOTPRINTS) {
+      expect(def.designatorPrefix).toMatch(/^[A-Z]+$/);
+      const validDefaults = def.params.every(
+        (p) => p.options === undefined || p.options.includes(p.default),
+      );
+      expect(validDefaults).toBe(true);
+    }
+  });
+});
