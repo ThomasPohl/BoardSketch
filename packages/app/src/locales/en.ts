@@ -233,8 +233,7 @@ export const en = {
   },
   optimize: {
     button: 'Optimize…',
-    buttonHint:
-      'Remove waste from the layout and shrink the board, without changing the circuit',
+    buttonHint: 'Remove waste from the layout and shrink the board, without changing the circuit',
     title: 'Optimize layout',
     intro:
       'Simplifies the layout without moving any part. The pins stay connected exactly as they are now.',
