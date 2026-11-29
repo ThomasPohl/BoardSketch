@@ -56,3 +56,44 @@ export interface FootprintDef {
   /** Pure function from parameters to pins and body. */
   build(params: ParamValues): { pins: readonly PinDef[]; body: readonly BodyShape[] };
 }
+
+/** Footprints by id. */
+export type FootprintLibrary = ReadonlyMap<string, FootprintDef>;
+
+export function createLibrary(defs: Iterable<FootprintDef>): FootprintLibrary {
+  const lib = new Map<string, FootprintDef>();
+  for (const def of defs) {
+    if (lib.has(def.id)) {
+      throw new Error(`Duplicate footprint id: ${def.id}`);
+    }
+    lib.set(def.id, def);
+  }
+  return lib;
+}
+
+/** Default value of every parameter, overridden by `overrides`. */
+export function defaultParams(def: FootprintDef, overrides: ParamValues = {}): ParamValues {
+  const params: Record<string, ParamValue> = {};
+  for (const p of def.params) {
+    params[p.key] = p.default;
+  }
+  return { ...params, ...overrides };
+}
+
+/**
+ * Whether two pin lists are electrically identical: same pin ids at the same
+ * offsets, independent of order. Pin names are ignored.
+ */
+export function samePins(a: readonly PinDef[], b: readonly PinDef[]): boolean {
+  if (a.length !== b.length) {
+    return false;
+  }
+  const byId = new Map(a.map((p) => [p.id, p.offset]));
+  if (byId.size !== a.length || new Set(b.map((p) => p.id)).size !== b.length) {
+    return false;
+  }
+  return b.every((p) => {
+    const o = byId.get(p.id);
+    return o !== undefined && o.col === p.offset.col && o.row === p.offset.row;
+  });
+}
