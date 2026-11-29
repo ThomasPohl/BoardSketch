@@ -1,0 +1,303 @@
+import { isOnBoard, nextAlongStrip } from '../derive/derive';
+import { resolvePins } from '../derive/pins';
+import type { Board, BoardDocument, ComponentInstance, Cut, Wire } from '../model/document';
+import {
+  defaultParams,
+  type FootprintDef,
+  type FootprintLibrary,
+  type ParamValues,
+} from '../model/footprint';
+import {
+  addPos,
+  type GridPos,
+  type Rotation,
+  rotateClockwise,
+  rotateOffset,
+  samePos,
+} from '../model/grid';
+
+/*
+ * Editing actions: pure functions `(doc, …) => doc`.
+ * They never mutate their input and return the same object if nothing changes,
+ * so callers can skip history entries for no-ops (`next === doc`).
+ * Ids are passed in by the caller to keep the functions deterministic.
+ */
+
+// --- Selection ------------------------------------------------------------
+
+export interface Selection {
+  readonly components: readonly string[];
+  readonly wires: readonly string[];
+  readonly cuts: readonly string[];
+}
+
+export const EMPTY_SELECTION: Selection = { components: [], wires: [], cuts: [] };
+
+export function isSelectionEmpty(s: Selection): boolean {
+  return s.components.length === 0 && s.wires.length === 0 && s.cuts.length === 0;
+}
+
+/** Drops ids that no longer exist in the document. */
+export function pruneSelection(doc: BoardDocument, s: Selection): Selection {
+  const has = (list: readonly { id: string }[]) => {
+    const ids = new Set(list.map((x) => x.id));
+    return (id: string) => ids.has(id);
+  };
+  return {
+    components: s.components.filter(has(doc.components)),
+    wires: s.wires.filter(has(doc.wires)),
+    cuts: s.cuts.filter(has(doc.cuts)),
+  };
+}
+
+// --- Designators ----------------------------------------------------------
+
+/** Lowest free designator for a prefix, e.g. `R3` if R1, R2 and R4 exist. */
+export function nextDesignator(doc: BoardDocument, prefix: string): string {
+  const used = new Set<number>();
+  const pattern = new RegExp(`^${prefix.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(\\d+)$`);
+  for (const c of doc.components) {
+    const m = pattern.exec(c.designator);
+    if (m?.[1]) {
+      used.add(Number(m[1]));
+    }
+  }
+  let n = 1;
+  while (used.has(n)) {
+    n++;
+  }
+  return `${prefix}${n}`;
+}
+
+// --- Components -----------------------------------------------------------
+
+export interface NewComponent {
+  readonly id: string;
+  readonly position: GridPos;
+  readonly rotation?: Rotation;
+  readonly params?: ParamValues;
+  /** Defaults to the next free designator for the footprint's prefix. */
+  readonly designator?: string;
+  readonly value?: string;
+}
+
+/** Creates a component instance with a fresh pin snapshot from the footprint. */
+export function createComponent(
+  doc: BoardDocument,
+  def: FootprintDef,
+  opts: NewComponent,
+): ComponentInstance {
+  const params = defaultParams(def, opts.params);
+  const component: ComponentInstance = {
+    id: opts.id,
+    footprint: def.id,
+    params,
+    pins: def.build(params).pins,
+    position: opts.position,
+    rotation: opts.rotation ?? 0,
+    designator: opts.designator ?? nextDesignator(doc, def.designatorPrefix),
+  };
+  return opts.value === undefined ? component : { ...component, value: opts.value };
+}
+
+export function addComponent(doc: BoardDocument, component: ComponentInstance): BoardDocument {
+  return { ...doc, components: [...doc.components, component] };
+}
+
+function mapComponents(
+  doc: BoardDocument,
+  ids: readonly string[],
+  fn: (c: ComponentInstance) => ComponentInstance,
+): BoardDocument {
+  if (ids.length === 0) {
+    return doc;
+  }
+  const set = new Set(ids);
+  let changed = false;
+  const components = doc.components.map((c) => {
+    if (!set.has(c.id)) {
+      return c;
+    }
+    const next = fn(c);
+    changed ||= next !== c;
+    return next;
+  });
+  return changed ? { ...doc, components } : doc;
+}
+
+/** Changes designator and/or value. An empty value removes it. */
+export function updateComponentLabels(
+  doc: BoardDocument,
+  id: string,
+  labels: { designator?: string; value?: string },
+): BoardDocument {
+  return mapComponents(doc, [id], (c) => {
+    const designator = labels.designator?.trim() || c.designator;
+    const value = labels.value === undefined ? c.value : labels.value.trim();
+    if (designator === c.designator && value === c.value) {
+      return c;
+    }
+    const { value: _old, ...rest } = c;
+    return value ? { ...rest, designator, value } : { ...rest, designator };
+  });
+}
+
+/** Sets parameters and rebuilds the pin snapshot from the library. */
+export function setComponentParams(
+  doc: BoardDocument,
+  id: string,
+  params: ParamValues,
+  library: FootprintLibrary,
+): BoardDocument {
+  return mapComponents(doc, [id], (c) => {
+    const def = library.get(c.footprint);
+    if (!def) {
+      return c;
+    }
+    const merged = defaultParams(def, { ...c.params, ...params });
+    return { ...c, params: merged, pins: def.build(merged).pins };
+  });
+}
+
+/** "Update component": replaces outdated pin snapshots with the library version. */
+export function refreshComponentPins(
+  doc: BoardDocument,
+  ids: readonly string[],
+  library: FootprintLibrary,
+): BoardDocument {
+  return mapComponents(doc, ids, (c) => {
+    const def = library.get(c.footprint);
+    return def ? { ...c, pins: def.build(c.params).pins } : c;
+  });
+}
+
+// --- Wires and cuts -------------------------------------------------------
+
+/** Adds a wire; ignored if both ends are the same hole. */
+export function addWire(doc: BoardDocument, wire: Wire): BoardDocument {
+  if (samePos(wire.from, wire.to)) {
+    return doc;
+  }
+  return { ...doc, wires: [...doc.wires, wire] };
+}
+
+/**
+ * Adds a cut, or removes it if the same kind of cut already exists there.
+ * Gap cuts at the end of a strip (no next hole) and cuts off the board are ignored.
+ */
+export function toggleCut(doc: BoardDocument, cut: Cut): BoardDocument {
+  const existing = doc.cuts.find((c) => c.kind === cut.kind && samePos(c.at, cut.at));
+  if (existing) {
+    return { ...doc, cuts: doc.cuts.filter((c) => c !== existing) };
+  }
+  if (!isOnBoard(doc.board, cut.at)) {
+    return doc;
+  }
+  if (cut.kind === 'gap' && !isOnBoard(doc.board, nextAlongStrip(doc.board, cut.at))) {
+    return doc;
+  }
+  return { ...doc, cuts: [...doc.cuts, cut] };
+}
+
+// --- Selection-wide actions ----------------------------------------------
+
+export function removeItems(doc: BoardDocument, s: Selection): BoardDocument {
+  if (isSelectionEmpty(s)) {
+    return doc;
+  }
+  const c = new Set(s.components);
+  const w = new Set(s.wires);
+  const k = new Set(s.cuts);
+  return {
+    ...doc,
+    components: doc.components.filter((x) => !c.has(x.id)),
+    wires: doc.wires.filter((x) => !w.has(x.id)),
+    cuts: doc.cuts.filter((x) => !k.has(x.id)),
+  };
+}
+
+export function moveItems(doc: BoardDocument, s: Selection, delta: GridPos): BoardDocument {
+  if (isSelectionEmpty(s) || (delta.col === 0 && delta.row === 0)) {
+    return doc;
+  }
+  const c = new Set(s.components);
+  const w = new Set(s.wires);
+  const k = new Set(s.cuts);
+  return {
+    ...doc,
+    components: doc.components.map((x) =>
+      c.has(x.id) ? { ...x, position: addPos(x.position, delta) } : x,
+    ),
+    wires: doc.wires.map((x) =>
+      w.has(x.id) ? { ...x, from: addPos(x.from, delta), to: addPos(x.to, delta) } : x,
+    ),
+    cuts: doc.cuts.map((x) => (k.has(x.id) ? { ...x, at: addPos(x.at, delta) } : x)),
+  };
+}
+
+/** All grid points that make up the selected items (pins, wire ends, cuts). */
+export function selectionPoints(doc: BoardDocument, s: Selection): GridPos[] {
+  const c = new Set(s.components);
+  const w = new Set(s.wires);
+  const k = new Set(s.cuts);
+  return [
+    ...doc.components.filter((x) => c.has(x.id)).flatMap((x) => resolvePins(x).map((p) => p.pos)),
+    ...doc.wires.filter((x) => w.has(x.id)).flatMap((x) => [x.from, x.to]),
+    ...doc.cuts.filter((x) => k.has(x.id)).map((x) => x.at),
+  ];
+}
+
+/**
+ * Rotates the selection 90° clockwise. The bounding box of the selected
+ * points stays centred where it was (rounded towards the old position), and
+ * four rotations restore the original layout exactly.
+ */
+export function rotateItems(doc: BoardDocument, s: Selection): BoardDocument {
+  const points = selectionPoints(doc, s);
+  if (points.length === 0) {
+    return doc;
+  }
+  const bbox = (ps: readonly GridPos[]) => ({
+    col: Math.min(...ps.map((p) => p.col)),
+    row: Math.min(...ps.map((p) => p.row)),
+    w: Math.max(...ps.map((p) => p.col)) - Math.min(...ps.map((p) => p.col)),
+    h: Math.max(...ps.map((p) => p.row)) - Math.min(...ps.map((p) => p.row)),
+  });
+  const before = bbox(points);
+  const rotated = bbox(points.map((p) => rotateOffset(p, 90)));
+  // Keep the centre: shift the top-left corner by half the size difference.
+  // Truncating towards zero makes two rotations cancel out exactly.
+  const d = before.w - before.h;
+  const target = {
+    col: before.col + Math.trunc(d / 2) + 0,
+    row: before.row + Math.trunc(-d / 2) + 0,
+  };
+  const shift = { col: target.col - rotated.col, row: target.row - rotated.row };
+  const turn = (p: GridPos) => addPos(rotateOffset(p, 90), shift);
+
+  const c = new Set(s.components);
+  const w = new Set(s.wires);
+  const k = new Set(s.cuts);
+  return {
+    ...doc,
+    components: doc.components.map((x) =>
+      c.has(x.id) ? { ...x, position: turn(x.position), rotation: rotateClockwise(x.rotation) } : x,
+    ),
+    wires: doc.wires.map((x) => (w.has(x.id) ? { ...x, from: turn(x.from), to: turn(x.to) } : x)),
+    cuts: doc.cuts.map((x) => (k.has(x.id) ? { ...x, at: turn(x.at) } : x)),
+  };
+}
+
+// --- Board ----------------------------------------------------------------
+
+/**
+ * Changes board size or strip direction. Items are kept even if they end up
+ * off the board (they show up as conflicts), so nothing is lost silently.
+ */
+export function setBoard(doc: BoardDocument, board: Board): BoardDocument {
+  const b = doc.board;
+  if (b.cols === board.cols && b.rows === board.rows && b.stripDirection === board.stripDirection) {
+    return doc;
+  }
+  return { ...doc, board };
+}

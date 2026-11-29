@@ -1,0 +1,24 @@
+import { BUILTIN_FOOTPRINTS, type ConflictKind, type FootprintCategory } from '@board-sketch/core';
+import { describe, expect, it } from 'vitest';
+import { LANGUAGES } from '../i18n/languages';
+import { en } from './en';
+
+// Compile-time: every conflict kind and category from core has a text.
+const _conflicts: Record<ConflictKind, string> = en.conflict;
+const _categories: Record<FootprintCategory, string> = en.footprint.category;
+
+describe('translations', () => {
+  it.each(LANGUAGES.map((l) => [l.code, l.resources] as const))(
+    '%s covers all built-in footprints and parameters',
+    (_code, t) => {
+      const footprints = t.footprint as unknown as Record<string, { name?: string }>;
+      const params = t.footprint.param as Record<string, string>;
+      for (const def of BUILTIN_FOOTPRINTS) {
+        expect(footprints[def.id]?.name, def.id).toBeTruthy();
+        for (const p of def.params) {
+          expect(params[p.key], `${def.id}.${p.key}`).toBeTruthy();
+        }
+      }
+    },
+  );
+});
