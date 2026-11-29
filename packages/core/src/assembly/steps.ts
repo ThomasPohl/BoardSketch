@@ -1,5 +1,5 @@
-import { nextAlongStrip } from '../derive/derive';
 import { resolvePins } from '../derive/pins';
+import { nextAlongStrip } from '../model/board';
 import type { BoardDocument, ComponentInstance, Wire } from '../model/document';
 import { type GridPos, holeLabel } from '../model/grid';
 

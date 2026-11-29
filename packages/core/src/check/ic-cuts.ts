@@ -1,5 +1,5 @@
-import { isOnBoard, nextAlongStrip } from '../derive/derive';
 import { builtinLibrary } from '../library/builtin';
+import { isOnBoard, nextAlongStrip } from '../model/board';
 import type { Board, BoardDocument, ComponentInstance, Cut } from '../model/document';
 import { addPos, type GridPos, holeKey, rotateOffset } from '../model/grid';
 import type { LayoutHint } from './hints';

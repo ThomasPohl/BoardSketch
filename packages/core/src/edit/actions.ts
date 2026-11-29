@@ -1,5 +1,5 @@
-import { isOnBoard, nextAlongStrip } from '../derive/derive';
 import { resolvePins } from '../derive/pins';
+import { isOnBoard, nextAlongStrip } from '../model/board';
 import type { Board, BoardDocument, ComponentInstance, Cut, Side, Wire } from '../model/document';
 import {
   defaultParams,

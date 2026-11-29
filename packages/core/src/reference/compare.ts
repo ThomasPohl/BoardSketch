@@ -4,7 +4,7 @@ import { parseResistance } from '../library/resistor-code';
 import type { DerivedModel } from '../model/derived';
 import type { BoardDocument, ComponentInstance } from '../model/document';
 import type { GridPos } from '../model/grid';
-import type { ReferenceNetlist, ReferenceNode } from './kicad';
+import type { ReferenceNetlist, ReferenceNode } from '../model/reference';
 
 /*
  * Design rule check against a reference netlist: are the parts of the

@@ -1,29 +1,10 @@
+import { holeAt, holeIndex, isOnBoard, nextAlongStrip } from '../model/board';
 import type { Conflict, DerivedModel, Net, Occupant } from '../model/derived';
-import type { Board, BoardDocument } from '../model/document';
+import type { BoardDocument } from '../model/document';
 import { type FootprintLibrary, samePins } from '../model/footprint';
 import { type GridPos, type HoleKey, holeKey } from '../model/grid';
 import { resolvePins } from './pins';
 import { UnionFind } from './union-find';
-
-export function isOnBoard(board: Board, pos: GridPos): boolean {
-  return pos.col >= 0 && pos.col < board.cols && pos.row >= 0 && pos.row < board.rows;
-}
-
-/** Linear index of a hole; only valid for positions on the board. */
-export function holeIndex(board: Board, pos: GridPos): number {
-  return pos.row * board.cols + pos.col;
-}
-
-export function holeAt(board: Board, index: number): GridPos {
-  return { col: index % board.cols, row: Math.floor(index / board.cols) };
-}
-
-/** The next hole along the copper strip (may be off the board). */
-export function nextAlongStrip(board: Board, pos: GridPos): GridPos {
-  return board.stripDirection === 'horizontal'
-    ? { col: pos.col + 1, row: pos.row }
-    : { col: pos.col, row: pos.row + 1 };
-}
 
 /**
  * Derives occupancy, conflicts and nets from a document.

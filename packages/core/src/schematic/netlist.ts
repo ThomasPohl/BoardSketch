@@ -1,6 +1,6 @@
+import type { PartDef, PartSource, PinRole } from '../library/parts';
 import type { DerivedModel } from '../model/derived';
 import type { BoardDocument, ComponentInstance } from '../model/document';
-import type { PartDef, PartSource, PinRole } from './parts';
 import { type ComponentSymbol, symbolFor } from './symbols';
 
 /*
