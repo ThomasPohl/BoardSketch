@@ -9,6 +9,7 @@ export const de = {
     label: 'Sprache',
   },
   board: {
+    title: 'Streifenrasterplatine',
     size: '{{cols}} × {{rows}} Löcher',
     stripDirection: {
       label: 'Streifenrichtung',

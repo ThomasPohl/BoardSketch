@@ -3,8 +3,8 @@ import {
   colLabel,
   type GridPos,
   holeKey,
-  type Side,
   rowLabel,
+  type Side,
   samePos,
 } from '@board-sketch/core';
 import { memo, type PointerEvent, type ReactNode, useCallback, useRef } from 'react';
@@ -14,10 +14,17 @@ const MARGIN = 1.2;
 const HOLE_RADIUS = 0.17;
 const STRIP_HALF_WIDTH = 0.4;
 
+/** [0, 1, …, n - 1] */
+function range(n: number): number[] {
+  return Array.from({ length: n }, (_, i) => i);
+}
+
 interface Props {
   board: Board;
   /** `bottom` shows the copper side, mirrored left–right. */
   view: Side;
+  /** Accessible title of the drawing. */
+  title: string;
   hover: GridPos | null;
   onHoverChange: (pos: GridPos | null) => void;
 }
@@ -27,7 +34,7 @@ interface Props {
  * static (strips, holes, labels) – memoised, only re-rendered when the board changes;
  * overlay (hover, later: net highlight, selection, conflicts).
  */
-export function BoardView({ board, view, hover, onHoverChange }: Props) {
+export function BoardView({ board, view, title, hover, onHoverChange }: Props) {
   const svgRef = useRef<SVGSVGElement>(null);
   const mirrored = view === 'bottom';
   const toDisplayCol = (col: number) => (mirrored ? board.cols - 1 - col : col);
@@ -63,6 +70,7 @@ export function BoardView({ board, view, hover, onHoverChange }: Props) {
       onPointerMove={handlePointerMove}
       onPointerLeave={() => onHoverChange(null)}
     >
+      <title>{title}</title>
       <StaticLayer board={board} mirrored={mirrored} />
       <g className="layer-overlay">
         {hover && (
@@ -90,7 +98,7 @@ const StaticLayer = memo(function StaticLayer({
 
   const strips =
     stripDirection === 'horizontal'
-      ? Array.from({ length: rows }, (_, row) => (
+      ? range(rows).map((row) => (
           <rect
             key={`s${row}`}
             className="strip"
@@ -100,7 +108,7 @@ const StaticLayer = memo(function StaticLayer({
             height={2 * STRIP_HALF_WIDTH}
           />
         ))
-      : Array.from({ length: cols }, (_, col) => (
+      : range(cols).map((col) => (
           <rect
             key={`s${col}`}
             className="strip"
@@ -138,12 +146,12 @@ const StaticLayer = memo(function StaticLayer({
       <g className={mirrored ? 'strips strips-copper' : 'strips'}>{strips}</g>
       <g className="holes">{holes}</g>
       <g className="labels">
-        {Array.from({ length: cols }, (_, col) => (
+        {range(cols).map((col) => (
           <text key={`c${col}`} x={toDisplayCol(col)} y={-0.9}>
             {colLabel(col)}
           </text>
         ))}
-        {Array.from({ length: rows }, (_, row) => (
+        {range(rows).map((row) => (
           <text key={`r${row}`} x={mirrored ? cols - 0.1 : -0.9} y={row}>
             {rowLabel(row)}
           </text>

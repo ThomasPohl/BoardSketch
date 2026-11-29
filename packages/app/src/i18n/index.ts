@@ -23,9 +23,7 @@ i18n
   .use(LanguageDetector)
   .use(initReactI18next)
   .init({
-    resources: Object.fromEntries(
-      LANGUAGES.map((l) => [l.code, { translation: l.resources }]),
-    ),
+    resources: Object.fromEntries(LANGUAGES.map((l) => [l.code, { translation: l.resources }])),
     supportedLngs: LANGUAGES.map((l) => l.code),
     nonExplicitSupportedLngs: true,
     load: 'languageOnly',

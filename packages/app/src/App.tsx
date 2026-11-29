@@ -14,9 +14,7 @@ const DEMO_BOARD: Board = { cols: 30, rows: 20, stripDirection: 'horizontal' };
 
 export function App() {
   const { t, i18n } = useTranslation();
-  const [stripDirection, setStripDirection] = useState<StripDirection>(
-    DEMO_BOARD.stripDirection,
-  );
+  const [stripDirection, setStripDirection] = useState<StripDirection>(DEMO_BOARD.stripDirection);
   const [view, setView] = useState<Side>('top');
   const [hover, setHover] = useState<GridPos | null>(null);
 
@@ -60,7 +58,13 @@ export function App() {
       </header>
 
       <main className="canvas">
-        <BoardView board={board} view={view} hover={hover} onHoverChange={setHover} />
+        <BoardView
+          board={board}
+          view={view}
+          title={t('board.title')}
+          hover={hover}
+          onHoverChange={setHover}
+        />
       </main>
 
       <footer className="statusbar">

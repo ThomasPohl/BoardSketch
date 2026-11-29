@@ -12,6 +12,7 @@ export const en = {
     label: 'Language',
   },
   board: {
+    title: 'Stripboard',
     size: '{{cols}} × {{rows}} holes',
     stripDirection: {
       label: 'Strip direction',
