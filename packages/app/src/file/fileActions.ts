@@ -120,7 +120,11 @@ export const currentFileText = (): string => serializeFile(currentFile());
 
 /** Lets the browser download `text` as a file called `name`. */
 export function downloadText(name: string, text: string, type: string) {
-  const blob = new Blob([text], { type });
+  downloadBlob(name, new Blob([text], { type }));
+}
+
+/** Lets the browser download binary data as a file called `name`. */
+export function downloadBlob(name: string, blob: Blob) {
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;

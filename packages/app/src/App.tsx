@@ -14,6 +14,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { BoardView } from './board/BoardView';
 import { zoomAt } from './board/camera';
+import { ExportImageDialog } from './board/ExportImageDialog';
 import { createDemoBoard } from './demo/demoBoard';
 import { hasContent } from './file/autosave';
 import {
@@ -179,6 +180,7 @@ function ToolBar() {
   const tool = useUiStore((s) => s.tool);
   const wireSide = useUiStore((s) => s.wireSide);
   const ui = uiStore.getState();
+  const [exporting, setExporting] = useState(false);
   return (
     <div className="tools" role="toolbar" aria-label={t('tool.label')}>
       {TOOLS.map((id) => (
@@ -228,6 +230,11 @@ function ToolBar() {
       >
         +
       </button>
+      <span className="divider" />
+      <button type="button" title={t('export.buttonHint')} onClick={() => setExporting(true)}>
+        {t('export.button')}
+      </button>
+      {exporting && <ExportImageDialog onClose={() => setExporting(false)} />}
     </div>
   );
 }

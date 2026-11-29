@@ -755,6 +755,43 @@ body {
   font-size: 0.9rem;
 }
 
+.export-image {
+  width: min(24rem, calc(100vw - 2rem));
+  padding: 1rem 1.25rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--panel);
+  color: var(--fg);
+  font-size: 0.9rem;
+}
+
+.export-image h2 {
+  margin: 0 0 0.75rem;
+  font-size: 1.1rem;
+}
+
+.export-image fieldset {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  margin: 0 0 0.75rem;
+  border: none;
+  padding: 0;
+}
+
+.export-image > label {
+  display: block;
+  margin: 0.35rem 0;
+}
+
+.export-image .actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  margin-top: 1rem;
+}
+
+.export-image::backdrop,
 .shopping-list::backdrop {
   background: rgb(0 0 0 / 0.35);
 }
