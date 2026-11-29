@@ -234,6 +234,16 @@ export const en = {
       silver: 'silver',
     },
   },
+  check: {
+    hints_one: '{{count}} layout note',
+    hints_other: '{{count}} layout notes',
+    'ic-rows-shorted':
+      '{{component}}: pins {{pins}} are shorted by a strip. Cut the strip between the pin rows.',
+    'ic-rows-shorted-short': 'Opposite pins of this IC are shorted by strips.',
+    cutUnderIc: 'Cut strips under IC',
+    autoCut: 'Cut strips under ICs',
+    autoCutHint: 'Cut the strips between the pin rows when placing an IC',
+  },
   conflict: {
     'multi-occupied': 'Hole is used more than once',
     'pin-on-drilled-hole': 'Pin sits on a drilled hole',
