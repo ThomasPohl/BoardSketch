@@ -167,5 +167,4 @@ describe('file format', () => {
     const result = parseRaw(r);
     expect(result.ok && result.file.document.components[0]?.footprint).toBe('from-the-future');
   });
-
 });
