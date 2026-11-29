@@ -158,6 +158,8 @@ export const resistorAxial: FootprintDef = {
   id: 'resistor-axial',
   category: 'passive',
   designatorPrefix: 'R',
+  valueKind: 'resistance',
+  symbol: 'resistor',
   params: [resistorPitch, resistorPower, resistorBands],
   build(params) {
     const p = numParam(resistorPitch, params);
@@ -228,6 +230,7 @@ export const diodeAxial: FootprintDef = {
   id: 'diode-axial',
   category: 'semiconductor',
   designatorPrefix: 'D',
+  symbol: 'diode',
   params: [axialPitch],
   build(params) {
     const p = numParam(axialPitch, params);
@@ -245,6 +248,7 @@ export const capacitorCeramic: FootprintDef = {
   id: 'capacitor-ceramic',
   category: 'passive',
   designatorPrefix: 'C',
+  symbol: 'capacitor',
   params: [radialPitch],
   build(params) {
     const p = numParam(radialPitch, params);
@@ -259,6 +263,7 @@ export const capacitorElectrolytic: FootprintDef = {
   id: 'capacitor-electrolytic',
   category: 'passive',
   designatorPrefix: 'C',
+  symbol: 'capacitor-polarized',
   params: [radialPitch, elkoDiameter],
   build(params) {
     const p = numParam(radialPitch, params);
@@ -281,6 +286,7 @@ export const led: FootprintDef = {
   id: 'led',
   category: 'semiconductor',
   designatorPrefix: 'D',
+  symbol: 'led',
   params: [ledSize],
   build(params) {
     const r = mmRadius(numParam(ledSize, params));
@@ -344,6 +350,8 @@ export const ntc: FootprintDef = {
   id: 'ntc',
   category: 'passive',
   designatorPrefix: 'RT',
+  valueKind: 'resistance',
+  symbol: 'thermistor',
   params: [radialPitch],
   build(params) {
     const p = numParam(radialPitch, params);
@@ -362,6 +370,7 @@ export const dip: FootprintDef = {
   id: 'dip',
   category: 'ic',
   designatorPrefix: 'U',
+  dualInline: true,
   params: [dipPins, dipRowSpacing],
   build(params) {
     const n = numParam(dipPins, params);
@@ -390,6 +399,7 @@ export const pinHeader: FootprintDef = {
   id: 'pin-header',
   category: 'connector',
   designatorPrefix: 'J',
+  connector: true,
   needsValue: false,
   params: [headerPins],
   build(params) {
@@ -408,6 +418,7 @@ export const terminalBlock: FootprintDef = {
   id: 'terminal-block',
   category: 'connector',
   designatorPrefix: 'J',
+  connector: true,
   needsValue: false,
   params: [terminalPins],
   build(params) {
@@ -436,6 +447,8 @@ export const trimmer: FootprintDef = {
   id: 'trimmer',
   category: 'passive',
   designatorPrefix: 'RV',
+  valueKind: 'resistance',
+  symbol: 'potentiometer',
   params: [],
   build() {
     return {

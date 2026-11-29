@@ -1,6 +1,11 @@
 import { parseResistance } from '../library/resistor-code';
 import type { BoardDocument } from '../model/document';
-import type { FootprintCategory, FootprintLibrary, ParamValue } from '../model/footprint';
+import type {
+  FootprintCategory,
+  FootprintDef,
+  FootprintLibrary,
+  ParamValue,
+} from '../model/footprint';
 import { GRID_PITCH_MM } from '../model/grid';
 
 /*
@@ -65,8 +70,8 @@ const WIRE_END_MM = 5;
 const natural = (a: string, b: string) => a.localeCompare(b, 'en', { numeric: true });
 
 /** Merges values that mean the same resistance (4k7 = 4.7k = 4700). */
-function valueKey(footprint: string, value: string): string {
-  if (footprint.startsWith('resistor') || footprint === 'trimmer' || footprint === 'ntc') {
+function valueKey(def: FootprintDef | undefined, value: string): string {
+  if (def?.valueKind === 'resistance') {
     const ohms = parseResistance(value);
     if (ohms !== null) {
       return `Ω${ohms}`;
@@ -118,11 +123,11 @@ export function buildBom(
       : Object.entries(c.params).map(([key, v]) => ({ key, value: v }));
     const paramKey = params.map((p) => `${p.key}=${p.value}`).join('&');
     add(
-      `${c.footprint}|${valueKey(c.footprint, value)}|${paramKey}`,
+      `${c.footprint}|${valueKey(def, value)}|${paramKey}`,
       { footprint: c.footprint, category: def?.category, value, params },
       c.designator,
     );
-    if (options.icSockets && c.footprint === 'dip') {
+    if (options.icSockets && def?.dualInline) {
       const socketParams = params.filter((p) => p.key === 'pins' || p.key === 'rowSpacing');
       add(
         `${DIP_SOCKET}|${socketParams.map((p) => `${p.key}=${p.value}`).join('&')}`,

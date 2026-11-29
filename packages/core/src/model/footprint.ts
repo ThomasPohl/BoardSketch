@@ -90,6 +90,16 @@ export interface ParamDef {
 
 export type FootprintCategory = 'passive' | 'semiconductor' | 'ic' | 'connector';
 
+/** Schematic symbols a footprint can stand for on its own, without a chosen part. */
+export type FootprintSymbol =
+  | 'resistor'
+  | 'capacitor'
+  | 'capacitor-polarized'
+  | 'potentiometer'
+  | 'thermistor'
+  | 'diode'
+  | 'led';
+
 export interface FootprintDef {
   /** Also used as translation key (`footprint.<id>.name`). Never change a published id. */
   readonly id: string;
@@ -102,6 +112,18 @@ export interface FootprintDef {
    * fully described by their parameters, such as pin headers.
    */
   readonly needsValue?: boolean;
+  /*
+   * Traits: what the rest of BoardSketch needs to know about this kind of
+   * part. Modules read these instead of comparing footprint ids.
+   */
+  /** Values are resistances and compared as numbers (4k7 = 4.7k = 4700). */
+  readonly valueKind?: 'resistance';
+  /** Schematic symbol when no part is chosen; its pin ids must match the footprint's. */
+  readonly symbol?: FootprintSymbol;
+  /** Connector: schematic box with all pins on one side, exported as `Conn_01xNN`. */
+  readonly connector?: boolean;
+  /** Dual in-line package: the strips between its pin rows must be cut; fits an IC socket. */
+  readonly dualInline?: boolean;
   /** Pure function from parameters to pins and body. */
   build(params: ParamValues): { pins: readonly PinDef[]; body: readonly BodyShape[] };
   /**

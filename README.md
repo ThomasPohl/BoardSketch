@@ -57,6 +57,15 @@ CI runs lint, typecheck, tests and build on every pull request and deploys `main
 
 Footprints are pure functions from parameters to pins and body shapes (`packages/core/src/library/builtin.ts`). A new one needs an entry in `BUILTIN_FOOTPRINTS`, its pin string in the library test and a name in every language. Never change the pins of a published footprint id – saved files are compared against the library – add a new id instead.
 
+What the rest of BoardSketch needs to know about a kind of part is declared as a trait on the definition, never by comparing footprint ids:
+
+- `symbol`: schematic symbol when no part is chosen (pin ids must match the symbol), KiCad and SPICE export.
+- `valueKind: 'resistance'`: values are compared and merged as numbers (`4k7` = `4700`) in the shopping list and the netlist check.
+- `connector`: schematic box with all pins on one side, exported as `Conn_01xNN`.
+- `dualInline`: the strips between the pin rows are cut automatically; optional IC socket in the shopping list.
+
+`library/traits.test.ts` checks every built-in footprint that declares a trait.
+
 ## Languages
 
 The editor ships in English and German. Translations live in `packages/app/src/locales/`; English is the reference language. A missing or extra key in another language is a TypeScript error.

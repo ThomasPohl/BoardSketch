@@ -1,4 +1,5 @@
 import type { Point } from '../edit/hit';
+import { builtinLibrary } from '../library/builtin';
 import type { ComponentInstance } from '../model/document';
 import {
   type BoxSide,
@@ -255,19 +256,9 @@ const FIXED: Readonly<Record<FixedSymbolId, FixedSymbol>> = {
   },
 };
 
-/** Default fixed symbol for footprints whose pin ids already say what they are. */
-const FOOTPRINT_SYMBOLS: Readonly<Record<string, FixedSymbolId>> = {
-  'resistor-axial': 'resistor',
-  ntc: 'thermistor',
-  trimmer: 'potentiometer',
-  'capacitor-ceramic': 'capacitor',
-  'capacitor-electrolytic': 'capacitor-polarized',
-  'diode-axial': 'diode',
-  led: 'led',
-};
-
 /** Footprints drawn as connectors (all pins on one side). */
-const CONNECTORS = new Set(['pin-header', 'terminal-block']);
+const isConnector = (component: ComponentInstance) =>
+  builtinLibrary.get(component.footprint)?.connector === true;
 
 /** Rough text width in schematic units (font size ≈ 1 unit). */
 export function textWidth(text: string, small = false): number {
@@ -372,7 +363,7 @@ function fixedSymbol(
 /** Generic box: pins split between left and right like a DIP, labelled with their ids. */
 function genericSymbol(component: ComponentInstance): SymbolDef {
   const ids = component.pins.map((p) => p.id);
-  const connector = CONNECTORS.has(component.footprint);
+  const connector = isConnector(component);
   const half = connector ? ids.length : Math.ceil(ids.length / 2);
   const pins: BoxPin[] = ids.map((id, i) => {
     if (connector) {
@@ -421,7 +412,8 @@ export function symbolFor(component: ComponentInstance): ComponentSymbol {
       return { symbol, part, generic: false, pinNames };
     }
   }
-  const fixed = FOOTPRINT_SYMBOLS[component.footprint];
+  // Footprints whose pin ids already say what they are have a default symbol.
+  const fixed = builtinLibrary.get(component.footprint)?.symbol;
   if (fixed) {
     const symbol = fixedSymbol(fixed, (id) => id, pinIds);
     if (symbol) {
@@ -431,7 +423,7 @@ export function symbolFor(component: ComponentInstance): ComponentSymbol {
   return {
     symbol: genericSymbol(component),
     part,
-    generic: !CONNECTORS.has(component.footprint),
+    generic: !isConnector(component),
     pinNames,
   };
 }
