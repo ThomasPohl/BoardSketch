@@ -9,6 +9,15 @@ import {
 import { documentStore } from '../store/documentStore';
 import { uiStore } from '../store/uiStore';
 import { hasContent, type KeyValueStorage, readAutosave, writeAutosave } from './autosave';
+import {
+  canWriteFiles,
+  pickFileToOpen,
+  pickFileToSave,
+  recallHandle,
+  rememberHandle,
+  type WritableHandle,
+  writeToHandle,
+} from './fileAccess';
 import { fileStore } from './fileStore';
 import { decodeShare, encodeShare, LONG_LINK, sharedFromHash, shareUrl } from './shareLink';
 
@@ -35,7 +44,13 @@ function resetView() {
 /** Replaces the document (new board, example, opened file). */
 function load(
   doc: BoardDocument,
-  file: { fileName: string | null; title?: string | undefined; created?: string; saved: boolean },
+  file: {
+    fileName: string | null;
+    title?: string | undefined;
+    created?: string;
+    saved: boolean;
+    handle?: WritableHandle | null;
+  },
 ) {
   documentStore.getState().reset(doc);
   fileStore.getState().setFile({
@@ -43,6 +58,7 @@ function load(
     title: file.title,
     created: file.created || new Date().toISOString(),
     savedDocument: file.saved ? doc : null,
+    handle: file.handle ?? null,
   });
   resetView();
 }
@@ -137,17 +153,100 @@ export function downloadBlob(name: string, blob: Blob) {
   setTimeout(() => URL.revokeObjectURL(url), 10_000);
 }
 
+/** Name for the next save: the file name, else `defaultName` with the extension. */
+const nameToSave = (defaultName: string) =>
+  fileStore.getState().fileName ?? `${defaultName}${FILE_EXTENSION}`;
+
 /** Downloads the document as a file. */
-export function saveFile(defaultName: string) {
-  const { fileName } = fileStore.getState();
-  const name = fileName ?? `${defaultName}${FILE_EXTENSION}`;
+export function downloadFile(defaultName: string) {
+  const name = nameToSave(defaultName);
   downloadText(name, currentFileText(), 'application/json');
   fileStore.getState().markSaved(name, present());
   fileStore.getState().setNotice({ kind: 'saved', name });
 }
 
-/** Loads a file chosen by the user; problems are reported as a notice. */
-export async function openFile(file: File, confirmDiscard: () => boolean): Promise<void> {
+/** Writes the document to `handle` and records the save; reports failures as a notice. */
+async function writeFile(handle: WritableHandle): Promise<boolean> {
+  const doc = present();
+  if (!(await writeToHandle(handle, currentFileText()))) {
+    fileStore.getState().setNotice({ kind: 'write-error', name: handle.name });
+    return false;
+  }
+  fileStore.getState().markSaved(handle.name, doc, handle);
+  fileStore.getState().setNotice({ kind: 'written', name: handle.name });
+  return true;
+}
+
+/**
+ * Saves the document: into the opened file where the browser allows it,
+ * else to a file the user chooses, else as a download.
+ */
+export async function saveFile(defaultName: string): Promise<void> {
+  const { handle } = fileStore.getState();
+  if (handle) {
+    await writeFile(handle);
+  } else {
+    await saveFileAs(defaultName);
+  }
+}
+
+/** Saves the document to a new file the user chooses (or downloads it). */
+export async function saveFileAs(defaultName: string): Promise<void> {
+  if (!canWriteFiles()) {
+    downloadFile(defaultName);
+    return;
+  }
+  let handle: WritableHandle | null;
+  try {
+    handle = await pickFileToSave(nameToSave(defaultName));
+  } catch {
+    fileStore.getState().setNotice({ kind: 'write-error', name: nameToSave(defaultName) });
+    return;
+  }
+  if (handle) {
+    await writeFile(handle);
+  }
+}
+
+/**
+ * Lets the user choose a file to open with the browser's file picker, so it
+ * can be saved back to later. Returns false where the browser has no such
+ * picker; the caller then falls back to a file input.
+ */
+export async function pickAndOpenFile(confirmDiscard: () => boolean): Promise<boolean> {
+  if (!canWriteFiles()) {
+    return false;
+  }
+  let handle: FileSystemFileHandle | null;
+  try {
+    handle = await pickFileToOpen();
+  } catch {
+    // The picker is blocked (e.g. in an iframe): let the caller use a file input.
+    return false;
+  }
+  if (!handle) {
+    return true;
+  }
+  let file: File;
+  try {
+    file = await handle.getFile();
+  } catch {
+    fileStore.getState().setNotice({ kind: 'read-error', name: handle.name });
+    return true;
+  }
+  await openFile(file, confirmDiscard, handle);
+  return true;
+}
+
+/**
+ * Loads a file chosen by the user; problems are reported as a notice.
+ * `handle` lets later saves write back to the same file.
+ */
+export async function openFile(
+  file: File,
+  confirmDiscard: () => boolean,
+  handle: WritableHandle | null = null,
+): Promise<void> {
   let text: string;
   try {
     text = await file.text();
@@ -164,7 +263,7 @@ export async function openFile(file: File, confirmDiscard: () => boolean): Promi
     return;
   }
   const { document: doc, meta } = result.file;
-  load(doc, { fileName: file.name, title: meta.title, created: meta.created, saved: true });
+  load(doc, { fileName: file.name, title: meta.title, created: meta.created, saved: true, handle });
   fileStore.getState().setNotice({ kind: 'opened', name: file.name });
 }
 
@@ -188,7 +287,19 @@ export function restoreSession(storage: KeyValueStorage | null, fallback: () => 
   if (hasContent(doc)) {
     fileStore.getState().setNotice({ kind: 'restored' });
   }
+  if (entry.fileName) {
+    void reattachHandle(entry.fileName);
+  }
   return true;
+}
+
+/** Reconnects the remembered file after a reload, if the session still belongs to it. */
+async function reattachHandle(fileName: string): Promise<void> {
+  const handle = await recallHandle();
+  const state = fileStore.getState();
+  if (handle && handle.name === fileName && state.fileName === fileName && !state.handle) {
+    state.setHandle(handle);
+  }
 }
 
 /** Keeps the browser copy up to date; returns a function that stops it. */
@@ -233,6 +344,9 @@ export function startAutosave(storage: KeyValueStorage): () => void {
       s.savedDocument !== prev.savedDocument
     ) {
       schedule();
+    }
+    if (s.handle !== prev.handle) {
+      void rememberHandle(s.handle);
     }
   });
   window.addEventListener('pagehide', flush);

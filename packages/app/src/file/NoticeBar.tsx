@@ -8,6 +8,7 @@ const AUTO_HIDE_MS = 5000;
 const isProblem = (n: Notice) =>
   n.kind === 'file-error' ||
   n.kind === 'read-error' ||
+  n.kind === 'write-error' ||
   n.kind === 'autosave-failed' ||
   n.kind === 'netlist-error' ||
   (n.kind === 'link-copied' && n.long);
@@ -44,6 +45,12 @@ export function NoticeBar() {
       break;
     case 'saved':
       text = t('notice.saved', { name: notice.name });
+      break;
+    case 'written':
+      text = t('notice.written', { name: notice.name });
+      break;
+    case 'write-error':
+      text = t('notice.writeError', { name: notice.name });
       break;
     case 'read-error':
       text = t('notice.readError', { name: notice.name });

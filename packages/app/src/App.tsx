@@ -27,14 +27,17 @@ import { PrintDialog } from './board/PrintBoard';
 import { ImportNetlistButton, ReferenceCheckPanel } from './board/ReferenceCheck';
 import { createDemoBoard } from './demo/demoBoard';
 import { hasContent } from './file/autosave';
+import { canWriteFiles } from './file/fileAccess';
 import {
   copyShareLink,
   MAX_PROJECT_NAME,
   openFile,
+  pickAndOpenFile,
   projectName,
   renameProject,
   replaceDocument,
   saveFile,
+  saveFileAs,
 } from './file/fileActions';
 import { useFileStore } from './file/fileStore';
 import { NoticeBar } from './file/NoticeBar';
@@ -429,19 +432,28 @@ function useFileCommands() {
   const inputRef = useRef<HTMLInputElement>(null);
   const [dropping, setDropping] = useState(false);
   const confirmDiscard = () => window.confirm(t('file.confirmDiscard'));
-  const save = () => saveFile(t('file.defaultName'));
-  const open = () => inputRef.current?.click();
+  const save = () => void saveFile(t('file.defaultName'));
+  const saveAs = () => void saveFileAs(t('file.defaultName'));
+  const open = () => {
+    void pickAndOpenFile(confirmDiscard).then((picked) => {
+      if (!picked) {
+        inputRef.current?.click();
+      }
+    });
+  };
 
   // Handlers change with the language; keep the listeners stable and read the latest ones.
-  const latest = useRef({ save, open, confirmDiscard });
-  latest.current = { save, open, confirmDiscard };
+  const latest = useRef({ save, saveAs, open, confirmDiscard });
+  latest.current = { save, saveAs, open, confirmDiscard };
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const key = e.key.toLowerCase();
       if ((e.ctrlKey || e.metaKey) && !e.altKey && (key === 's' || key === 'o')) {
         e.preventDefault();
-        if (key === 's') {
+        if (key === 's' && e.shiftKey) {
+          latest.current.saveAs();
+        } else if (key === 's') {
           latest.current.save();
         } else {
           latest.current.open();
@@ -495,7 +507,7 @@ function useFileCommands() {
       }}
     />
   );
-  return { save, open, confirmDiscard, input, dropping };
+  return { save, saveAs, open, confirmDiscard, input, dropping };
 }
 
 export function App() {
@@ -532,6 +544,11 @@ export function App() {
         <button type="button" onClick={files.save} title={t('file.saveHint')}>
           {t('file.save')}
         </button>
+        {canWriteFiles() && (
+          <button type="button" onClick={files.saveAs} title={t('file.saveAsHint')}>
+            {t('file.saveAs')}
+          </button>
+        )}
         {files.input}
         <button
           type="button"
