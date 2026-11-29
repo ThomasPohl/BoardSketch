@@ -4,10 +4,10 @@ test.beforeEach(async ({ page }) => {
   await page.goto('/');
 });
 
-test('the app starts with a toolbar and an empty board', async ({ page }) => {
+test('the app starts with a toolbar and a starter board', async ({ page }) => {
   await expect(page).toHaveTitle(/BoardSketch/);
   await expect(page.getByRole('toolbar').first()).toBeVisible();
-  await expect(page.locator('g.component')).toHaveCount(0);
+  await expect(page.locator('g.component').first()).toBeVisible();
 });
 
 test('the example board shows parts, and New clears it again', async ({ page }) => {
