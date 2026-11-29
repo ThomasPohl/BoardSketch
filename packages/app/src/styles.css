@@ -14,6 +14,16 @@
   --hole: #3b2f20;
   --label: #6b5a3a;
   --hover: #2b7bd9;
+  --net: #f2b705;
+  --net-secondary: #f2b70566;
+  --body: #4f6d8a;
+  --body-stroke: #2c3e50;
+  --mark: #1d1d1b;
+  --pad: #b9b9b0;
+  --wire: #c0392b;
+  --wire-bottom: #8e6b2e;
+  --conflict: #e0245e;
+  --selection: #2b7bd9;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -30,6 +40,16 @@
     --hole: #151310;
     --label: #c9b892;
     --hover: #5aa2ff;
+    --net: #ffcc33;
+    --net-secondary: #ffcc3355;
+    --body: #5b7c9c;
+    --body-stroke: #9fb7cf;
+    --mark: #101010;
+    --pad: #d0d0c8;
+    --wire: #ff6b5a;
+    --wire-bottom: #d1a95c;
+    --conflict: #ff4f86;
+    --selection: #5aa2ff;
   }
 }
 
@@ -115,11 +135,6 @@ body {
   opacity: 0.55;
 }
 
-.strips-copper .strip {
-  fill: var(--strip-copper);
-  opacity: 1;
-}
-
 .hole {
   fill: var(--hole);
 }
@@ -131,9 +146,185 @@ body {
   dominant-baseline: central;
 }
 
-.hole-hover {
+.toolbar button {
+  font: inherit;
+}
+
+/* Cuts */
+.cut-gap,
+.cut-hole {
+  fill: var(--substrate);
+  stroke: var(--hole);
+  stroke-width: 0.04;
+}
+
+/* Wires */
+.wire line {
+  stroke: var(--wire);
+  stroke-width: 0.16;
+  stroke-linecap: round;
+}
+
+.wire circle {
+  fill: var(--wire);
+}
+
+.wires-bottom .wire line {
+  stroke: var(--wire-bottom);
+  stroke-dasharray: 0.3 0.15;
+}
+
+.wires-bottom .wire circle {
+  fill: var(--wire-bottom);
+}
+
+.wire.in-net line {
+  stroke: var(--net);
+  stroke-width: 0.22;
+}
+
+.wire.in-net circle {
+  fill: var(--net);
+}
+
+/* Net highlight */
+.layer-net {
+  pointer-events: none;
+}
+
+.layer-net .net-strips line {
+  stroke-width: 0.5;
+  stroke-linecap: round;
+}
+
+.net-active .net-strips line {
+  stroke: var(--net);
+}
+
+.net-active .net-holes circle {
+  fill: var(--net);
+}
+
+.net-secondary .net-strips line {
+  stroke: var(--net-secondary);
+}
+
+.net-secondary .net-holes circle {
+  fill: var(--net-secondary);
+}
+
+/* Components */
+.component .shape-body {
+  fill: var(--body);
+  stroke: var(--body-stroke);
+  stroke-width: 0.05;
+}
+
+.component .shape-mark {
+  fill: var(--mark);
+}
+
+.component .shape-outline,
+.component .shape-line {
   fill: none;
+  stroke: var(--body-stroke);
+  stroke-width: 0.07;
+}
+
+.component .shape-text {
+  fill: #fff;
+  font-size: 0.5px;
+  font-weight: 700;
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+
+.component .pad {
+  fill: var(--pad);
+  stroke: var(--body-stroke);
+  stroke-width: 0.04;
+}
+
+.component .pad.in-net {
+  fill: var(--net);
+}
+
+.component.selected .shape-body,
+.component.selected .shape-outline {
+  stroke: var(--selection);
+  stroke-width: 0.12;
+}
+
+.component.problem .shape-body {
+  stroke: var(--conflict);
+  stroke-dasharray: 0.2 0.12;
+  stroke-width: 0.1;
+}
+
+.component-label text {
+  fill: #fff;
+  font-size: 0.42px;
+  font-weight: 600;
+  text-anchor: middle;
+  dominant-baseline: central;
+  paint-order: stroke;
+  stroke: var(--body-stroke);
+  stroke-width: 0.12px;
+  pointer-events: none;
+}
+
+.component-label .value {
+  font-size: 0.34px;
+  font-weight: 400;
+}
+
+/* Copper-side view: the component side is seen through the board */
+.view-bottom .strip {
+  fill: var(--strip-copper);
+  opacity: 1;
+}
+
+.view-bottom .layer-components,
+.view-bottom .wires-top,
+.view-bottom .layer-component-labels {
+  opacity: 0.3;
+}
+
+.view-top .wires-bottom {
+  opacity: 0.45;
+}
+
+/* Conflicts */
+.conflict {
+  fill: none;
+  stroke: var(--conflict);
+  stroke-width: 0.1;
+  pointer-events: none;
+}
+
+.status-conflicts {
+  color: var(--conflict);
+  font-weight: 600;
+}
+
+.status-net {
+  flex: 1;
+  text-align: center;
+}
+
+/* Overlay */
+.hole-hover,
+.hole-pinned {
+  fill: none;
+  pointer-events: none;
+}
+
+.hole-hover {
   stroke: var(--hover);
   stroke-width: 0.08;
-  pointer-events: none;
+}
+
+.hole-pinned {
+  stroke: var(--net);
+  stroke-width: 0.12;
 }

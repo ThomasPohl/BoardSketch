@@ -134,6 +134,9 @@ export const capacitorElectrolytic: FootprintDef = {
     return {
       pins: [pin('+', 0, 0), pin('-', 0, p)],
       body: [
+        // leads, visible when the pitch is larger than the can
+        { kind: 'line', x1: 0, y1: 0, x2: 0, y2: cy },
+        { kind: 'line', x1: 0, y1: cy, x2: 0, y2: p },
         { kind: 'circle', cx: 0, cy, r },
         { kind: 'text', x: 0.45, y: Math.max(0, cy - r * 0.55), text: '+' },
       ],

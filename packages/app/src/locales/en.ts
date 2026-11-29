@@ -25,9 +25,22 @@ export const en = {
       bottom: 'Copper side (mirrored)',
     },
   },
+  toolbar: {
+    new: 'New',
+    example: 'Example',
+    undo: 'Undo',
+    undoHint: 'Undo (Ctrl+Z)',
+    redo: 'Redo',
+    redoHint: 'Redo (Ctrl+Shift+Z)',
+  },
   status: {
     hole: 'Hole {{label}}',
-    noHole: 'Move the pointer over the board',
+    noHole: 'Point at a hole to see its net, click to pin it',
+    net: 'Net: {{pins}}',
+    netEmpty: 'Net without pins',
+    pinned: '(pinned, Esc to release)',
+    conflicts_one: '{{count}} conflict',
+    conflicts_other: '{{count}} conflicts',
   },
   footprint: {
     'resistor-axial': { name: 'Resistor (axial)' },
