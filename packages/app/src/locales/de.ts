@@ -51,6 +51,10 @@ export const de = {
     readError: '„{{name}}“ konnte nicht gelesen werden.',
     autosaveFailed:
       'Dieser Browser erlaubt kein Zwischenspeichern. Bitte speichere deine Arbeit als Datei.',
+    linkCopied: 'Link kopiert. Wer den Link hat, kann eine Kopie dieser Platine öffnen.',
+    linkCopiedLong:
+      'Link kopiert, aber er ist sehr lang: Manche Chats und Foren kürzen ihn. Schicke sonst lieber die Datei.',
+    linkOpened: '„{{name}}“ aus einem Link geöffnet. Speichere die Platine, um sie zu behalten.',
     fileError: {
       'invalid-json': '„{{name}}“ ist keine gültige JSON-Datei.',
       'not-boardsketch': '„{{name}}“ ist keine BoardSketch-Datei.',
@@ -58,6 +62,14 @@ export const de = {
         '„{{name}}“ stammt aus einer neueren BoardSketch-Version (Dateiversion {{version}}). Bitte aktualisieren.',
       invalid: '„{{name}}“ ist beschädigt (Fehler bei {{path}}).',
     },
+  },
+  share: {
+    button: 'Link teilen',
+    buttonHint: 'Einen Link kopieren, der diese Platine enthält (nichts wird hochgeladen)',
+    copyManually: 'Diesen Link kopieren:',
+    linkName: 'Geteilter Link',
+    confirmReplace:
+      'Platine aus dem Link öffnen? Deine aktuellen Änderungen sind nicht in einer Datei gespeichert und werden ersetzt.',
   },
   tool: {
     label: 'Werkzeuge',

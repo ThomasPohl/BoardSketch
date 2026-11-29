@@ -2,9 +2,9 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
 import { createDemoBoard } from './demo/demoBoard';
-import { restoreSession, startAutosave } from './file/fileActions';
+import { openSharedLink, restoreSession, startAutosave } from './file/fileActions';
+import i18n from './i18n';
 import { persistUiSettings } from './store/uiSettings';
-import './i18n';
 import './styles.css';
 
 const root = document.getElementById('root');
@@ -28,6 +28,12 @@ if (storage) {
   startAutosave(storage);
   persistUiSettings(storage);
 }
+// A share link (#doc=…) opens as an unsaved copy; unsaved work is never replaced without asking.
+void openSharedLink(
+  window.location.hash,
+  () => window.confirm(i18n.t('share.confirmReplace')),
+  i18n.t('share.linkName'),
+);
 
 createRoot(root).render(
   <StrictMode>

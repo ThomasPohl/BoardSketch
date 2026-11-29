@@ -53,6 +53,10 @@ export const en = {
     saved: 'Saved as “{{name}}” in your downloads.',
     readError: '“{{name}}” could not be read.',
     autosaveFailed: 'This browser does not allow saving a copy. Save your work as a file.',
+    linkCopied: 'Link copied. Anyone with the link can open a copy of this board.',
+    linkCopiedLong:
+      'Link copied, but it is very long: some chats and forums may cut it off. Send the file instead if it does not work.',
+    linkOpened: '“{{name}}” opened from a link. Save it to keep it.',
     fileError: {
       'invalid-json': '“{{name}}” is not a valid JSON file.',
       'not-boardsketch': '“{{name}}” is not a BoardSketch file.',
@@ -60,6 +64,14 @@ export const en = {
         '“{{name}}” was made with a newer BoardSketch (file version {{version}}). Please update.',
       invalid: '“{{name}}” is damaged (problem at {{path}}).',
     },
+  },
+  share: {
+    button: 'Share link',
+    buttonHint: 'Copy a link that contains this board (nothing is uploaded)',
+    copyManually: 'Copy this link:',
+    linkName: 'Shared link',
+    confirmReplace:
+      'Open the board from the link? Your current changes have not been saved to a file and will be replaced.',
   },
   tool: {
     label: 'Tools',
