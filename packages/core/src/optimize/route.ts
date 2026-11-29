@@ -5,7 +5,7 @@ import { UnionFind } from '../derive/union-find';
 import { holeAt, holeIndex, isOnBoard, nextAlongStrip } from '../model/board';
 import type { BoardDocument, Cut, Wire } from '../model/document';
 import type { GridPos } from '../model/grid';
-import { type PinGroups, type CircuitPin, partitionKey, pinGroups } from './connectivity';
+import { type CircuitPin, type PinGroups, partitionKey, pinGroups } from './connectivity';
 
 /*
  * Stage 2 of the layout optimization: for a fixed placement of the
