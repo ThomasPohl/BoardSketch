@@ -5,9 +5,11 @@ import {
   type FootprintLibrary,
   numParam,
   type ParamDef,
+  type ParamValues,
   type PinDef,
 } from '../model/footprint';
 import { GRID_PITCH_MM } from '../model/grid';
+import { type BandCount, colorCodeOf } from './resistor-code';
 
 /*
  * Built-in footprints.
@@ -45,6 +47,7 @@ const axialPitch: ParamDef = {
   default: 4,
   min: 3,
   max: 10,
+  purchase: false,
 };
 const radialPitch: ParamDef = {
   key: 'pitch',
@@ -80,14 +83,144 @@ const terminalPins: ParamDef = { key: 'pins', type: 'int', default: 2, min: 2, m
 
 // --- Footprints -----------------------------------------------------------
 
+/** Resistor body sizes by power rating: length × diameter in mm (typical film resistors). */
+const RESISTOR_BODY_MM: Readonly<Record<number, readonly [number, number]>> = {
+  0.125: [3.3, 1.8],
+  0.25: [6.3, 2.5],
+  0.5: [9, 3.2],
+  1: [11, 4.5],
+  2: [15.5, 5],
+};
+
+/**
+ * Pitch for the resistor. 1–2 holes means standing (one lead bent back over
+ * the body), 3 and more lying. The range only grew from 3–10, so the pins of
+ * files saved before stay the same.
+ */
+const resistorPitch: ParamDef = {
+  key: 'pitch',
+  type: 'int',
+  unit: 'grid',
+  default: 4,
+  min: 1,
+  max: 12,
+  purchase: false,
+};
+const resistorPower: ParamDef = {
+  key: 'power',
+  type: 'enum',
+  unit: 'W',
+  default: 0.25,
+  options: [0.125, 0.25, 0.5, 1, 2],
+};
+const resistorBands: ParamDef = { key: 'bands', type: 'enum', default: 4, options: [4, 5] };
+
+/** Pitch up to which a resistor is drawn standing. */
+export const RESISTOR_MAX_STANDING_PITCH = 2;
+
+export interface ResistorGeometry {
+  readonly mount: 'lying' | 'standing';
+  /** Body length and diameter in grid units. */
+  readonly length: number;
+  readonly diameter: number;
+  /** Whether the body fits the pitch with room to bend the leads. */
+  readonly fits: boolean;
+  /** Smallest lying pitch the body fits, in holes. */
+  readonly minLyingPitch: number;
+}
+
+/** Body size and mounting of an axial resistor for the given parameters. */
+export function resistorGeometry(params: ParamValues): ResistorGeometry {
+  const pitch = numParam(resistorPitch, params);
+  const [lenMm, diaMm] = RESISTOR_BODY_MM[numParam(resistorPower, params)] ?? [6.3, 2.5];
+  const length = lenMm / GRID_PITCH_MM;
+  const diameter = diaMm / GRID_PITCH_MM;
+  // Lying: about 0.6 mm per side to bend the leads. Standing: the body must
+  // not cover the other hole.
+  const minLyingPitch = Math.max(3, Math.ceil(length + 0.5 - 1e-9));
+  const standing = pitch <= RESISTOR_MAX_STANDING_PITCH;
+  return {
+    mount: standing ? 'standing' : 'lying',
+    length,
+    diameter,
+    fits: standing ? diameter / 2 + 0.3 <= pitch : pitch >= minLyingPitch,
+    minLyingPitch,
+  };
+}
+
+/** Where the bands sit along the body (0 = pin 1 end, 1 = pin 2 end). */
+const BAND_POSITIONS: Readonly<Record<BandCount, readonly number[]>> = {
+  4: [0.2, 0.33, 0.46],
+  5: [0.17, 0.29, 0.41, 0.53],
+};
+
 export const resistorAxial: FootprintDef = {
   id: 'resistor-axial',
   category: 'passive',
   designatorPrefix: 'R',
-  params: [axialPitch],
+  params: [resistorPitch, resistorPower, resistorBands],
   build(params) {
-    const p = numParam(axialPitch, params);
-    return { pins: [pin('1', 0, 0), pin('2', 0, p)], body: axialBody(p, 2.6, 0.9) };
+    const p = numParam(resistorPitch, params);
+    const pins = [pin('1', 0, 0), pin('2', 0, p)];
+    const g = resistorGeometry(params);
+    const color = numParam(resistorBands, params) === 5 ? 'lightblue' : 'beige';
+    if (g.mount === 'standing') {
+      // Seen from above: the body stands on pin 1, the upper lead bends over to pin 2.
+      return {
+        pins,
+        body: [
+          { kind: 'line', x1: 0, y1: 0, x2: 0, y2: p },
+          { kind: 'circle', cx: 0, cy: 0, r: g.diameter / 2, color },
+        ],
+      };
+    }
+    const y0 = (p - g.length) / 2;
+    return {
+      pins,
+      body: [
+        { kind: 'line', x1: 0, y1: 0, x2: 0, y2: Math.max(0, y0) },
+        { kind: 'line', x1: 0, y1: Math.min(p, y0 + g.length), x2: 0, y2: p },
+        {
+          kind: 'rect',
+          x: -g.diameter / 2,
+          y: y0,
+          w: g.diameter,
+          h: g.length,
+          r: g.diameter / 3,
+          color,
+        },
+      ],
+    };
+  },
+  valueMarks(params, value) {
+    const g = resistorGeometry(params);
+    const bands = numParam(resistorBands, params) === 5 ? 5 : 4;
+    const code = colorCodeOf(value, bands);
+    if (!code || g.mount === 'standing') {
+      return [];
+    }
+    const p = numParam(resistorPitch, params);
+    const y0 = (p - g.length) / 2;
+    // Bands scale with small bodies but stay thin on large ones.
+    const h = Math.min(g.length * 0.075, 0.2);
+    const band = (at: number, color: (typeof code.value)[number]): BodyShape => ({
+      kind: 'rect',
+      x: -g.diameter / 2,
+      y: y0 + at * g.length - h / 2,
+      w: g.diameter,
+      h,
+      style: 'mark',
+      color,
+    });
+    if (code.value.length === 1) {
+      // zero-ohm link
+      return [band(0.5, code.value[0] ?? 'black')];
+    }
+    const positions = BAND_POSITIONS[bands];
+    return [
+      ...code.value.map((c, i) => band(positions[i] ?? 0.5, c)),
+      band(bands === 4 ? 0.8 : 0.82, code.tolerance),
+    ];
   },
 };
 
@@ -257,6 +390,7 @@ export const pinHeader: FootprintDef = {
   id: 'pin-header',
   category: 'connector',
   designatorPrefix: 'J',
+  needsValue: false,
   params: [headerPins],
   build(params) {
     const n = numParam(headerPins, params);
@@ -274,6 +408,7 @@ export const terminalBlock: FootprintDef = {
   id: 'terminal-block',
   category: 'connector',
   designatorPrefix: 'J',
+  needsValue: false,
   params: [terminalPins],
   build(params) {
     const n = numParam(terminalPins, params);

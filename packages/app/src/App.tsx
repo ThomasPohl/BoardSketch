@@ -23,6 +23,7 @@ import { LANGUAGES } from './i18n';
 import { footprintName } from './i18n/names';
 import { Inspector } from './panels/Inspector';
 import { PartPicker } from './panels/PartPicker';
+import { ShoppingList } from './panels/ShoppingList';
 import { useDerived } from './store/derived';
 import {
   DEFAULT_BOARD,
@@ -36,6 +37,9 @@ import { type Tool, uiStore, useUiStore } from './store/uiStore';
 const isTextInput = (target: EventTarget | null) =>
   target instanceof HTMLElement &&
   (target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName));
+
+/** Board shortcuts must not act behind a modal dialog such as the shopping list. */
+const isModalOpen = () => document.querySelector('dialog[open]') !== null;
 
 /** Zooms around the centre of the visible area. */
 function zoomBy(factor: number) {
@@ -57,7 +61,7 @@ const ARROWS: Readonly<Record<string, { col: number; row: number }>> = {
 function useKeyboardShortcuts() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (isTextInput(e.target)) {
+      if (isTextInput(e.target) || isModalOpen()) {
         return;
       }
       const doc = documentStore.getState();
@@ -320,6 +324,7 @@ export function App() {
   const setView = useUiStore((s) => s.setView);
   useKeyboardShortcuts();
   const files = useFileCommands();
+  const [shoppingList, setShoppingList] = useState(false);
 
   const { undo, redo } = documentStore.getState();
 
@@ -347,6 +352,9 @@ export function App() {
           onClick={() => replaceDocument(createDemoBoard(), files.confirmDiscard)}
         >
           {t('toolbar.example')}
+        </button>
+        <button type="button" onClick={() => setShoppingList(true)} title={t('bom.buttonHint')}>
+          {t('bom.button')}
         </button>
         <button type="button" onClick={undo} disabled={!canUndo} title={t('toolbar.undoHint')}>
           {t('toolbar.undo')}
@@ -389,6 +397,8 @@ export function App() {
       <Inspector />
 
       <StatusBar />
+
+      {shoppingList && <ShoppingList onClose={() => setShoppingList(false)} />}
     </div>
   );
 }

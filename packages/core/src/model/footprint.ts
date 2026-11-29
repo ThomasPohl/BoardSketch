@@ -18,6 +18,28 @@ export interface PinDef {
  */
 export type ShapeStyle = 'body' | 'mark' | 'outline';
 
+/** Colours of the resistor colour code (IEC 60062). */
+export type BandColor =
+  | 'silver'
+  | 'gold'
+  | 'black'
+  | 'brown'
+  | 'red'
+  | 'orange'
+  | 'yellow'
+  | 'green'
+  | 'blue'
+  | 'violet'
+  | 'grey'
+  | 'white';
+
+/**
+ * Fixed fill colour of a closed shape, overriding the style's theme colour:
+ * colour bands and typical body colours (beige carbon film, light blue metal film).
+ * The app maps each id to a CSS class `color-<id>`.
+ */
+export type ShapeColor = BandColor | 'beige' | 'lightblue';
+
 /** Body graphics in grid units; rotated together with the pins. */
 export type BodyShape =
   | {
@@ -28,6 +50,7 @@ export type BodyShape =
       readonly h: number;
       readonly r?: number;
       readonly style?: ShapeStyle;
+      readonly color?: ShapeColor;
     }
   | {
       readonly kind: 'circle';
@@ -35,6 +58,7 @@ export type BodyShape =
       readonly cy: number;
       readonly r: number;
       readonly style?: ShapeStyle;
+      readonly color?: ShapeColor;
     }
   | {
       readonly kind: 'line';
@@ -51,12 +75,17 @@ export interface ParamDef {
   readonly key: string;
   readonly type: 'int' | 'enum';
   /** Display unit: `grid` values are hole steps (shown with their length in mm). */
-  readonly unit?: 'grid' | 'mm';
+  readonly unit?: 'grid' | 'mm' | 'W';
   readonly default: ParamValue;
   readonly min?: number;
   readonly max?: number;
   readonly step?: number;
   readonly options?: readonly ParamValue[];
+  /**
+   * Whether the parameter matters when buying the part (default true).
+   * False for e.g. the lead spacing of axial parts, which are bent to fit.
+   */
+  readonly purchase?: boolean;
 }
 
 export type FootprintCategory = 'passive' | 'semiconductor' | 'ic' | 'connector';
@@ -68,8 +97,18 @@ export interface FootprintDef {
   /** "R", "C", "U", … */
   readonly designatorPrefix: string;
   readonly params: readonly ParamDef[];
+  /**
+   * Whether a value is needed to buy the part (default true). False for parts
+   * fully described by their parameters, such as pin headers.
+   */
+  readonly needsValue?: boolean;
   /** Pure function from parameters to pins and body. */
   build(params: ParamValues): { pins: readonly PinDef[]; body: readonly BodyShape[] };
+  /**
+   * Optional extra graphics that depend on the value text (e.g. resistor
+   * colour bands), drawn on top of the body. Must not change pins.
+   */
+  valueMarks?(params: ParamValues, value: string | undefined): readonly BodyShape[];
 }
 
 /** Footprints by id. */

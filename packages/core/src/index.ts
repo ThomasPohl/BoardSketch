@@ -1,3 +1,4 @@
+export * from './bom/bom';
 export * from './derive/derive';
 export * from './derive/pins';
 export * from './derive/union-find';
@@ -6,6 +7,7 @@ export * from './edit/history';
 export * from './edit/hit';
 export * from './file/format';
 export * from './library/builtin';
+export * from './library/resistor-code';
 export * from './model/derived';
 export * from './model/document';
 export * from './model/footprint';
