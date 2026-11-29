@@ -51,6 +51,8 @@ export const de = {
     readError: '„{{name}}“ konnte nicht gelesen werden.',
     autosaveFailed:
       'Dieser Browser erlaubt kein Zwischenspeichern. Bitte speichere deine Arbeit als Datei.',
+    updateAvailable: 'Eine neue Version von BoardSketch ist verfügbar.',
+    reload: 'Neu laden',
     linkCopied: 'Link kopiert. Wer den Link hat, kann eine Kopie dieser Platine öffnen.',
     linkCopiedLong:
       'Link kopiert, aber er ist sehr lang: Manche Chats und Foren kürzen ihn. Schicke sonst lieber die Datei.',

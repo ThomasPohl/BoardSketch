@@ -53,6 +53,8 @@ export const en = {
     saved: 'Saved as “{{name}}” in your downloads.',
     readError: '“{{name}}” could not be read.',
     autosaveFailed: 'This browser does not allow saving a copy. Save your work as a file.',
+    updateAvailable: 'A new version of BoardSketch is available.',
+    reload: 'Reload',
     linkCopied: 'Link copied. Anyone with the link can open a copy of this board.',
     linkCopiedLong:
       'Link copied, but it is very long: some chats and forums may cut it off. Send the file instead if it does not work.',
