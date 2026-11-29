@@ -1,23 +1,31 @@
 import { builtinLibrary, type ComponentInstance, type Rotation } from '@board-sketch/core';
 import { describe, expect, it } from 'vitest';
-import { pinNumberPositions } from './layers';
+import { pinNumberPositions, showsPinNumbers } from './layers';
 
-const dip8 = (rotation: Rotation, col: number, row: number): ComponentInstance => {
-  const def = builtinLibrary.get('dip');
+const place = (
+  footprint: string,
+  params: Record<string, number>,
+  rotation: Rotation,
+  col: number,
+  row: number,
+): ComponentInstance => {
+  const def = builtinLibrary.get(footprint);
   if (!def) {
-    throw new Error('dip footprint missing');
+    throw new Error(`${footprint} footprint missing`);
   }
-  const params = { pins: 8, rowSpacing: 3 };
   return {
-    id: 'u1',
-    footprint: 'dip',
+    id: footprint,
+    footprint,
     params,
     pins: def.build(params).pins,
     position: { col, row },
     rotation,
-    designator: 'U1',
+    designator: 'X1',
   };
 };
+
+const dip8 = (rotation: Rotation, col: number, row: number) =>
+  place('dip', { pins: 8, rowSpacing: 3 }, rotation, col, row);
 
 /** "pin@col,row" for compact comparison. */
 const compact = (c: ComponentInstance) =>
@@ -55,5 +63,20 @@ describe('pin numbers', () => {
     const at = new Map(pinNumberPositions(dip8(90, 5, 2)).map((p) => [p.pinId, p.pos]));
     expect(at.get('1')).toEqual({ col: 5, row: 2.6 });
     expect(at.get('8')).toEqual({ col: 5, row: 4.4 });
+  });
+
+  it('sit left of a single row of legs (TO-220, TO-92)', () => {
+    expect(compact(place('to220', {}, 0, 2, 1))).toEqual(['1@1.15,1', '2@1.15,2', '3@1.15,3']);
+    // Turned by 180° (pin 1 at the bottom), the numbers move to the right.
+    expect(compact(place('to220', {}, 180, 0, 4))).toEqual(['1@0.85,4', '2@0.85,3', '3@0.85,2']);
+  });
+
+  it('are shown for ICs and three-legged semiconductors only', () => {
+    expect(showsPinNumbers(dip8(0, 0, 0))).toBe(true);
+    expect(showsPinNumbers(place('to220', {}, 0, 0, 0))).toBe(true);
+    expect(showsPinNumbers(place('to92', {}, 0, 0, 0))).toBe(true);
+    expect(showsPinNumbers(place('diode-axial', {}, 0, 0, 0))).toBe(false);
+    expect(showsPinNumbers(place('resistor-axial', {}, 0, 0, 0))).toBe(false);
+    expect(showsPinNumbers(place('trimmer', {}, 0, 0, 0))).toBe(false);
   });
 });

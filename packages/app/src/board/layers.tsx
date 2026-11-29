@@ -311,12 +311,19 @@ export const ComponentGraphic = memo(function ComponentGraphic({
   );
 });
 
-/** Distance of a pin number from its pad towards the inside of the body, in grid units. */
+/** Distance of a pin number from its pad into a two-row body (DIP), in grid units. */
 const PIN_NUMBER_INSET = 0.6;
+/**
+ * Distance of a pin number to the left of a single row of pins (TO-92, TO-220),
+ * in grid units: outside the body, so it does not collide with the value text.
+ */
+const PIN_NUMBER_SIDE = 0.85;
 
 /**
- * Board positions of the pin numbers of an IC: next to each pad, towards the
- * middle between the pin columns of the unrotated footprint (DIP: inside the body).
+ * Board positions of the pin numbers, based on the unrotated footprint:
+ * with two pin columns (DIP) next to each pad towards the middle, i.e. inside
+ * the body; with a single column (TO-92, TO-220) to the left of the pads.
+ * The positions are rotated like the pins.
  */
 export function pinNumberPositions(
   component: ComponentInstance,
@@ -324,8 +331,9 @@ export function pinNumberPositions(
   const cols = component.pins.map((p) => p.offset.col);
   const mid = (Math.min(...cols) + Math.max(...cols)) / 2;
   return component.pins.map((pin) => {
-    const inward = Math.sign(mid - pin.offset.col) || 1;
-    const offset = { col: pin.offset.col + inward * PIN_NUMBER_INSET, row: pin.offset.row };
+    const towardsMiddle = Math.sign(mid - pin.offset.col);
+    const shift = towardsMiddle === 0 ? -PIN_NUMBER_SIDE : towardsMiddle * PIN_NUMBER_INSET;
+    const offset = { col: pin.offset.col + shift, row: pin.offset.row };
     return {
       pinId: pin.id,
       pos: addPos(component.position, rotateOffset(offset, component.rotation)),
@@ -333,13 +341,18 @@ export function pinNumberPositions(
   });
 }
 
-/** Pin numbers are shown for ICs, where the pinout is not obvious from the body. */
-const showsPinNumbers = (component: ComponentInstance) =>
-  builtinLibrary.get(component.footprint)?.category === 'ic';
+/**
+ * Pin numbers are shown for ICs and transistor-like packages with three or
+ * more legs, where the pinout is not obvious from the body.
+ */
+export function showsPinNumbers(component: ComponentInstance): boolean {
+  const category = builtinLibrary.get(component.footprint)?.category;
+  return category === 'ic' || (category === 'semiconductor' && component.pins.length >= 3);
+}
 
 /**
  * Designator and value, drawn unrotated at the centre of the pins;
- * for ICs also the pin numbers, so a rotated IC can be read at a glance.
+ * for ICs and transistors also the pin numbers, so a rotated part can be read at a glance.
  */
 export function ComponentLabel({
   component,
