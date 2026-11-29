@@ -5,6 +5,8 @@ import {
   builtinLibrary,
   type ComponentInstance,
   colorCode,
+  copyItems,
+  cutStripsUnderIcs,
   type DerivedModel,
   extractNetlist,
   GRID_PITCH_MM,
@@ -12,6 +14,7 @@ import {
   isSelectionEmpty,
   type Netlist,
   NO_PART,
+  needsIcCuts,
   netAt,
   type ParamDef,
   parseResistance,
@@ -34,9 +37,9 @@ import { type KeyboardEvent, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { formatOhms, mm, optionLabel } from '../i18n/format';
 import { footprintName, paramName } from '../i18n/names';
-import { useDerived } from '../store/derived';
+import { newId, useDerived } from '../store/derived';
 import { documentStore, useDocument, useSelection } from '../store/documentStore';
-import { useUiStore } from '../store/uiStore';
+import { uiStore, useUiStore } from '../store/uiStore';
 
 export const MIN_BOARD = 2;
 export const MAX_BOARD = 200;
@@ -353,6 +356,7 @@ function ComponentSection({ component }: { component: ComponentInstance }) {
   const { t } = useTranslation();
   const model = useDerived();
   const { apply } = documentStore.getState();
+  const doc = useDocument();
   const def = builtinLibrary.get(component.footprint);
   const outdated = model.outdatedComponents.includes(component.id);
 
@@ -395,6 +399,17 @@ function ComponentSection({ component }: { component: ComponentInstance }) {
       {def === resistorAxial && <ResistorInfo component={component} />}
       <PartSelect component={component} />
       <PinNets component={component} />
+      {needsIcCuts(doc, component) && (
+        <p className="warning">
+          {t('check.ic-rows-shorted-short')}{' '}
+          <button
+            type="button"
+            onClick={() => apply((d) => cutStripsUnderIcs(d, [component.id], newId))}
+          >
+            {t('check.cutUnderIc')}
+          </button>
+        </p>
+      )}
       {!def && <p className="warning">{t('inspector.unknownFootprint')}</p>}
       {outdated && (
         <p className="warning">
@@ -485,6 +500,12 @@ export function Inspector() {
       <div className="actions">
         <button type="button" onClick={() => apply((d) => rotateItems(d, selection))}>
           {t('inspector.rotate')}
+        </button>
+        <button
+          type="button"
+          onClick={() => uiStore.getState().startPasting(copyItems(doc, selection))}
+        >
+          {t('inspector.duplicate')}
         </button>
         <button
           type="button"

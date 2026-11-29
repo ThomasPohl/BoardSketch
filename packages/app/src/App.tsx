@@ -1,22 +1,30 @@
 import {
+  copyItems,
   createEmptyDocument,
+  DUAL_ROW_FOOTPRINTS,
   holeLabel,
+  isFragmentEmpty,
   isSelectionEmpty,
   moveItems,
   netAt,
+  parseFragment,
   type Rotation,
   removeItems,
+  rotateFragment,
   rotateItems,
   type Side,
   selectAll,
+  serializeFragment,
 } from '@board-sketch/core';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { BoardView } from './board/BoardView';
 import { zoomAt } from './board/camera';
+import { LayoutHints } from './board/LayoutHints';
 import { createDemoBoard } from './demo/demoBoard';
 import { hasContent } from './file/autosave';
 import {
+  copyShareLink,
   MAX_PROJECT_NAME,
   openFile,
   projectName,
@@ -88,6 +96,13 @@ function useKeyboardShortcuts() {
       } else if (mod && key === 'a') {
         e.preventDefault();
         doc.select(selectAll(doc.history.present));
+      } else if (mod && key === 'd' && ui.mainView === 'board') {
+        // Duplicate: paste a copy of the selection without touching the clipboard.
+        e.preventDefault();
+        const fragment = copyItems(doc.history.present, selection);
+        if (!isFragmentEmpty(fragment)) {
+          ui.startPasting(fragment);
+        }
       } else if (mod || e.altKey) {
         // Leave other browser shortcuts alone.
       } else if (key === 's') {
@@ -103,6 +118,8 @@ function useKeyboardShortcuts() {
       } else if (key === 'r') {
         if (ui.tool === 'place') {
           ui.setPlaceRotation(((ui.placeRotation + 90) % 360) as Rotation);
+        } else if (ui.tool === 'paste' && ui.pasteFragment) {
+          ui.startPasting(rotateFragment(ui.pasteFragment));
         } else if (!isSelectionEmpty(selection)) {
           doc.apply((d) => rotateItems(d, selection));
         }
@@ -135,6 +152,51 @@ function useKeyboardShortcuts() {
   }, []);
 }
 
+/**
+ * Copy, cut and paste through the system clipboard, so items can be pasted
+ * into another tab or project. Pasting starts the paste tool: the items follow
+ * the pointer until a click drops them.
+ */
+function useClipboard() {
+  useEffect(() => {
+    const blocked = (e: ClipboardEvent) =>
+      isTextInput(e.target) || isModalOpen() || uiStore.getState().mainView !== 'board';
+    const copy = (e: ClipboardEvent, remove: boolean) => {
+      const doc = documentStore.getState();
+      if (blocked(e) || isSelectionEmpty(doc.selection) || !e.clipboardData) {
+        return;
+      }
+      e.preventDefault();
+      const { selection } = doc;
+      const text = serializeFragment(copyItems(doc.history.present, selection));
+      e.clipboardData.setData('text/plain', text);
+      if (remove) {
+        doc.apply((d) => removeItems(d, selection));
+      }
+    };
+    const onCopy = (e: ClipboardEvent) => copy(e, false);
+    const onCut = (e: ClipboardEvent) => copy(e, true);
+    const onPaste = (e: ClipboardEvent) => {
+      if (blocked(e)) {
+        return;
+      }
+      const fragment = parseFragment(e.clipboardData?.getData('text/plain') ?? '');
+      if (fragment && !isFragmentEmpty(fragment)) {
+        e.preventDefault();
+        uiStore.getState().startPasting(fragment);
+      }
+    };
+    window.addEventListener('copy', onCopy);
+    window.addEventListener('cut', onCut);
+    window.addEventListener('paste', onPaste);
+    return () => {
+      window.removeEventListener('copy', onCopy);
+      window.removeEventListener('cut', onCut);
+      window.removeEventListener('paste', onPaste);
+    };
+  }, []);
+}
+
 function StatusBar() {
   const { t } = useTranslation();
   const doc = useDocument();
@@ -154,6 +216,8 @@ function StatusBar() {
   let netText = t('status.noHole');
   if (tool === 'place' && placeFootprint) {
     netText = `${t('tool.place')}: ${footprintName(t, placeFootprint)} · ${t('tool.rotateHint')}`;
+  } else if (tool === 'paste') {
+    netText = `${t('tool.paste')} · ${t('tool.pasteHint')}`;
   } else if (hole) {
     const where = t('status.hole', { label: holeLabel(hole) });
     const what =
@@ -172,12 +236,14 @@ function StatusBar() {
   );
 }
 
-const TOOLS: readonly Exclude<Tool, 'place'>[] = ['select', 'cut', 'wire'];
+const TOOLS: readonly Exclude<Tool, 'place' | 'paste'>[] = ['select', 'cut', 'wire'];
 
 function ToolBar() {
   const { t } = useTranslation();
   const tool = useUiStore((s) => s.tool);
   const wireSide = useUiStore((s) => s.wireSide);
+  const placeFootprint = useUiStore((s) => s.placeFootprint);
+  const autoCutIc = useUiStore((s) => s.autoCutIc);
   const ui = uiStore.getState();
   return (
     <div className="tools" role="toolbar" aria-label={t('tool.label')}>
@@ -202,6 +268,16 @@ function ToolBar() {
           <option value="top">{t('wire.top')}</option>
           <option value="bottom">{t('wire.bottom')}</option>
         </select>
+      )}
+      {tool === 'place' && placeFootprint && DUAL_ROW_FOOTPRINTS.has(placeFootprint) && (
+        <label title={t('check.autoCutHint')}>
+          <input
+            type="checkbox"
+            checked={autoCutIc}
+            onChange={(e) => ui.setAutoCutIc(e.target.checked)}
+          />{' '}
+          {t('check.autoCut')}
+        </label>
       )}
       <span className="divider" />
       <button
@@ -414,6 +490,7 @@ export function App() {
   const setView = useUiStore((s) => s.setView);
   const mainView = useUiStore((s) => s.mainView);
   useKeyboardShortcuts();
+  useClipboard();
   const files = useFileCommands();
   const [shoppingList, setShoppingList] = useState(false);
 
@@ -444,6 +521,13 @@ export function App() {
           onClick={() => replaceDocument(createDemoBoard(), files.confirmDiscard)}
         >
           {t('toolbar.example')}
+        </button>
+        <button
+          type="button"
+          title={t('share.buttonHint')}
+          onClick={() => void copyShareLink((url) => window.prompt(t('share.copyManually'), url))}
+        >
+          {t('share.button')}
         </button>
         <button type="button" onClick={() => setShoppingList(true)} title={t('bom.buttonHint')}>
           {t('bom.button')}
@@ -486,6 +570,7 @@ export function App() {
           <>
             <ToolBar />
             <BoardView title={t('board.title')} />
+            <LayoutHints />
           </>
         ) : (
           <SchematicView />
