@@ -94,7 +94,7 @@ function rotate({ doc, ui }: ShortcutContext): boolean {
   return true;
 }
 
-function escape({ doc, ui }: ShortcutContext): boolean {
+function cancel({ doc, ui }: ShortcutContext): boolean {
   if (ui.tool !== 'select') {
     ui.setTool('select');
   } else if (!isSelectionEmpty(doc.selection)) {
@@ -239,7 +239,7 @@ export const SHORTCUTS: readonly Shortcut[] = [
     keys: ['escape'],
     help: HELP.escape,
     keepDefault: true,
-    run: escape,
+    run: cancel,
   },
 ];
 
