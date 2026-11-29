@@ -36,6 +36,8 @@ export const de = {
     save: 'Speichern',
     saveHint: 'Als BoardSketch-Datei herunterladen (Strg+S)',
     untitled: 'Unbenannt',
+    name: 'Projektname',
+    renameHint: 'Klicken, um das Projekt umzubenennen',
     defaultName: 'platine',
     unsaved: 'Änderungen sind nicht in einer Datei gespeichert',
     confirmDiscard: 'Änderungen verwerfen, die nicht in einer Datei gespeichert sind?',
