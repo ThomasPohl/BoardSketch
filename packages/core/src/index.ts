@@ -1,30 +1,222 @@
-export * from './assembly/steps';
-export * from './bom/bom';
-export * from './check/hints';
-export * from './check/ic-cuts';
-export * from './check/layout';
-export * from './derive/derive';
-export * from './derive/pins';
-export * from './derive/union-find';
-export * from './edit/actions';
-export * from './edit/clipboard';
-export * from './edit/history';
-export * from './edit/hit';
-export * from './file/format';
-export * from './library/builtin';
-export * from './library/parts';
-export * from './library/resistor-code';
-export * from './model/board';
-export * from './model/derived';
-export * from './model/document';
-export * from './model/footprint';
-export * from './model/geometry';
-export * from './model/grid';
-export * from './model/reference';
-export * from './reference/compare';
-export * from './reference/document';
-export * from './reference/kicad';
-export * from './schematic/export';
-export * from './schematic/layout';
-export * from './schematic/netlist';
-export * from './schematic/symbols';
+/*
+ * Public API of the core package: what the app (and other front ends) may
+ * use. Internal helpers stay reachable for the tests of this package through
+ * their modules, but are not exported here.
+ */
+
+export { type AssemblyStep, assemblySteps, stepKey } from './assembly/steps';
+export {
+  type Bom,
+  type BomCsvRow,
+  type BomLine,
+  type BomOptions,
+  buildBom,
+  DIP_SOCKET,
+  toCsv,
+  type WireNeed,
+} from './bom/bom';
+export {
+  HINT_LEVEL,
+  type LayoutHint,
+  type LayoutHintKind,
+  type LayoutHintLevel,
+} from './check/hints';
+export { cutStripsUnderIcs, isDualInline, needsIcCuts, type OppositePins } from './check/ic-cuts';
+export { checkLayout } from './check/layout';
+export { derive, netAt } from './derive/derive';
+export { type ResolvedPin, resolvePins } from './derive/pins';
+export {
+  addComponent,
+  addWire,
+  createComponent,
+  EMPTY_SELECTION,
+  isSelectionEmpty,
+  moveItems,
+  type NewComponent,
+  pruneSelection,
+  refreshComponentPins,
+  removeItems,
+  rotateItems,
+  type Selection,
+  setBoard,
+  setComponentParams,
+  setComponentPart,
+  setWireSide,
+  toggleCut,
+  updateComponentLabels,
+} from './edit/actions';
+export {
+  copyItems,
+  FRAGMENT_FORMAT,
+  FRAGMENT_VERSION,
+  type Fragment,
+  isFragmentEmpty,
+  type PasteResult,
+  parseFragment,
+  pasteItems,
+  rotateFragment,
+  serializeFragment,
+} from './edit/clipboard';
+export {
+  canRedo,
+  canUndo,
+  commit,
+  createHistory,
+  DEFAULT_HISTORY_LIMIT,
+  type History,
+  redo,
+  replacePresent,
+  undo,
+} from './edit/history';
+export {
+  cutTarget,
+  type HitItem,
+  hitTest,
+  isSelected,
+  itemsInRect,
+  mergeSelections,
+  selectAll,
+  selectionOf,
+  snap,
+  toggleInSelection,
+} from './edit/hit';
+export {
+  type BoardSketchFile,
+  createFile,
+  FILE_EXTENSION,
+  FILE_FORMAT,
+  FILE_LIMITS,
+  FILE_VERSION,
+  type FileError,
+  type FileMeta,
+  MAX_BOARD_SIZE,
+  type ParseResult,
+  parseFile,
+  serializeFile,
+  validateDocument,
+} from './file/format';
+export {
+  BUILTIN_FOOTPRINTS,
+  builtinLibrary,
+  capacitorCeramic,
+  capacitorElectrolytic,
+  dip,
+  led,
+  pinHeader,
+  resistorAxial,
+  resistorGeometry,
+} from './library/builtin';
+export {
+  type BoxSide,
+  BUILTIN_PARTS,
+  type FixedSymbolId,
+  NO_PART,
+  type PartDef,
+  type PartPin,
+  type PartSource,
+  type PinRole,
+  partById,
+  partsFor,
+  type ResolvedPart,
+  resolvePart,
+} from './library/parts';
+export {
+  type BandCount,
+  type ColorCode,
+  colorCode,
+  colorCodeOf,
+  parseResistance,
+} from './library/resistor-code';
+export { isOnBoard, nextAlongStrip } from './model/board';
+export type { Conflict, ConflictKind, DerivedModel, Net, Occupant } from './model/derived';
+export {
+  type Board,
+  type BoardDocument,
+  type ComponentInstance,
+  type Cut,
+  createEmptyDocument,
+  type Side,
+  type StripDirection,
+  type Wire,
+} from './model/document';
+export {
+  type BandColor,
+  type BodyShape,
+  createLibrary,
+  defaultParams,
+  type FootprintCategory,
+  type FootprintDef,
+  type FootprintLibrary,
+  type FootprintSymbol,
+  type ParamDef,
+  type ParamValue,
+  type ParamValues,
+  type PinDef,
+  type ShapeColor,
+  type ShapeStyle,
+} from './model/footprint';
+export type { Point, Rect } from './model/geometry';
+export {
+  addPos,
+  colLabel,
+  GRID_PITCH_MM,
+  type GridPos,
+  type HoleKey,
+  holeKey,
+  holeLabel,
+  ROTATIONS,
+  type Rotation,
+  rotateOffset,
+  rowLabel,
+  samePos,
+} from './model/grid';
+export type {
+  ReferenceComponent,
+  ReferenceNet,
+  ReferenceNetlist,
+  ReferenceNode,
+} from './model/reference';
+export {
+  type Airwire,
+  compareWithReference,
+  isCheckClean,
+  type Open,
+  type PinRef,
+  type ReferenceCheck,
+  type Short,
+  type ValueMismatch,
+} from './reference/compare';
+export { setReference } from './reference/document';
+export { type KicadParseResult, parseKicadNetlist } from './reference/kicad';
+export { type ExportMeta, toKicadNetlist, toSpiceNetlist } from './schematic/export';
+export {
+  labelRect,
+  layoutSchematic,
+  type NetLabel,
+  type PlacedPin,
+  type PlacedSymbol,
+  type PlacedText,
+  type SchematicLayout,
+  type SchematicOptions,
+  type SchematicRect,
+  type SchematicWire,
+  schematicConnectivity,
+} from './schematic/layout';
+export {
+  extractNetlist,
+  type NetKind,
+  type Netlist,
+  type NetlistComponent,
+  type NetlistNet,
+  type NetlistNode,
+  type SchematicWarning,
+  type SchematicWarningKind,
+} from './schematic/netlist';
+export {
+  type ComponentSymbol,
+  type Dir,
+  type SchematicShape,
+  type SymbolDef,
+  type SymbolPin,
+  textWidth,
+} from './schematic/symbols';
