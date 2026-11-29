@@ -122,6 +122,11 @@ export const en = {
     spice: 'SPICE',
     spiceHint: 'Download a SPICE netlist for simulation (.cir)',
     print: 'Print',
+    labels: 'Net labels',
+    labelsHint:
+      'Signal nets with this many pins are connected by labels instead of wires. Power nets always get symbols.',
+    labelsFrom: 'from {{n}} pins',
+    labelsNever: 'never',
     fileSuffix: 'schematic',
     warnings_one: '{{count}} note',
     warnings_other: '{{count}} notes',

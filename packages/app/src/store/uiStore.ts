@@ -13,6 +13,14 @@ export interface Camera {
   readonly cy: number;
 }
 
+/**
+ * Choices for "net labels from n pins": signal nets with at least this many
+ * pins are connected by labels instead of wires. `Infinity` = always wire.
+ */
+export const LABEL_FROM_PINS = [3, 4, 5, 6, 7, 8, 10, 12, Number.POSITIVE_INFINITY] as const;
+/** Matches the core default (`maxWiredPins` 6). */
+export const DEFAULT_LABEL_FROM_PINS = 7;
+
 export const MIN_ZOOM = 0.5;
 export const MAX_ZOOM = 12;
 
@@ -33,6 +41,8 @@ export interface UiState {
   readonly mainView: MainView;
   /** Camera of the schematic in schematic units; `null` = fit the whole schematic. */
   readonly schematicCamera: Camera | null;
+  /** Signal nets with at least this many pins get labels in the schematic. */
+  readonly labelFromPins: number;
 
   setHover(pos: GridPos | null): void;
   setPinned(pos: GridPos | null): void;
@@ -44,6 +54,7 @@ export interface UiState {
   setCamera(camera: Camera | null): void;
   setMainView(view: MainView): void;
   setSchematicCamera(camera: Camera | null): void;
+  setLabelFromPins(pins: number): void;
 }
 
 const same = (a: GridPos | null, b: GridPos | null) => a === b || (!!a && !!b && samePos(a, b));
@@ -59,6 +70,7 @@ export const uiStore = createStore<UiState>()((set, get) => ({
   camera: null,
   mainView: 'board',
   schematicCamera: null,
+  labelFromPins: DEFAULT_LABEL_FROM_PINS,
   setHover(hover) {
     if (!same(hover, get().hover)) {
       set({ hover });
@@ -95,6 +107,9 @@ export const uiStore = createStore<UiState>()((set, get) => ({
   },
   setSchematicCamera(schematicCamera) {
     set({ schematicCamera });
+  },
+  setLabelFromPins(labelFromPins) {
+    set({ labelFromPins });
   },
 }));
 

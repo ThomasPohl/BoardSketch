@@ -643,17 +643,18 @@ export function layoutSchematic(
     s.box,
     ...s.texts.map((t) => textRect(t.x, t.y, t.text, t.anchor)),
   ]);
-  /** Whether a label area is free of other labels, symbols and wires of other nets. */
-  const labelFits = (netId: number, r: SchematicRect) =>
+  /** Whether a label area is free of other labels, symbols and wires. */
+  const labelFits = (r: SchematicRect) =>
     !labelRects.some((o) => overlaps(o, r)) &&
     !symbolRects.some((o) => overlaps(o, r)) &&
-    !router.segs.some((sg) => sg.netId !== netId && segmentHitsRect(sg.a, sg.b, r));
+    !router.segs.some((sg) => segmentHitsRect(sg.a, sg.b, r));
+  type Placement = { label: NetLabel; path: Point[] };
   /**
-   * Label at the stub end, pointing away from the pin. If that spot is taken
-   * (e.g. two pins facing each other), the stub is extended by a short wire
-   * sideways or straight on until the label fits; as a last resort it stays put.
+   * A free spot for a label of `st`: at the stub end, pointing away from the
+   * pin, or else at the end of a short extra wire (sideways, straight on, or
+   * sideways with the label still pointing away from the pin).
    */
-  const labelAt = (net: NetlistNet, st: Stub, kind: NetLabel['kind']) => {
+  const findLabel = (net: NetlistNet, st: Stub, kind: NetLabel['kind']): Placement | undefined => {
     const make = (at: Point, dir: Dir): NetLabel => ({
       netId: net.id,
       name: net.name,
@@ -661,29 +662,34 @@ export function layoutSchematic(
       dir,
       kind,
     });
-    let label = make(st.end, st.dir);
-    let path: Point[] = [];
-    if (!labelFits(net.id, labelRect(label))) {
-      const sideways: readonly Dir[] = STEP[st.dir].x === 0 ? ['left', 'right'] : ['up', 'down'];
-      const candidates: { dir: Dir; k: number }[] = [];
-      for (let k = 1; k <= 3; k++) {
-        candidates.push(...sideways.map((dir) => ({ dir, k })));
-      }
-      for (let k = 1; k <= 3; k++) {
-        candidates.push({ dir: st.dir, k });
-      }
-      for (const { dir, k } of candidates) {
-        const at = { x: st.end.x + STEP[dir].x * k, y: st.end.y + STEP[dir].y * k };
-        const candidate = make(at, dir);
-        if (router.pathOk(net.id, [st.end, at]) && labelFits(net.id, labelRect(candidate))) {
-          label = candidate;
-          path = [st.end, at];
-          break;
-        }
+    const direct = make(st.end, st.dir);
+    if (labelFits(labelRect(direct))) {
+      return { label: direct, path: [] };
+    }
+    const sideways: readonly Dir[] = STEP[st.dir].x === 0 ? ['left', 'right'] : ['up', 'down'];
+    // Move the anchor by `k` in direction `move`; the label then points in `dir`.
+    const candidates: { move: Dir; k: number; dir: Dir }[] = [];
+    for (let k = 1; k <= 3; k++) {
+      candidates.push(...sideways.map((move) => ({ move, k, dir: move })));
+    }
+    for (let k = 1; k <= 3; k++) {
+      candidates.push({ move: st.dir, k, dir: st.dir });
+    }
+    for (let k = 1; k <= 4; k++) {
+      candidates.push(...sideways.map((move) => ({ move, k, dir: st.dir })));
+    }
+    for (const { move, k, dir } of candidates) {
+      const at = { x: st.end.x + STEP[move].x * k, y: st.end.y + STEP[move].y * k };
+      const label = make(at, dir);
+      if (router.pathOk(net.id, [st.end, at]) && labelFits(labelRect(label))) {
+        return { label, path: [st.end, at] };
       }
     }
+    return undefined;
+  };
+  const commitLabel = ({ label, path }: Placement) => {
     if (path.length === 2) {
-      router.addSeg(net.id, path[0] as Point, path[1] as Point);
+      router.addSeg(label.netId, path[0] as Point, path[1] as Point);
     }
     labels.push(label);
     const rect = labelRect(label);
@@ -691,19 +697,61 @@ export function layoutSchematic(
     // Later wires avoid the label.
     router.obstacles.push(rect);
   };
+  /** Label for one stub; as a last resort at the stub end even if it covers something. */
+  const labelAt = (net: NetlistNet, st: Stub, kind: NetLabel['kind']) =>
+    commitLabel(
+      findLabel(net, st, kind) ?? {
+        label: { netId: net.id, name: net.name, at: st.end, dir: st.dir, kind },
+        path: [],
+      },
+    );
+  /**
+   * Labels for all stubs of a net. Stub ends that line up closely (e.g. two
+   * neighbouring pins on the same rail) are joined by a wire and share one
+   * label, placed at the first member stub where it fits.
+   */
+  const labelNet = (net: NetlistNet, kind: NetLabel['kind']) => {
+    const joinable = (a: Stub, b: Stub) =>
+      (a.end.x === b.end.x || a.end.y === b.end.y) &&
+      manhattan(a.end, b.end) <= 4 &&
+      router.pathOk(net.id, [b.end, a.end]);
+    const groups: Stub[][] = [];
+    for (const st of stubsOfNet.get(net.id) ?? []) {
+      let to: Stub | undefined;
+      const group = groups.find((g) => {
+        to = g.find((o) => joinable(o, st));
+        return to !== undefined;
+      });
+      if (group && to) {
+        router.addSeg(net.id, st.end, to.end);
+        group.push(st);
+      } else {
+        groups.push([st]);
+      }
+    }
+    for (const group of groups) {
+      let placement: Placement | undefined;
+      for (const st of group) {
+        placement = findLabel(net, st, kind);
+        if (placement) {
+          break;
+        }
+      }
+      if (placement) {
+        commitLabel(placement);
+      } else {
+        labelAt(net, group[0] as Stub, kind);
+      }
+    }
+  };
 
   // Power symbols and labels of large nets first, so wires avoid them.
   const wired: NetlistNet[] = [];
   for (const net of netlist.nets) {
-    const stubs = stubsOfNet.get(net.id) ?? [];
     if (net.kind !== 'signal') {
-      for (const st of stubs) {
-        labelAt(net, st, net.kind);
-      }
+      labelNet(net, net.kind);
     } else if (net.nodes.length > maxWired) {
-      for (const st of stubs) {
-        labelAt(net, st, 'label');
-      }
+      labelNet(net, 'label');
     } else {
       wired.push(net);
     }

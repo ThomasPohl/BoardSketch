@@ -66,8 +66,9 @@ function sampleBoard(): BoardDocument {
 }
 
 /**
- * LM393 thermostat from a user report: R2.2 (N3) and C1.1 (big net N1) face
- * each other, and their labels used to be drawn on top of each other.
+ * LM393 thermostat from a user report: R2.2 and C1.1 face each other, and
+ * the labels at the two J2 pins (both VCC) crowd each other; labels used to
+ * be drawn on top of each other there.
  */
 function facingLabelsBoard(): BoardDocument {
   let doc = createEmptyDocument({ cols: 13, rows: 5, stripDirection: 'horizontal' });
@@ -146,6 +147,8 @@ describe('parts', () => {
   it('recognises parts from the value', () => {
     expect(resolvePart(instance(dip, { value: 'NE555P' })).part?.id).toBe('ne555');
     expect(resolvePart(instance(dip, { value: 'tl 072 cp' })).part?.id).toBe('lm358');
+    expect(resolvePart(instance(dip, { value: 'LM393N' })).part?.id).toBe('lm393');
+    expect(resolvePart(instance(dip, { value: 'lm2903p' })).part?.id).toBe('lm393');
     expect(resolvePart(instance(to92, { value: 'bc547b' })).part?.id).toBe('bc547');
     expect(resolvePart(instance(to92, { value: '2N3904' })).part?.id).toBe('2n3904');
     expect(resolvePart(instance(to220, { value: 'L7805CV' })).part?.id).toBe('7805');
@@ -380,6 +383,17 @@ describe('layout', () => {
     }
   });
 
+  it('connects signal nets by labels from the chosen pin count', () => {
+    const doc = facingLabelsBoard();
+    const signalLabels = (maxWiredPins: number) => {
+      const layout = layoutSchematic(doc, derive(doc, builtinLibrary), { maxWiredPins });
+      expectFaithful(layout);
+      return layout.labels.filter((l) => l.kind === 'label');
+    };
+    expect(signalLabels(Number.POSITIVE_INFINITY)).toEqual([]);
+    expect(new Set(signalLabels(1).map((l) => l.name))).toEqual(new Set(['N1', 'N2', 'N3', 'N4']));
+  });
+
   it('marks unconnected pins', () => {
     let doc = createEmptyDocument({ cols: 6, rows: 4, stripDirection: 'horizontal' });
     doc = addComponent(doc, createComponent(doc, led, { id: 'd', position: pos(0, 0) }));
@@ -407,6 +421,7 @@ const VALUES = [
   '10k',
   'NE555',
   'LM358',
+  'LM393',
   'BC547',
   '2N3904',
   'IRLZ44N',

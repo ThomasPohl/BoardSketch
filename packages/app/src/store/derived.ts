@@ -7,6 +7,7 @@ import {
 } from '@board-sketch/core';
 import { useMemo } from 'react';
 import { useDocument } from './documentStore';
+import { useUiStore } from './uiStore';
 
 /** Occupancy, conflicts and nets of the current document (recomputed per document version). */
 export function useDerived(): DerivedModel {
@@ -18,7 +19,11 @@ export function useDerived(): DerivedModel {
 export function useSchematic(): SchematicLayout {
   const doc = useDocument();
   const model = useDerived();
-  return useMemo(() => layoutSchematic(doc, model), [doc, model]);
+  const labelFromPins = useUiStore((s) => s.labelFromPins);
+  return useMemo(
+    () => layoutSchematic(doc, model, { maxWiredPins: labelFromPins - 1 }),
+    [doc, model, labelFromPins],
+  );
 }
 
 /** Random id for new document items. */
