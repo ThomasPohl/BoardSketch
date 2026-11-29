@@ -22,9 +22,22 @@ export const de = {
       bottom: 'Lötseite (gespiegelt)',
     },
   },
+  toolbar: {
+    new: 'Neu',
+    example: 'Beispiel',
+    undo: 'Rückgängig',
+    undoHint: 'Rückgängig (Strg+Z)',
+    redo: 'Wiederholen',
+    redoHint: 'Wiederholen (Strg+Umschalt+Z)',
+  },
   status: {
     hole: 'Loch {{label}}',
-    noHole: 'Zeiger über die Platine bewegen',
+    noHole: 'Zeiger auf ein Loch zeigt sein Netz, Klick hält es fest',
+    net: 'Netz: {{pins}}',
+    netEmpty: 'Netz ohne Pins',
+    pinned: '(festgehalten, Esc zum Lösen)',
+    conflicts_one: '{{count}} Konflikt',
+    conflicts_other: '{{count}} Konflikte',
   },
   footprint: {
     'resistor-axial': { name: 'Widerstand (axial)' },

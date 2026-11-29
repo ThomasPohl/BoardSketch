@@ -1,0 +1,346 @@
+import {
+  type Board,
+  type BodyShape,
+  type ComponentInstance,
+  type Conflict,
+  type Cut,
+  colLabel,
+  holeKey,
+  type Net,
+  nextAlongStrip,
+  resolvePins,
+  rowLabel,
+  type Wire,
+} from '@board-sketch/core';
+import { memo } from 'react';
+
+/** Space around the hole grid for labels, in grid units. */
+export const MARGIN = 1.2;
+const HOLE_RADIUS = 0.17;
+const STRIP_HALF_WIDTH = 0.4;
+
+/** [0, 1, …, n - 1] */
+export function range(n: number): number[] {
+  return Array.from({ length: n }, (_, i) => i);
+}
+
+/** Column as drawn: mirrored in the copper-side view. */
+export const displayCol = (board: Board, mirrored: boolean, col: number) =>
+  mirrored ? board.cols - 1 - col : col;
+
+/** Substrate, copper strips and holes. Only re-renders when the board changes. */
+export const StaticLayer = memo(function StaticLayer({ board }: { board: Board }) {
+  const { cols, rows, stripDirection } = board;
+  const holes = [];
+  for (let row = 0; row < rows; row++) {
+    for (let col = 0; col < cols; col++) {
+      holes.push(
+        <circle key={holeKey({ col, row })} className="hole" cx={col} cy={row} r={HOLE_RADIUS} />,
+      );
+    }
+  }
+  return (
+    <g className="layer-static">
+      <rect
+        className="substrate"
+        x={-MARGIN + 0.5}
+        y={-MARGIN + 0.5}
+        width={cols - 1 + 2 * MARGIN - 1}
+        height={rows - 1 + 2 * MARGIN - 1}
+      />
+      <g className="strips">
+        {stripDirection === 'horizontal'
+          ? range(rows).map((row) => (
+              <rect
+                key={row}
+                className="strip"
+                x={-STRIP_HALF_WIDTH}
+                y={row - STRIP_HALF_WIDTH}
+                width={cols - 1 + 2 * STRIP_HALF_WIDTH}
+                height={2 * STRIP_HALF_WIDTH}
+              />
+            ))
+          : range(cols).map((col) => (
+              <rect
+                key={col}
+                className="strip"
+                x={col - STRIP_HALF_WIDTH}
+                y={-STRIP_HALF_WIDTH}
+                width={2 * STRIP_HALF_WIDTH}
+                height={rows - 1 + 2 * STRIP_HALF_WIDTH}
+              />
+            ))}
+      </g>
+      <g className="holes">{holes}</g>
+    </g>
+  );
+});
+
+/** Row and column labels; drawn outside the mirrored group so text stays readable. */
+export const LabelLayer = memo(function LabelLayer({
+  board,
+  mirrored,
+}: {
+  board: Board;
+  mirrored: boolean;
+}) {
+  return (
+    <g className="labels">
+      {range(board.cols).map((col) => (
+        <text key={`c${col}`} x={displayCol(board, mirrored, col)} y={-0.9}>
+          {colLabel(col)}
+        </text>
+      ))}
+      {range(board.rows).map((row) => (
+        <text key={`r${row}`} x={mirrored ? board.cols - 0.1 : -0.9} y={row}>
+          {rowLabel(row)}
+        </text>
+      ))}
+    </g>
+  );
+});
+
+/** Strip cuts: knife cuts across the strip and drilled holes. */
+export const CutLayer = memo(function CutLayer({
+  board,
+  cuts,
+}: {
+  board: Board;
+  cuts: readonly Cut[];
+}) {
+  const horizontal = board.stripDirection === 'horizontal';
+  return (
+    <g className="layer-cuts">
+      {cuts.map((cut) => {
+        if (cut.kind === 'hole') {
+          return (
+            <circle key={cut.id} className="cut-hole" cx={cut.at.col} cy={cut.at.row} r={0.36} />
+          );
+        }
+        const next = nextAlongStrip(board, cut.at);
+        const cx = (cut.at.col + next.col) / 2;
+        const cy = (cut.at.row + next.row) / 2;
+        const long = 2 * STRIP_HALF_WIDTH + 0.08;
+        const short = 0.22;
+        return (
+          <rect
+            key={cut.id}
+            className="cut-gap"
+            x={cx - (horizontal ? short : long) / 2}
+            y={cy - (horizontal ? long : short) / 2}
+            width={horizontal ? short : long}
+            height={horizontal ? long : short}
+          />
+        );
+      })}
+    </g>
+  );
+});
+
+/**
+ * Highlight of one net: its holes plus the copper between directly connected
+ * neighbours, so the reader sees exactly which strip sections are involved.
+ */
+export function NetLayer({
+  board,
+  net,
+  cuts,
+  className,
+}: {
+  board: Board;
+  net: Net;
+  cuts: readonly Cut[];
+  className: string;
+}) {
+  const inNet = new Set(net.holes.map(holeKey));
+  const blocked = new Set(cuts.map((c) => `${c.kind}:${holeKey(c.at)}`));
+  const segments = net.holes.flatMap((h) => {
+    const n = nextAlongStrip(board, h);
+    const connected =
+      inNet.has(holeKey(n)) &&
+      !blocked.has(`gap:${holeKey(h)}`) &&
+      !blocked.has(`hole:${holeKey(h)}`) &&
+      !blocked.has(`hole:${holeKey(n)}`);
+    return connected
+      ? [<line key={holeKey(h)} x1={h.col} y1={h.row} x2={n.col} y2={n.row} />]
+      : [];
+  });
+  return (
+    <g className={`layer-net ${className}`}>
+      <g className="net-strips">{segments}</g>
+      <g className="net-holes">
+        {net.holes.map((h) => (
+          <circle key={holeKey(h)} cx={h.col} cy={h.row} r={0.3} />
+        ))}
+      </g>
+    </g>
+  );
+}
+
+export function WireLayer({
+  wires,
+  side,
+  highlighted,
+}: {
+  wires: readonly Wire[];
+  side: 'top' | 'bottom';
+  highlighted: ReadonlySet<string>;
+}) {
+  return (
+    <g className={`layer-wires wires-${side}`}>
+      {wires
+        .filter((w) => w.side === side)
+        .map((w) => (
+          <g key={w.id} className={highlighted.has(w.id) ? 'wire in-net' : 'wire'}>
+            <line x1={w.from.col} y1={w.from.row} x2={w.to.col} y2={w.to.row} />
+            <circle cx={w.from.col} cy={w.from.row} r={0.16} />
+            <circle cx={w.to.col} cy={w.to.row} r={0.16} />
+          </g>
+        ))}
+    </g>
+  );
+}
+
+function Shape({ shape }: { shape: BodyShape }) {
+  switch (shape.kind) {
+    case 'rect':
+      return (
+        <rect
+          className={`shape-${shape.style ?? 'body'}`}
+          x={shape.x}
+          y={shape.y}
+          width={shape.w}
+          height={shape.h}
+          rx={shape.r}
+        />
+      );
+    case 'circle':
+      return (
+        <circle
+          className={`shape-${shape.style ?? 'body'}`}
+          cx={shape.cx}
+          cy={shape.cy}
+          r={shape.r}
+        />
+      );
+    case 'line':
+      return (
+        <line className="shape-line" x1={shape.x1} y1={shape.y1} x2={shape.x2} y2={shape.y2} />
+      );
+    case 'text':
+      return (
+        <text className="shape-text" x={shape.x} y={shape.y}>
+          {shape.text}
+        </text>
+      );
+  }
+}
+
+/** Body shapes have no identity of their own; their order is fixed per footprint. */
+const keyedShapes = (body: readonly BodyShape[]) =>
+  body.map((shape, i) => [`${shape.kind}${i}`, shape] as const);
+
+export interface ComponentVisual {
+  readonly component: ComponentInstance;
+  readonly body: readonly BodyShape[];
+}
+
+/** One component: body and pads, positioned and rotated around its anchor. */
+export const ComponentGraphic = memo(function ComponentGraphic({
+  visual,
+  selected,
+  netPins,
+  problem,
+}: {
+  visual: ComponentVisual;
+  selected: boolean;
+  /** Pin ids of this component that belong to the highlighted net. */
+  netPins: ReadonlySet<string>;
+  /** Outdated pin snapshot or unknown footprint. */
+  problem: boolean;
+}) {
+  const { component: c, body } = visual;
+  const classes = ['component', selected && 'selected', problem && 'problem']
+    .filter(Boolean)
+    .join(' ');
+  return (
+    <g
+      className={classes}
+      transform={`translate(${c.position.col} ${c.position.row}) rotate(${c.rotation})`}
+    >
+      {keyedShapes(body).map(([key, shape]) => (
+        <Shape key={key} shape={shape} />
+      ))}
+      {c.pins.map((pin, i) => {
+        const cls = netPins.has(pin.id) ? 'pad in-net' : 'pad';
+        return i === 0 ? (
+          <rect
+            key={pin.id}
+            className={cls}
+            x={pin.offset.col - 0.22}
+            y={pin.offset.row - 0.22}
+            width={0.44}
+            height={0.44}
+          />
+        ) : (
+          <circle key={pin.id} className={cls} cx={pin.offset.col} cy={pin.offset.row} r={0.22} />
+        );
+      })}
+    </g>
+  );
+});
+
+/** Designator and value, drawn unrotated at the centre of the pins. */
+export function ComponentLabel({
+  component,
+  board,
+  mirrored,
+}: {
+  component: ComponentInstance;
+  board: Board;
+  mirrored: boolean;
+}) {
+  const pins = resolvePins(component).map((p) => p.pos);
+  if (pins.length === 0) {
+    return null;
+  }
+  const cols = pins.map((p) => p.col);
+  const rows = pins.map((p) => p.row);
+  const cx = (Math.min(...cols) + Math.max(...cols)) / 2;
+  const cy = (Math.min(...rows) + Math.max(...rows)) / 2;
+  const x = mirrored ? board.cols - 1 - cx : cx;
+  return (
+    <g className="component-label">
+      <text x={x} y={cy - (component.value ? 0.22 : 0)}>
+        {component.designator}
+      </text>
+      {component.value && (
+        <text className="value" x={x} y={cy + 0.25}>
+          {component.value}
+        </text>
+      )}
+    </g>
+  );
+}
+
+export function ConflictLayer({ conflicts }: { conflicts: readonly Conflict[] }) {
+  // Off-board conflicts lie outside the drawing; the status bar still counts them.
+  // Other kinds have at most one conflict per hole, so kind + hole is a stable key.
+  return (
+    <g className="layer-conflicts">
+      {conflicts
+        .filter((c) => c.kind !== 'off-board')
+        .flatMap((c) =>
+          c.holes.map((h) => (
+            <circle
+              key={`${c.kind}-${holeKey(h)}`}
+              className={`conflict conflict-${c.kind}`}
+              cx={h.col}
+              cy={h.row}
+              r={0.42}
+            />
+          )),
+        )}
+    </g>
+  );
+}

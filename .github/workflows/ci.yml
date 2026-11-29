@@ -37,6 +37,12 @@ jobs:
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         env:
           BASE_PATH: /${{ github.event.repository.name }}/
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'pull_request' && steps.install.outcome == 'success'
+        with:
+          name: app-preview
+          path: packages/app/dist
+          retention-days: 7
       - uses: actions/upload-pages-artifact@v5
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         with:

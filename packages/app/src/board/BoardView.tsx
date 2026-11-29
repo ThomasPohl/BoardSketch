@@ -1,162 +1,176 @@
 import {
-  type Board,
-  colLabel,
+  type BodyShape,
+  builtinLibrary,
+  type ComponentInstance,
   type GridPos,
-  holeKey,
-  rowLabel,
-  type Side,
-  samePos,
+  isOnBoard,
+  type Net,
+  netAt,
 } from '@board-sketch/core';
-import { memo, type PointerEvent, type ReactNode, useCallback, useRef } from 'react';
+import { type PointerEvent, useMemo, useRef } from 'react';
+import { useDerived } from '../store/derived';
+import { useDocument, useSelection } from '../store/documentStore';
+import { useUiStore } from '../store/uiStore';
+import {
+  ComponentGraphic,
+  ComponentLabel,
+  type ComponentVisual,
+  ConflictLayer,
+  CutLayer,
+  LabelLayer,
+  MARGIN,
+  NetLayer,
+  StaticLayer,
+  WireLayer,
+} from './layers';
 
-/** Space around the hole grid for labels, in grid units. */
-const MARGIN = 1.2;
-const HOLE_RADIUS = 0.17;
-const STRIP_HALF_WIDTH = 0.4;
+const EMPTY: ReadonlySet<string> = new Set();
 
-/** [0, 1, …, n - 1] */
-function range(n: number): number[] {
-  return Array.from({ length: n }, (_, i) => i);
+/** Body graphics per component instance; instances are immutable, so this cache stays valid. */
+const visualCache = new WeakMap<ComponentInstance, ComponentVisual>();
+
+function visualOf(component: ComponentInstance): ComponentVisual {
+  let visual = visualCache.get(component);
+  if (!visual) {
+    const def = builtinLibrary.get(component.footprint);
+    visual = { component, body: def ? def.build(component.params).body : fallbackBody(component) };
+    visualCache.set(component, visual);
+  }
+  return visual;
+}
+
+/** Outline around the pins for components whose footprint is unknown. */
+function fallbackBody(component: ComponentInstance): BodyShape[] {
+  const cols = component.pins.map((p) => p.offset.col);
+  const rows = component.pins.map((p) => p.offset.row);
+  if (cols.length === 0) {
+    return [];
+  }
+  const x = Math.min(...cols) - 0.5;
+  const y = Math.min(...rows) - 0.5;
+  return [
+    {
+      kind: 'rect',
+      x,
+      y,
+      w: Math.max(...cols) - x + 0.5,
+      h: Math.max(...rows) - y + 0.5,
+      style: 'outline',
+    },
+  ];
 }
 
 interface Props {
-  board: Board;
-  /** `bottom` shows the copper side, mirrored left–right. */
-  view: Side;
   /** Accessible title of the drawing. */
   title: string;
-  hover: GridPos | null;
-  onHoverChange: (pos: GridPos | null) => void;
 }
 
 /**
- * Renders the board in layers:
- * static (strips, holes, labels) – memoised, only re-rendered when the board changes;
- * overlay (hover, later: net highlight, selection, conflicts).
+ * The board in layers: static (substrate, strips, holes) → cuts → net
+ * highlight → bottom wires → components → top wires → conflicts → overlay.
+ * In the copper-side view everything except text is mirrored left–right.
  */
-export function BoardView({ board, view, title, hover, onHoverChange }: Props) {
+export function BoardView({ title }: Props) {
   const svgRef = useRef<SVGSVGElement>(null);
-  const mirrored = view === 'bottom';
-  const toDisplayCol = (col: number) => (mirrored ? board.cols - 1 - col : col);
+  const doc = useDocument();
+  const selection = useSelection();
+  const model = useDerived();
+  const view = useUiStore((s) => s.view);
+  const hover = useUiStore((s) => s.hover);
+  const pinned = useUiStore((s) => s.pinned);
+  const setHover = useUiStore((s) => s.setHover);
+  const setPinned = useUiStore((s) => s.setPinned);
 
-  const handlePointerMove = useCallback(
-    (e: PointerEvent<SVGSVGElement>) => {
-      const ctm = svgRef.current?.getScreenCTM();
-      if (!ctm) {
-        return;
-      }
-      const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(ctm.inverse());
-      const displayCol = Math.round(p.x);
-      const row = Math.round(p.y);
-      const col = mirrored ? board.cols - 1 - displayCol : displayCol;
-      const inside = col >= 0 && col < board.cols && row >= 0 && row < board.rows;
-      const next = inside ? { col, row } : null;
-      if (next === hover || (next && hover && samePos(next, hover))) {
-        return;
-      }
-      onHoverChange(next);
-    },
-    [board, mirrored, hover, onHoverChange],
+  const { board } = doc;
+  const mirrored = view === 'bottom';
+
+  const pinnedNet = pinned ? netAt(model, pinned) : undefined;
+  const hoverNet = hover ? netAt(model, hover) : undefined;
+  const secondaryNet = hoverNet && hoverNet.id !== pinnedNet?.id ? hoverNet : undefined;
+  const activeNet: Net | undefined = pinnedNet ?? hoverNet;
+
+  const netPinsByComponent = useMemo(() => {
+    const map = new Map<string, Set<string>>();
+    for (const p of activeNet?.pins ?? []) {
+      const set = map.get(p.componentId) ?? new Set<string>();
+      set.add(p.pinId);
+      map.set(p.componentId, set);
+    }
+    return map;
+  }, [activeNet]);
+  const netWires = useMemo(() => new Set(activeNet?.wires ?? []), [activeNet]);
+  const selected = useMemo(() => new Set(selection.components), [selection]);
+  const problems = useMemo(
+    () => new Set([...model.outdatedComponents, ...model.unknownFootprints]),
+    [model],
   );
 
+  const holeFromEvent = (e: PointerEvent<SVGSVGElement>): GridPos | null => {
+    const ctm = svgRef.current?.getScreenCTM();
+    if (!ctm) {
+      return null;
+    }
+    const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(ctm.inverse());
+    const col = Math.round(p.x);
+    const pos = { col: mirrored ? board.cols - 1 - col : col, row: Math.round(p.y) };
+    return isOnBoard(board, pos) ? pos : null;
+  };
+
+  const handleClick = (e: PointerEvent<SVGSVGElement>) => {
+    const hole = holeFromEvent(e);
+    const net = hole ? netAt(model, hole) : undefined;
+    // Clicking the pinned net again (or outside the board) releases it.
+    setPinned(hole && net && net.id !== pinnedNet?.id ? hole : null);
+  };
+
   const viewBox = [-MARGIN, -MARGIN, board.cols - 1 + 2 * MARGIN, board.rows - 1 + 2 * MARGIN];
+  const mirror = mirrored ? `translate(${board.cols - 1} 0) scale(-1 1)` : undefined;
 
   return (
     <svg
       ref={svgRef}
-      className="board"
+      className={`board view-${view}`}
       viewBox={viewBox.join(' ')}
       role="img"
-      onPointerMove={handlePointerMove}
-      onPointerLeave={() => onHoverChange(null)}
+      onPointerMove={(e) => setHover(holeFromEvent(e))}
+      onPointerLeave={() => setHover(null)}
+      onPointerUp={handleClick}
     >
       <title>{title}</title>
-      <StaticLayer board={board} mirrored={mirrored} />
-      <g className="layer-overlay">
-        {hover && (
-          <circle
-            className="hole-hover"
-            cx={toDisplayCol(hover.col)}
-            cy={hover.row}
-            r={HOLE_RADIUS * 2}
-          />
+      <g transform={mirror}>
+        <StaticLayer board={board} />
+        <CutLayer board={board} cuts={doc.cuts} />
+        {secondaryNet && (
+          <NetLayer board={board} net={secondaryNet} cuts={doc.cuts} className="net-secondary" />
         )}
+        {activeNet && (
+          <NetLayer board={board} net={activeNet} cuts={doc.cuts} className="net-active" />
+        )}
+        <WireLayer wires={doc.wires} side="bottom" highlighted={netWires} />
+        <g className="layer-components">
+          {doc.components.map((c) => (
+            <ComponentGraphic
+              key={c.id}
+              visual={visualOf(c)}
+              selected={selected.has(c.id)}
+              netPins={netPinsByComponent.get(c.id) ?? EMPTY}
+              problem={problems.has(c.id)}
+            />
+          ))}
+        </g>
+        <WireLayer wires={doc.wires} side="top" highlighted={netWires} />
+        <ConflictLayer conflicts={model.conflicts} />
+        <g className="layer-overlay">
+          {hover && <circle className="hole-hover" cx={hover.col} cy={hover.row} r={0.34} />}
+          {pinned && <circle className="hole-pinned" cx={pinned.col} cy={pinned.row} r={0.4} />}
+        </g>
+      </g>
+      <LabelLayer board={board} mirrored={mirrored} />
+      <g className="layer-component-labels">
+        {doc.components.map((c) => (
+          <ComponentLabel key={c.id} component={c} board={board} mirrored={mirrored} />
+        ))}
       </g>
     </svg>
   );
 }
-
-const StaticLayer = memo(function StaticLayer({
-  board,
-  mirrored,
-}: {
-  board: Board;
-  mirrored: boolean;
-}) {
-  const { cols, rows, stripDirection } = board;
-  const toDisplayCol = (col: number) => (mirrored ? cols - 1 - col : col);
-
-  const strips =
-    stripDirection === 'horizontal'
-      ? range(rows).map((row) => (
-          <rect
-            key={`s${row}`}
-            className="strip"
-            x={-STRIP_HALF_WIDTH}
-            y={row - STRIP_HALF_WIDTH}
-            width={cols - 1 + 2 * STRIP_HALF_WIDTH}
-            height={2 * STRIP_HALF_WIDTH}
-          />
-        ))
-      : range(cols).map((col) => (
-          <rect
-            key={`s${col}`}
-            className="strip"
-            x={toDisplayCol(col) - STRIP_HALF_WIDTH}
-            y={-STRIP_HALF_WIDTH}
-            width={2 * STRIP_HALF_WIDTH}
-            height={rows - 1 + 2 * STRIP_HALF_WIDTH}
-          />
-        ));
-
-  const holes: ReactNode[] = [];
-  for (let row = 0; row < rows; row++) {
-    for (let col = 0; col < cols; col++) {
-      holes.push(
-        <circle
-          key={holeKey({ col, row })}
-          className="hole"
-          cx={toDisplayCol(col)}
-          cy={row}
-          r={HOLE_RADIUS}
-        />,
-      );
-    }
-  }
-
-  return (
-    <g className="layer-static">
-      <rect
-        className="substrate"
-        x={-MARGIN + 0.5}
-        y={-MARGIN + 0.5}
-        width={cols - 1 + 2 * MARGIN - 1}
-        height={rows - 1 + 2 * MARGIN - 1}
-      />
-      <g className={mirrored ? 'strips strips-copper' : 'strips'}>{strips}</g>
-      <g className="holes">{holes}</g>
-      <g className="labels">
-        {range(cols).map((col) => (
-          <text key={`c${col}`} x={toDisplayCol(col)} y={-0.9}>
-            {colLabel(col)}
-          </text>
-        ))}
-        {range(rows).map((row) => (
-          <text key={`r${row}`} x={mirrored ? cols - 0.1 : -0.9} y={row}>
-            {rowLabel(row)}
-          </text>
-        ))}
-      </g>
-    </g>
-  );
-});
