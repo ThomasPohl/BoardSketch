@@ -105,20 +105,28 @@ function dedupeCuts(doc: BoardDocument): BoardDocument {
   return cuts.length === doc.cuts.length ? doc : { ...doc, cuts };
 }
 
+export interface TrimOptions {
+  /**
+   * Only remove rows and columns at the far edges (right and bottom), so no
+   * item changes its position. For layouts with fixed parts.
+   */
+  readonly keepOrigin?: boolean;
+}
+
 /**
  * Cuts the board down to the bounding box of everything on it and moves all
  * items accordingly. Unused rows and columns at the edges carry no
  * connection, so the circuit stays the same. Returns the input if the board
  * is empty, already tight, or an item lies off the board.
  */
-export function trimBoard(doc: BoardDocument): BoardDocument {
+export function trimBoard(doc: BoardDocument, options: TrimOptions = {}): BoardDocument {
   const used = usedPositions(doc);
   if (used.length === 0 || used.some((p) => !isOnBoard(doc.board, p))) {
     return doc;
   }
-  const minCol = Math.min(...used.map((p) => p.col));
+  const minCol = options.keepOrigin ? 0 : Math.min(...used.map((p) => p.col));
   const maxCol = Math.max(...used.map((p) => p.col));
-  const minRow = Math.min(...used.map((p) => p.row));
+  const minRow = options.keepOrigin ? 0 : Math.min(...used.map((p) => p.row));
   const maxRow = Math.max(...used.map((p) => p.row));
   const cols = maxCol - minCol + 1;
   const rows = maxRow - minRow + 1;
@@ -204,7 +212,7 @@ export function cleanupLayout(doc: BoardDocument, options: CleanupOptions = {}):
 
   let trimmed = false;
   if (trim) {
-    const smaller = trimBoard(current);
+    const smaller = trimBoard(current, { keepOrigin: current.components.some((c) => c.fixed) });
     const model = derive(smaller);
     // Belt and braces: trimming is expected to be safe, but never risk the circuit.
     if (

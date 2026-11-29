@@ -218,6 +218,27 @@ describe('trimBoard', () => {
   });
 });
 
+describe('trimBoard with keepOrigin', () => {
+  it('only cuts at the right and bottom, so nothing moves', () => {
+    const doc = twoResistors();
+    const trimmed = trimBoard(doc, { keepOrigin: true });
+    expect(trimmed.board).toEqual({ cols: 11, rows: 7, stripDirection: 'horizontal' });
+    expect(trimmed.components.map((c) => c.position)).toEqual([pos(2, 2), pos(10, 2)]);
+    expect(sameCircuit(doc, trimmed)).toBe(true);
+  });
+
+  it('is what cleanupLayout does when a part is fixed', () => {
+    const doc = twoResistors();
+    const fixed = {
+      ...doc,
+      components: doc.components.map((c) => (c.id === 'r1' ? { ...c, fixed: true as const } : c)),
+    };
+    const result = cleanupLayout(fixed);
+    expect(result.doc.components.map((c) => c.position)).toEqual([pos(2, 2), pos(10, 2)]);
+    expect(result.doc.board.cols).toBe(11);
+  });
+});
+
 describe('layoutMetrics', () => {
   it('counts cuts and wires', () => {
     const doc = {

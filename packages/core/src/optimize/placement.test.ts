@@ -4,7 +4,13 @@ import { derive } from '../derive/derive';
 import { resolvePins } from '../derive/pins';
 import { createComponent } from '../edit/actions';
 import { resistorAxial } from '../library/builtin';
-import { type Board, type BoardDocument, createEmptyDocument, type Wire } from '../model/document';
+import {
+  type Board,
+  type BoardDocument,
+  type Cut,
+  createEmptyDocument,
+  type Wire,
+} from '../model/document';
 import type { GridPos, Rotation } from '../model/grid';
 import { sameCircuit } from './connectivity';
 import { layoutMetrics } from './metrics';
@@ -120,3 +126,74 @@ describe('searchPlacements', () => {
     }
   });
 });
+
+describe('searchPlacements board size', () => {
+  it('leaves the board size alone with `keep`', () => {
+    const doc = scattered();
+    const variants = searchPlacements(doc, { newId: counter(), iterations: 200, boardSize: 'keep' });
+    expect(variants.length).toBeGreaterThan(0);
+    for (const v of variants) {
+      expect(v.doc.board).toEqual(doc.board);
+      expect(v.preset).not.toBe('compact');
+      expect(sameCircuit(doc, v.doc)).toBe(true);
+    }
+  });
+
+  /** Two resistors side by side on a board just too short to move one down. */
+  function cramped(): BoardDocument {
+    let doc = createEmptyDocument({ cols: 2, rows: 5, stripDirection: 'horizontal' });
+    doc = withResistor(doc, 'r1', pos(0, 0));
+    doc = withResistor(doc, 'r2', pos(1, 0));
+    // Without cuts the neighbouring pins would be one net.
+    const cuts: Cut[] = [
+      { id: 'c1', kind: 'gap', at: pos(0, 0) },
+      { id: 'c2', kind: 'gap', at: pos(0, 4) },
+    ];
+    return { ...doc, cuts };
+  }
+
+  it('cannot get rid of the cuts on the same board', () => {
+    const variants = searchPlacements(cramped(), {
+      newId: counter(),
+      iterations: 300,
+      presets: ['fewCuts'],
+    });
+    expect(variants.every((v) => v.metrics.cuts >= 2)).toBe(true);
+  });
+
+  it('may enlarge the board with `grow` if that saves cuts', () => {
+    const doc = cramped();
+    const variants = searchPlacements(doc, {
+      newId: counter(),
+      iterations: 300,
+      presets: ['fewCuts'],
+      boardSize: 'grow',
+    });
+    const [variant] = variants;
+    if (!variant) {
+      throw new Error('no variant');
+    }
+    expect(variant.metrics.cuts).toBe(0);
+    expect(variant.doc.board.rows).toBeGreaterThan(doc.board.rows);
+    expect(sameCircuit(doc, variant.doc)).toBe(true);
+  });
+});
+
+describe('searchPlacements with fixed parts', () => {
+  it('never moves a fixed part and keeps it on the same hole', () => {
+    const base = scattered();
+    const doc = {
+      ...base,
+      components: base.components.map((c) =>
+        c.id === 'r2' ? { ...c, position: pos(4, 3), fixed: true as const } : c,
+      ),
+    };
+    const variants = searchPlacements(doc, { newId: counter(), iterations: 200 });
+    expect(variants.length).toBeGreaterThan(0);
+    for (const v of variants) {
+      expect(where(v.doc, 'r2')?.position).toEqual(pos(4, 3));
+      expect(where(v.doc, 'r2')?.rotation).toBe(0);
+    }
+  });
+});
+

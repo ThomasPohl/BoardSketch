@@ -293,6 +293,7 @@ export const ComponentGraphic = memo(function ComponentGraphic({
       {keyedShapes(body).map(([key, shape]) => (
         <Shape key={key} shape={shape} />
       ))}
+      {c.fixed && <circle className="fixed-mark" cx={0} cy={0} r={0.5} fill="none" />}
       {c.pins.map((pin, i) => {
         const cls = netPins.has(pin.id) ? 'pad in-net' : 'pad';
         return i === 0 ? (

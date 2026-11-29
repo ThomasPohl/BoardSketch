@@ -161,6 +161,17 @@ function uniqueId(v: unknown, path: string, seen: Set<string>): string {
   return id;
 }
 
+/** An optional flag that is only stored when set: absent and `false` both mean off. */
+function flag(v: unknown, path: string): boolean {
+  if (v === undefined || v === false) {
+    return false;
+  }
+  if (v === true) {
+    return true;
+  }
+  throw new Invalid(path);
+}
+
 /** Spreads an optional string field only if present (exactOptionalPropertyTypes). */
 function opt<K extends string>(key: K, value: string | undefined): Partial<Record<K, string>> {
   return (value === undefined ? {} : { [key]: value }) as Partial<Record<K, string>>;
@@ -214,6 +225,7 @@ function component(v: unknown, path: string, ids: Set<string>): ComponentInstanc
     designator: str(o.designator, `${path}.designator`),
     ...opt('value', optStr(o.value, `${path}.value`)),
     ...opt('part', optStr(o.part, `${path}.part`)),
+    ...(flag(o.fixed, `${path}.fixed`) ? { fixed: true as const } : {}),
   };
 }
 

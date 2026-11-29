@@ -1,7 +1,7 @@
 import {
   type BoardDocument,
-  PLACEMENT_PRESETS,
-  type PlacementPreset,
+  type BoardSizeMode,
+  defaultPresets,
   type PlacementVariant,
 } from '@board-sketch/core';
 import type { PlacementMessage, PlacementRequest } from './placementWorker';
@@ -17,6 +17,14 @@ export interface PlacementRun {
 const placementKey = (doc: BoardDocument) =>
   doc.components.map((c) => `${c.id}@${c.position.col},${c.position.row}r${c.rotation}`).join(' ');
 
+export interface PlacementSettings {
+  /** Parts that must not move, besides those marked as fixed. */
+  readonly locked: readonly string[];
+  readonly iterations: number;
+  readonly boardSize: BoardSizeMode;
+  readonly splitConnectors: boolean;
+}
+
 /**
  * Searches for better placements, one worker per preset in parallel.
  *
@@ -24,11 +32,10 @@ const placementKey = (doc: BoardDocument) =>
  */
 export function runPlacementSearch(
   doc: BoardDocument,
-  locked: readonly string[],
-  iterations: number,
+  settings: PlacementSettings,
   onProgress: (share: number) => void,
 ): PlacementRun {
-  const presets = Object.keys(PLACEMENT_PRESETS) as PlacementPreset[];
+  const presets = defaultPresets(settings.boardSize);
   const workers: Worker[] = [];
   const progress = presets.map(() => 0);
   const results: PlacementVariant[][] = [];
@@ -67,7 +74,7 @@ export function runPlacementSearch(
         }
         reject(new Error(event.message));
       };
-      const request: PlacementRequest = { doc, preset, iterations, locked };
+      const request: PlacementRequest = { doc, preset, ...settings };
       worker.postMessage(request);
     });
   });

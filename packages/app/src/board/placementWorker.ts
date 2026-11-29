@@ -1,5 +1,6 @@
 import {
   type BoardDocument,
+  type BoardSizeMode,
   type PlacementPreset,
   type PlacementVariant,
   searchPlacements,
@@ -15,6 +16,8 @@ export interface PlacementRequest {
   readonly preset: PlacementPreset;
   readonly iterations: number;
   readonly locked: readonly string[];
+  readonly boardSize: BoardSizeMode;
+  readonly splitConnectors: boolean;
 }
 
 export type PlacementMessage =
@@ -28,12 +31,14 @@ const scope = self as unknown as {
 };
 
 scope.onmessage = (event) => {
-  const { doc, preset, iterations, locked } = event.data;
+  const { doc, preset, iterations, locked, boardSize, splitConnectors } = event.data;
   const variants = searchPlacements(doc, {
     newId: () => crypto.randomUUID(),
     iterations,
     presets: [preset],
     locked,
+    boardSize,
+    splitConnectors,
     onProgress: (done, total) => scope.postMessage({ type: 'progress', done, total }),
   });
   scope.postMessage({ type: 'done', variants });

@@ -43,6 +43,7 @@ export {
   setBoard,
   setComponentParams,
   setComponentPart,
+  setComponentsFixed,
   setWireSide,
   toggleCut,
   updateComponentLabels,
@@ -182,6 +183,7 @@ export {
   type CleanupOptions,
   type CleanupResult,
   cleanupLayout,
+  type TrimOptions,
   trimBoard,
 } from './optimize/cleanup';
 export {
@@ -194,6 +196,8 @@ export {
 } from './optimize/connectivity';
 export { type LayoutMetrics, layoutMetrics } from './optimize/metrics';
 export {
+  type BoardSizeMode,
+  defaultPresets,
   PLACEMENT_PRESETS,
   type PlacementOptions,
   type PlacementPreset,
