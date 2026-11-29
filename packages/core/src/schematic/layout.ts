@@ -638,8 +638,59 @@ export function layoutSchematic(
   }
 
   const labels: NetLabel[] = [];
-  const labelAt = (net: NetlistNet, st: Stub, kind: NetLabel['kind']) =>
-    labels.push({ netId: net.id, name: net.name, at: st.end, dir: st.dir, kind });
+  const labelRects: SchematicRect[] = [];
+  const symbolRects = symbols.flatMap((s) => [
+    s.box,
+    ...s.texts.map((t) => textRect(t.x, t.y, t.text, t.anchor)),
+  ]);
+  /** Whether a label area is free of other labels, symbols and wires of other nets. */
+  const labelFits = (netId: number, r: SchematicRect) =>
+    !labelRects.some((o) => overlaps(o, r)) &&
+    !symbolRects.some((o) => overlaps(o, r)) &&
+    !router.segs.some((sg) => sg.netId !== netId && segmentHitsRect(sg.a, sg.b, r));
+  /**
+   * Label at the stub end, pointing away from the pin. If that spot is taken
+   * (e.g. two pins facing each other), the stub is extended by a short wire
+   * sideways or straight on until the label fits; as a last resort it stays put.
+   */
+  const labelAt = (net: NetlistNet, st: Stub, kind: NetLabel['kind']) => {
+    const make = (at: Point, dir: Dir): NetLabel => ({
+      netId: net.id,
+      name: net.name,
+      at,
+      dir,
+      kind,
+    });
+    let label = make(st.end, st.dir);
+    let path: Point[] = [];
+    if (!labelFits(net.id, labelRect(label))) {
+      const sideways: readonly Dir[] = STEP[st.dir].x === 0 ? ['left', 'right'] : ['up', 'down'];
+      const candidates: { dir: Dir; k: number }[] = [];
+      for (let k = 1; k <= 3; k++) {
+        candidates.push(...sideways.map((dir) => ({ dir, k })));
+      }
+      for (let k = 1; k <= 3; k++) {
+        candidates.push({ dir: st.dir, k });
+      }
+      for (const { dir, k } of candidates) {
+        const at = { x: st.end.x + STEP[dir].x * k, y: st.end.y + STEP[dir].y * k };
+        const candidate = make(at, dir);
+        if (router.pathOk(net.id, [st.end, at]) && labelFits(net.id, labelRect(candidate))) {
+          label = candidate;
+          path = [st.end, at];
+          break;
+        }
+      }
+    }
+    if (path.length === 2) {
+      router.addSeg(net.id, path[0] as Point, path[1] as Point);
+    }
+    labels.push(label);
+    const rect = labelRect(label);
+    labelRects.push(rect);
+    // Later wires avoid the label.
+    router.obstacles.push(rect);
+  };
 
   // Power symbols and labels of large nets first, so wires avoid them.
   const wired: NetlistNet[] = [];
@@ -657,10 +708,6 @@ export function layoutSchematic(
       wired.push(net);
     }
   }
-  for (const l of labels) {
-    router.obstacles.push(labelRect(l));
-  }
-
   // Short nets first: they get the direct paths.
   const span = (net: NetlistNet) => {
     const b = new Bounds();

@@ -6,9 +6,11 @@ import { addComponent, addWire, createComponent, toggleCut } from '../edit/actio
 import {
   BUILTIN_FOOTPRINTS,
   builtinLibrary,
+  capacitorCeramic,
   capacitorElectrolytic,
   dip,
   led,
+  ntc,
   pinHeader,
   resistorAxial,
   to92,
@@ -18,7 +20,12 @@ import { type BoardDocument, type ComponentInstance, createEmptyDocument } from 
 import type { FootprintDef, ParamValues } from '../model/footprint';
 import type { GridPos, Rotation } from '../model/grid';
 import { spiceValue, toKicadNetlist, toSpiceNetlist } from './export';
-import { layoutSchematic, type SchematicLayout, schematicConnectivity } from './layout';
+import {
+  labelRect,
+  layoutSchematic,
+  type SchematicLayout,
+  schematicConnectivity,
+} from './layout';
 import { extractNetlist } from './netlist';
 import { BUILTIN_PARTS, NO_PART, partsFor, resolvePart } from './parts';
 import { symbolFor } from './symbols';
@@ -60,6 +67,60 @@ function sampleBoard(): BoardDocument {
   part(resistorAxial, 'r2', pos(10, 0), '10k', { pitch: 5 }); // row 0 → row 5
   part(capacitorElectrolytic, 'c1', pos(14, 2), '100µ', { pitch: 4 }); // + row 2, − row 6
   doc = addWire(doc, { id: 'w-c1', from: pos(13, 0), to: pos(13, 2), side: 'bottom' });
+  return doc;
+}
+
+/**
+ * LM393 thermostat from a user report: R2.2 (N3) and C1.1 (big net N1) face
+ * each other, and their labels used to be drawn on top of each other.
+ */
+function facingLabelsBoard(): BoardDocument {
+  let doc = createEmptyDocument({ cols: 13, rows: 5, stripDirection: 'horizontal' });
+  const parts: [FootprintDef, string, number, number, Rotation, ParamValues, string?][] = [
+    [dip, 'u1', 9, 1, 0, { pins: 8, rowSpacing: 3 }, 'LM393'],
+    [resistorAxial, 'r1', 3, 3, 0, { pitch: 1 }, '27k'],
+    [resistorAxial, 'r2', 3, 0, 0, { pitch: 2 }, '100k'],
+    [resistorAxial, 'r3', 4, 2, 0, { pitch: 2 }, '100k'],
+    [resistorAxial, 'r4', 5, 1, 0, { pitch: 2 }, '330k'],
+    [resistorAxial, 'r5', 4, 0, 0, { pitch: 1 }, '10k'],
+    [ntc, 'rt1', 8, 3, 180, { pitch: 3 }, '10k'],
+    [capacitorCeramic, 'c1', 2, 0, 0, { pitch: 4 }, '100n'],
+    [capacitorCeramic, 'c2', 6, 2, 0, { pitch: 2 }, '100n'],
+    [capacitorCeramic, 'c3', 7, 3, 0, { pitch: 1 }, '100n'],
+    [to220, 'q1', 0, 2, 0, {}, 'IRLZ44N'],
+    [pinHeader, 'j1', 1, 3, 0, { pins: 2 }],
+    [pinHeader, 'j2', 1, 0, 90, { pins: 2 }],
+  ];
+  for (const [def, id, col, row, rotation, params, value] of parts) {
+    doc = addComponent(
+      doc,
+      createComponent(doc, def, {
+        id,
+        position: pos(col, row),
+        rotation,
+        params,
+        ...(value ? { value } : {}),
+      }),
+    );
+  }
+  const wires: [number, number, number, number][] = [
+    [11, 0, 11, 1],
+    [11, 3, 11, 4],
+    [1, 1, 1, 2],
+  ];
+  wires.forEach(([a, b, c, d], i) => {
+    doc = addWire(doc, { id: `w${i}`, from: pos(a, b), to: pos(c, d), side: 'top' });
+  });
+  const gaps: [number, number][] = [
+    [10, 1],
+    [10, 2],
+    [10, 3],
+    [1, 3],
+    [1, 2],
+  ];
+  gaps.forEach(([col, row], i) => {
+    doc = toggleCut(doc, { id: `x${i}`, kind: 'gap', at: pos(col, row) });
+  });
   return doc;
 }
 
@@ -310,6 +371,18 @@ describe('layout', () => {
     expectFaithful(layout);
     expect(layout.symbols).toHaveLength(6);
     expect(layout.symbols.find((s) => s.componentId === 'q1')?.symbolId).toBe('npn');
+  });
+
+  it('moves labels that would cover each other', () => {
+    const layout = layoutOf(facingLabelsBoard());
+    expectFaithful(layout);
+    const rects = layout.labels.map(labelRect);
+    for (const [i, a] of rects.entries()) {
+      for (const b of rects.slice(i + 1)) {
+        const apart = a.x + a.w <= b.x || b.x + b.w <= a.x || a.y + a.h <= b.y || b.y + b.h <= a.y;
+        expect(apart).toBe(true);
+      }
+    }
   });
 
   it('marks unconnected pins', () => {
