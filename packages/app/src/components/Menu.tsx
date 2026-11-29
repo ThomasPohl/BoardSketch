@@ -55,7 +55,7 @@ export function Menu({
         e.preventDefault();
         e.stopPropagation();
         const list = [...element.querySelectorAll<HTMLButtonElement>(ITEM_SELECTOR)];
-        const current = list.findIndex((b) => b === document.activeElement);
+        const current = list.indexOf(document.activeElement as HTMLButtonElement);
         const step = e.key === 'ArrowDown' ? 1 : -1;
         const next = current < 0 ? (step > 0 ? 0 : list.length - 1) : current + step;
         list[(next + list.length) % list.length]?.focus();
@@ -81,7 +81,9 @@ export function Menu({
         onClick={() => setOpen(!open)}
       >
         {label}
-        <span className="caret" aria-hidden="true">▾</span>
+        <span className="caret" aria-hidden="true">
+          ▾
+        </span>
       </button>
       {open && (
         <div id={listId} className={`menu-list menu-${align}`}>

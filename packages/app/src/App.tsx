@@ -113,9 +113,7 @@ export function App() {
           <button
             type="button"
             title={t('share.buttonHint')}
-            onClick={() =>
-              void copyShareLink((url) => window.prompt(t('share.copyManually'), url))
-            }
+            onClick={() => void copyShareLink((url) => window.prompt(t('share.copyManually'), url))}
           >
             {t('share.button')}
           </button>
