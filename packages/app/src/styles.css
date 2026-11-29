@@ -146,7 +146,8 @@ body {
 
 .board.tool-cut,
 .board.tool-wire,
-.board.tool-place {
+.board.tool-place,
+.board.tool-paste {
   cursor: crosshair;
 }
 
@@ -1038,6 +1039,31 @@ body {
 .sch-warnings ul {
   margin: 0.25rem 0;
   padding-left: 1.25rem;
+}
+
+.net-pins {
+  margin: 0.25rem 0;
+  padding-left: 1.25rem;
+  columns: 2;
+}
+
+.pin-name {
+  color: var(--muted);
+}
+
+.pin-nets table {
+  border-collapse: collapse;
+  font-size: 0.875rem;
+}
+
+.pin-nets th,
+.pin-nets td {
+  padding: 0.1rem 0.5rem 0.1rem 0;
+  text-align: left;
+}
+
+.board-hints .hint-info {
+  color: var(--muted);
 }
 
 button.link {
