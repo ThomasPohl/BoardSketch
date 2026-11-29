@@ -6,6 +6,7 @@ import { holeAt, holeIndex, isOnBoard } from '../model/board';
 import type { DerivedModel } from '../model/derived';
 import type { Board, BoardDocument, Cut } from '../model/document';
 import { type GridPos, holeKey, samePos } from '../model/grid';
+import { overlappingBodies } from './collision';
 import { HINT_LEVEL, type LayoutHint } from './hints';
 import { icRowsShorted } from './ic-cuts';
 
@@ -332,6 +333,7 @@ export function checkLayout(doc: BoardDocument, model: DerivedModel = derive(doc
     ...rowsShorted,
     ...pinsShortedToThemselves(doc, model),
     ...icsPossiblyRotated(doc, model).filter((h) => !explained.has(h.componentId)),
+    ...overlappingBodies(doc),
     ...redundantCuts(doc, model),
     ...redundantWires(doc, model),
   ];

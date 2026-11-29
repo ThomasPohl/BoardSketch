@@ -16,6 +16,7 @@ export {
   toCsv,
   type WireNeed,
 } from './bom/bom';
+export { bodyAreas, overlappingBodies } from './check/collision';
 export {
   HINT_LEVEL,
   type LayoutHint,

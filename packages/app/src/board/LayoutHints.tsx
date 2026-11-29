@@ -4,12 +4,12 @@ import { useLayoutHints } from '../store/derived';
 import { documentStore, useDocument } from '../store/documentStore';
 
 const hintKey = (h: LayoutHint) =>
-  [h.kind, h.componentId, h.pinIds?.join(','), h.wireId, h.cutId].join('|');
+  [h.kind, h.componentId, h.otherComponentId, h.pinIds?.join(','), h.wireId, h.cutId].join('|');
 
 /** Selects the item a hint is about. */
 function focus(h: LayoutHint) {
   documentStore.getState().select({
-    components: h.componentId ? [h.componentId] : [],
+    components: [h.componentId, h.otherComponentId].filter((id): id is string => id !== undefined),
     wires: h.wireId ? [h.wireId] : [],
     cuts: h.cutId ? [h.cutId] : [],
   });
@@ -27,6 +27,7 @@ export function LayoutHints() {
   const text = (h: LayoutHint) =>
     t(`check.${h.kind}`, {
       component: h.componentId ? (designators.get(h.componentId) ?? '?') : '',
+      other: h.otherComponentId ? (designators.get(h.otherComponentId) ?? '?') : '',
       pins: h.pinIds?.join('/') ?? '',
     });
   return (
