@@ -99,7 +99,9 @@ export type FootprintCategory =
   | 'ic'
   | 'connector'
   /** Switches, buttons, relays. */
-  | 'electromechanical';
+  | 'electromechanical'
+  /** Plug-in boards such as an Arduino Nano. */
+  | 'module';
 
 /** Schematic symbols a footprint can stand for on its own, without a chosen part. */
 export type FootprintSymbol =

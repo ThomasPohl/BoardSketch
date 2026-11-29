@@ -12,6 +12,7 @@ export {
   type BomOptions,
   buildBom,
   DIP_SOCKET,
+  takesIcSocket,
   toCsv,
   type WireNeed,
 } from './bom/bom';

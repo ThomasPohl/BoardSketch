@@ -51,18 +51,37 @@ describe('built-in footprint pins', () => {
     ['crystal-hc49', {}, '1@0,0 2@0,2'],
     ['to126', {}, '1@0,0 2@0,1 3@0,2'],
     ['push-button', {}, '1@0,0 2@3,0 3@0,2 4@3,2'],
+    ['inductor-radial', {}, '1@0,0 2@0,2'],
   ] as const)('%s %o', (id, params, expected) => {
     expect(pinsOf(id, params)).toBe(expected);
   });
 
+  it.each([
+    ['arduino-nano', {}, 6],
+    ['esp32-devkit', {}, 10],
+    ['esp32-devkit', { rowSpacing: 9 }, 9],
+  ] as const)('%s %o: two rows of 15, numbered like a DIP', (id, params, spacing) => {
+    const pins = pinsOf(id, params).split(' ');
+    expect(pins).toHaveLength(30);
+    expect([pins[0], pins[14], pins[15], pins[29]]).toEqual([
+      '1@0,0',
+      '15@0,14',
+      `16@${spacing},14`,
+      `30@${spacing},0`,
+    ]);
+  });
+
   it('covers every built-in footprint', () => {
     expect(BUILTIN_FOOTPRINTS.map((f) => f.id).sort()).toEqual([
+      'arduino-nano',
       'capacitor-ceramic',
       'capacitor-electrolytic',
       'crystal-hc49',
       'diode-axial',
       'dip',
+      'esp32-devkit',
       'inductor-axial',
+      'inductor-radial',
       'led',
       'ntc',
       'pin-header',

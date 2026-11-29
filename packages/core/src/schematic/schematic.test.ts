@@ -186,7 +186,10 @@ describe('parts', () => {
       expect(def, part.id).toBeDefined();
       const pins = def?.build({ ...defaultsOf(def), ...part.params }).pins ?? [];
       expect(part.pins.map((p) => p.id).sort(), part.id).toEqual(pins.map((p) => p.id).sort());
-      expect(new Set(part.pins.map((p) => p.name)).size, part.id).toBe(part.pins.length);
+      // Names repeat only for pins connected inside the part (GND on both rows of a module).
+      const internal = new Map(pins.map((p) => [p.id, p.internal]));
+      const names = new Set(part.pins.map((p) => internal.get(p.id) ?? p.name));
+      expect(names.size, part.id).toBe(part.pins.length - countLinked(pins));
     }
   });
 
@@ -194,6 +197,12 @@ describe('parts', () => {
     expect(new Set(BUILTIN_PARTS.map((p) => p.id)).size).toBe(BUILTIN_PARTS.length);
   });
 });
+
+/** How many pins share an internal group with an earlier pin. */
+function countLinked(pins: readonly { readonly internal?: string }[]): number {
+  const groups = pins.flatMap((p) => (p.internal ? [p.internal] : []));
+  return groups.length - new Set(groups).size;
+}
 
 function defaultsOf(def: FootprintDef): ParamValues {
   return Object.fromEntries(def.params.map((p) => [p.key, p.default]));

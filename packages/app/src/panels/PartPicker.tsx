@@ -15,6 +15,7 @@ const CATEGORIES: readonly FootprintCategory[] = [
   'ic',
   'connector',
   'electromechanical',
+  'module',
 ];
 
 /** Footprints run downwards; on vertical strips they are turned to span the strips again. */

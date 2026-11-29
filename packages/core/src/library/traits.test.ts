@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildBom } from '../bom/bom';
+import { buildBom, takesIcSocket } from '../bom/bom';
 import { isDualInline, oppositePins } from '../check/ic-cuts';
 import { addComponent, createComponent } from '../edit/actions';
 import { createEmptyDocument } from '../model/document';
@@ -64,15 +64,19 @@ describe('footprint traits', () => {
     }
   });
 
-  it('gives every dual in-line footprint opposite pin pairs and an optional socket', () => {
+  it('gives every dual in-line footprint opposite pin pairs and ICs an optional socket', () => {
     for (const def of withTrait((d) => d.dualInline)) {
       expect(isDualInline(def.id)).toBe(true);
       const c = place(def);
-      expect(oppositePins(c)).toHaveLength(c.pins.length / 2);
+      // Pins connected inside the part may face each other (RESET on a module).
+      const linked = c.pins.filter((p) => p.internal).length / 2;
+      expect(oppositePins(c).length).toBeGreaterThanOrEqual(c.pins.length / 2 - linked);
+      expect(oppositePins(c).length).toBeLessThanOrEqual(c.pins.length / 2);
       const doc = addComponent(empty, c);
       const bom = buildBom(doc, builtinLibrary, { icSockets: true });
-      expect(bom.lines).toHaveLength(2);
+      expect(bom.lines).toHaveLength(takesIcSocket(def) ? 2 : 1);
     }
+    expect(takesIcSocket(builtinLibrary.get('dip'))).toBe(true);
     expect(isDualInline('resistor-axial')).toBe(false);
   });
 });

@@ -78,6 +78,13 @@ const dipRowSpacing: ParamDef = {
   default: 3,
   options: [3, 4, 6],
 };
+const esp32RowSpacing: ParamDef = {
+  key: 'rowSpacing',
+  type: 'enum',
+  unit: 'grid',
+  default: 10,
+  options: [9, 10],
+};
 const headerPins: ParamDef = { key: 'pins', type: 'int', default: 4, min: 1, max: 40 };
 const terminalPins: ParamDef = { key: 'pins', type: 'int', default: 2, min: 2, max: 12 };
 
@@ -559,6 +566,87 @@ export const pushButton: FootprintDef = {
   },
 };
 
+export const inductorRadial: FootprintDef = {
+  id: 'inductor-radial',
+  category: 'passive',
+  designatorPrefix: 'L',
+  symbol: 'inductor',
+  params: [radialPitch],
+  build(params) {
+    const p = numParam(radialPitch, params);
+    const r = Math.max(p / 2 + 0.45, 0.9);
+    return {
+      pins: [pin('1', 0, 0), pin('2', 0, p)],
+      body: [
+        { kind: 'circle', cx: 0, cy: p / 2, r },
+        { kind: 'circle', cx: 0, cy: p / 2, r: r * 0.55, style: 'outline' },
+      ],
+    };
+  },
+};
+
+/**
+ * A plug-in module with two rows of `perRow` header pins, `spacing` holes
+ * apart, numbered like a DIP (pin 1 top left, counter-clockwise; the USB
+ * socket is at the bottom). Pins with the same `internal` group are connected
+ * on the module (GND, RESET).
+ */
+function twoRowModule(
+  perRow: number,
+  spacing: number,
+  internal: Readonly<Record<string, string>>,
+  size: { readonly width: number; readonly length: number },
+): { pins: PinDef[]; body: BodyShape[] } {
+  const pins = Array.from({ length: 2 * perRow }, (_, i): PinDef => {
+    const id = String(i + 1);
+    const col = i < perRow ? 0 : spacing;
+    const row = i < perRow ? i : 2 * perRow - 1 - i;
+    const group = internal[id];
+    return group ? { ...pin(id, col, row), internal: group } : pin(id, col, row);
+  });
+  const x = (spacing - size.width) / 2;
+  const y = (perRow - 1 - size.length) / 2;
+  const usb = 2.5;
+  return {
+    pins,
+    body: [
+      { kind: 'rect', x, y, w: size.width, h: size.length, r: 0.2 },
+      { kind: 'rect', x: spacing / 2 - usb / 2, y: y + size.length - 1.2, w: usb, h: 1.6 },
+      { kind: 'circle', cx: 0.75, cy: 0, r: 0.15, style: 'mark' },
+    ],
+  };
+}
+
+/** Arduino Nano (and clones): 2 × 15 pins, 15.24 mm apart. */
+export const arduinoNano: FootprintDef = {
+  id: 'arduino-nano',
+  category: 'module',
+  designatorPrefix: 'A',
+  dualInline: true,
+  needsValue: false,
+  params: [],
+  build() {
+    // 18 × 43 mm; GND (4, 29) and RESET (3, 28) are connected on the board.
+    const internal = { '3': 'reset', '28': 'reset', '4': 'gnd', '29': 'gnd' };
+    return twoRowModule(15, 6, internal, { width: 7.1, length: 17 });
+  },
+};
+
+/** ESP32 DevKit V1 with 30 pins (2 × 15); the row spacing differs between makers. */
+export const esp32DevKit: FootprintDef = {
+  id: 'esp32-devkit',
+  category: 'module',
+  designatorPrefix: 'A',
+  dualInline: true,
+  needsValue: false,
+  params: [esp32RowSpacing],
+  build(params) {
+    const s = numParam(esp32RowSpacing, params);
+    // 28 × 51 mm; both GND pins (14, 17) are connected on the board.
+    return twoRowModule(15, s, { '14': 'gnd', '17': 'gnd' }, { width: s + 1, length: 20.2 });
+  },
+};
+
 /** All built-in footprints, in the order shown in the part picker. */
 export const BUILTIN_FOOTPRINTS: readonly FootprintDef[] = [
   resistorAxial,
@@ -568,6 +656,7 @@ export const BUILTIN_FOOTPRINTS: readonly FootprintDef[] = [
   potentiometer,
   ntc,
   inductorAxial,
+  inductorRadial,
   crystalHc49,
   diodeAxial,
   led,
@@ -578,6 +667,8 @@ export const BUILTIN_FOOTPRINTS: readonly FootprintDef[] = [
   pinHeader,
   terminalBlock,
   pushButton,
+  arduinoNano,
+  esp32DevKit,
 ];
 
 export const builtinLibrary: FootprintLibrary = createLibrary(BUILTIN_FOOTPRINTS);

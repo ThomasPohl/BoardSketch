@@ -5,7 +5,7 @@ import {
   buildBom,
   builtinLibrary,
   DIP_SOCKET,
-  isDualInline,
+  takesIcSocket,
   toCsv,
 } from '@board-sketch/core';
 import type { TFunction } from 'i18next';
@@ -120,7 +120,7 @@ export function ShoppingList({ onClose }: { onClose: () => void }) {
 
   const bom = buildBom(doc, builtinLibrary, { icSockets });
   const rows = rowsOf(t, bom, i18n.language);
-  const hasDip = doc.components.some((c) => isDualInline(c.footprint));
+  const hasDip = doc.components.some((c) => takesIcSocket(builtinLibrary.get(c.footprint)));
   const name = fileName ? displayName(fileName) : t('file.defaultName');
   const title = `${t('bom.title')} – ${name}`;
   const partCount = bom.lines.reduce((n, l) => n + l.quantity, 0);
