@@ -575,6 +575,12 @@ body {
   font-weight: 400;
 }
 
+.component-label .pin-number {
+  font-size: 0.28px;
+  font-weight: 600;
+  stroke-width: 0.08px;
+}
+
 /* Copper-side view: the component side is seen through the board */
 .view-bottom .strip {
   fill: var(--strip-copper);
