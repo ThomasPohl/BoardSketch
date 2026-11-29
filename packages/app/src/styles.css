@@ -158,6 +158,35 @@ body {
   stroke-width: 0.04;
 }
 
+/* Wires */
+.wire line {
+  stroke: var(--wire);
+  stroke-width: 0.16;
+  stroke-linecap: round;
+}
+
+.wire circle {
+  fill: var(--wire);
+}
+
+.wires-bottom .wire line {
+  stroke: var(--wire-bottom);
+  stroke-dasharray: 0.3 0.15;
+}
+
+.wires-bottom .wire circle {
+  fill: var(--wire-bottom);
+}
+
+.wire.in-net line {
+  stroke: var(--net);
+  stroke-width: 0.22;
+}
+
+.wire.in-net circle {
+  fill: var(--net);
+}
+
 /* Net highlight */
 .layer-net {
   pointer-events: none;
@@ -243,35 +272,6 @@ body {
 .component-label .value {
   font-size: 0.34px;
   font-weight: 400;
-}
-
-/* Wires */
-.wire line {
-  stroke: var(--wire);
-  stroke-width: 0.16;
-  stroke-linecap: round;
-}
-
-.wire circle {
-  fill: var(--wire);
-}
-
-.wires-bottom .wire line {
-  stroke: var(--wire-bottom);
-  stroke-dasharray: 0.3 0.15;
-}
-
-.wires-bottom .wire circle {
-  fill: var(--wire-bottom);
-}
-
-.wire.in-net line {
-  stroke: var(--net);
-  stroke-width: 0.22;
-}
-
-.wire.in-net circle {
-  fill: var(--net);
 }
 
 /* Copper-side view: the component side is seen through the board */

@@ -161,9 +161,7 @@ export function NetLayer({
       !blocked.has(`gap:${holeKey(h)}`) &&
       !blocked.has(`hole:${holeKey(h)}`) &&
       !blocked.has(`hole:${holeKey(n)}`);
-    return connected
-      ? [<line key={holeKey(h)} x1={h.col} y1={h.row} x2={n.col} y2={n.row} />]
-      : [];
+    return connected ? [<line key={holeKey(h)} x1={h.col} y1={h.row} x2={n.col} y2={n.row} />] : [];
   });
   return (
     <g className={`layer-net ${className}`}>
