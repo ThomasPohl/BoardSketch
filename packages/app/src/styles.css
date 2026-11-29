@@ -316,6 +316,33 @@ body {
   font-size: 0.85rem;
 }
 
+.resistor-code {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.5rem;
+  margin: 0.25rem 0 0.5rem;
+  font-size: 0.85rem;
+}
+
+.resistor-code .bands {
+  display: inline-flex;
+  gap: 2px;
+}
+
+.band-swatch {
+  width: 0.6rem;
+  height: 1.1rem;
+  border-radius: 2px;
+  outline: 1px solid var(--border);
+}
+
+.resistor-code .band-names {
+  flex-basis: 100%;
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
 /* Cuts */
 .cut-gap,
 .cut-hole {
@@ -423,6 +450,65 @@ body {
 
 .component .shape-mark {
   fill: var(--mark);
+}
+
+/* Fixed colours: resistor bodies and colour bands (IEC 60062), after .shape-mark */
+:is(.component, .band-swatch) .color-beige {
+  fill: #e3c99a;
+  stroke: #8a6d3b;
+}
+
+:is(.component, .band-swatch) .color-lightblue {
+  fill: #8fb8d8;
+  stroke: #3e6584;
+}
+
+:is(.component, .band-swatch) .color-black {
+  fill: #1a1a1a;
+}
+
+:is(.component, .band-swatch) .color-brown {
+  fill: #7a4a24;
+}
+
+:is(.component, .band-swatch) .color-red {
+  fill: #d0312d;
+}
+
+:is(.component, .band-swatch) .color-orange {
+  fill: #f08a24;
+}
+
+:is(.component, .band-swatch) .color-yellow {
+  fill: #f5d327;
+}
+
+:is(.component, .band-swatch) .color-green {
+  fill: #2e9e44;
+}
+
+:is(.component, .band-swatch) .color-blue {
+  fill: #2f62c9;
+}
+
+:is(.component, .band-swatch) .color-violet {
+  fill: #8a3fc4;
+}
+
+:is(.component, .band-swatch) .color-grey {
+  fill: #8c8c8c;
+}
+
+:is(.component, .band-swatch) .color-white {
+  fill: #f7f7f4;
+}
+
+:is(.component, .band-swatch) .color-gold {
+  fill: #c9a227;
+}
+
+:is(.component, .band-swatch) .color-silver {
+  fill: #c0c4c8;
 }
 
 .component .shape-outline,

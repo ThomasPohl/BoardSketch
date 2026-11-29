@@ -1,12 +1,17 @@
 import {
+  type BandColor,
   type Board,
   builtinLibrary,
   type ComponentInstance,
+  colorCode,
   GRID_PITCH_MM,
   isSelectionEmpty,
   type ParamDef,
   type ParamValue,
+  parseResistance,
   refreshComponentPins,
+  resistorAxial,
+  resistorGeometry,
   removeItems,
   rotateItems,
   type Side,
@@ -95,11 +100,93 @@ function NumberInput({
   );
 }
 
+/** Power ratings as printed in catalogues. */
+const WATT_FRACTIONS: Readonly<Record<string, string>> = {
+  '0.125': '1/8',
+  '0.25': '1/4',
+  '0.5': '1/2',
+};
+
+const mm = (n: number) => n.toFixed(2).replace(/\.?0+$/, '');
+
 function optionLabel(def: ParamDef, value: ParamValue): string {
   if (def.unit === 'grid' && typeof value === 'number') {
-    return `${value} (${(value * GRID_PITCH_MM).toFixed(2).replace(/\.?0+$/, '')} mm)`;
+    return `${value} (${mm(value * GRID_PITCH_MM)} mm)`;
+  }
+  if (def.unit === 'W') {
+    return `${WATT_FRACTIONS[String(value)] ?? value} W`;
   }
   return def.unit === 'mm' ? `${value} mm` : String(value);
+}
+
+const SI_PREFIXES = [
+  [1e9, 'G'],
+  [1e6, 'M'],
+  [1e3, 'k'],
+] as const;
+
+/** Resistance with SI prefix in the UI language, e.g. "4,7 kΩ". */
+function formatOhms(ohms: number, language: string): string {
+  const [factor, prefix] = SI_PREFIXES.find(([f]) => ohms >= f) ?? [1, ''];
+  const n = new Intl.NumberFormat(language, { maximumFractionDigits: 3 }).format(ohms / factor);
+  return `${n} ${prefix}Ω`;
+}
+
+/** Colour band swatch with its name as tooltip. */
+function Band({ color, name }: { color: BandColor; name: string }) {
+  return (
+    <svg className="band-swatch" viewBox="0 0 1 1" role="img" aria-label={name}>
+      <title>{name}</title>
+      <rect className={`color-${color}`} width="1" height="1" />
+    </svg>
+  );
+}
+
+/** Decoded value, colour code and mounting hints of an axial resistor. */
+function ResistorInfo({ component }: { component: ComponentInstance }) {
+  const { t, i18n } = useTranslation();
+  const geometry = resistorGeometry(component.params);
+  const bands = Number(component.params.bands) === 5 ? 5 : 4;
+  const ohms = component.value ? parseResistance(component.value) : null;
+  const code = ohms === null ? null : colorCode(ohms, bands);
+  const colors = code ? [...code.value, ...(code.value.length > 1 ? [code.tolerance] : [])] : [];
+  const names = colors.map((c) => t(`resistor.color.${c}`));
+  return (
+    <div className="resistor-info">
+      {ohms === null ? (
+        <p className="hint">{t('resistor.unknownValue')}</p>
+      ) : code ? (
+        <p className="resistor-code">
+          <span>{ohms === 0 ? t('resistor.zero') : formatOhms(ohms, i18n.language)}</span>
+          <span className="bands" title={`${t('resistor.code')}: ${names.join(' – ')}`}>
+            {colors.map((c, i) => (
+              // biome-ignore lint/suspicious/noArrayIndexKey: bands repeat colours, the position is the identity
+              <Band key={i} color={c} name={names[i] ?? c} />
+            ))}
+          </span>
+          <span className="band-names">{names.join(' – ')}</span>
+        </p>
+      ) : (
+        <p className="warning">
+          {t('resistor.notExact', { value: formatOhms(ohms, i18n.language), bands })}
+        </p>
+      )}
+      {geometry.mount === 'standing' && <p className="hint">{t('resistor.standing')}</p>}
+      {!geometry.fits &&
+        (geometry.mount === 'lying' ? (
+          <p className="warning">
+            {t('resistor.tooLong', {
+              length: mm(geometry.length * GRID_PITCH_MM),
+              min: geometry.minLyingPitch,
+            })}
+          </p>
+        ) : (
+          <p className="warning">
+            {t('resistor.tooThick', { diameter: mm(geometry.diameter * GRID_PITCH_MM) })}
+          </p>
+        ))}
+    </div>
+  );
 }
 
 function BoardSection({ board }: { board: Board }) {
@@ -179,6 +266,7 @@ function ComponentSection({ component }: { component: ComponentInstance }) {
           </select>
         </label>
       ))}
+      {def === resistorAxial && <ResistorInfo component={component} />}
       {!def && <p className="warning">{t('inspector.unknownFootprint')}</p>}
       {outdated && (
         <p className="warning">

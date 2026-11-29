@@ -219,12 +219,18 @@ export function WireLayer({
   );
 }
 
+/** CSS classes of a closed shape: its style plus an optional fixed colour. */
+const shapeClass = (shape: { style?: string; color?: string }) =>
+  shape.color
+    ? `shape-${shape.style ?? 'body'} color-${shape.color}`
+    : `shape-${shape.style ?? 'body'}`;
+
 function Shape({ shape }: { shape: BodyShape }) {
   switch (shape.kind) {
     case 'rect':
       return (
         <rect
-          className={`shape-${shape.style ?? 'body'}`}
+          className={shapeClass(shape)}
           x={shape.x}
           y={shape.y}
           width={shape.w}
@@ -235,7 +241,7 @@ function Shape({ shape }: { shape: BodyShape }) {
     case 'circle':
       return (
         <circle
-          className={`shape-${shape.style ?? 'body'}`}
+          className={shapeClass(shape)}
           cx={shape.cx}
           cy={shape.cy}
           r={shape.r}

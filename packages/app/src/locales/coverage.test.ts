@@ -1,4 +1,5 @@
 import {
+  type BandColor,
   BUILTIN_FOOTPRINTS,
   type ConflictKind,
   type FileError,
@@ -12,6 +13,7 @@ import { en } from './en';
 const _conflicts: Record<ConflictKind, string> = en.conflict;
 const _categories: Record<FootprintCategory, string> = en.footprint.category;
 const _fileErrors: Record<FileError['kind'], string> = en.notice.fileError;
+const _bandColors: Record<BandColor, string> = en.resistor.color;
 
 describe('translations', () => {
   it.each(LANGUAGES.map((l) => [l.code, l.resources] as const))(

@@ -131,6 +131,33 @@ export const de = {
       diameter: 'Durchmesser',
       size: 'Größe',
       rowSpacing: 'Reihenabstand',
+      power: 'Belastbarkeit',
+      bands: 'Farbringe',
+    },
+  },
+  resistor: {
+    code: 'Farbcode',
+    zero: '0-Ω-Brücke',
+    unknownValue:
+      'Widerstandswert eingeben, um die Farbringe zu sehen, z. B. 220, 4k7, 4,7k oder 1M5.',
+    notExact: '{{value}} lässt sich mit {{bands}} Ringen nicht genau darstellen.',
+    standing: 'Stehend (Rastermaß 1–2), von oben gesehen.',
+    tooLong:
+      'Der Körper ({{length}} mm) passt nicht in dieses Rastermaß. Liegend braucht er mindestens {{min}} Löcher, oder stehend mit Rastermaß 1–2.',
+    tooThick: 'Der Körper ({{diameter}} mm) verdeckt das andere Loch. Rastermaß 2 oder mehr wählen.',
+    color: {
+      black: 'schwarz',
+      brown: 'braun',
+      red: 'rot',
+      orange: 'orange',
+      yellow: 'gelb',
+      green: 'grün',
+      blue: 'blau',
+      violet: 'violett',
+      grey: 'grau',
+      white: 'weiß',
+      gold: 'gold',
+      silver: 'silber',
     },
   },
   conflict: {

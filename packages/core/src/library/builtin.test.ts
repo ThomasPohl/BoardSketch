@@ -6,7 +6,7 @@ import {
   type ParamValues,
   type PinDef,
 } from '../model/footprint';
-import { BUILTIN_FOOTPRINTS, builtinLibrary } from './builtin';
+import { BUILTIN_FOOTPRINTS, builtinLibrary, resistorAxial, resistorGeometry } from './builtin';
 
 /** Compact, reviewable pin list: "id@col,row ..." */
 const pinString = (pins: readonly PinDef[]) =>
@@ -28,6 +28,8 @@ describe('built-in footprint pins', () => {
   it.each([
     ['resistor-axial', {}, '1@0,0 2@0,4'],
     ['resistor-axial', { pitch: 6 }, '1@0,0 2@0,6'],
+    ['resistor-axial', { pitch: 1 }, '1@0,0 2@0,1'],
+    ['resistor-axial', { pitch: 4, power: 2, bands: 5 }, '1@0,0 2@0,4'],
     ['diode-axial', {}, 'A@0,0 K@0,4'],
     ['capacitor-ceramic', {}, '1@0,0 2@0,2'],
     ['capacitor-electrolytic', {}, '+@0,0 -@0,2'],
@@ -135,5 +137,58 @@ describe('built-in footprint invariants', () => {
       );
       expect(validDefaults).toBe(true);
     }
+  });
+});
+
+describe('axial resistor', () => {
+  const geometry = (params: ParamValues) => resistorGeometry(params);
+
+  it('stands at pitch 1–2 and lies from 3', () => {
+    expect(geometry({ pitch: 1 }).mount).toBe('standing');
+    expect(geometry({ pitch: 2 }).mount).toBe('standing');
+    expect(geometry({ pitch: 3 }).mount).toBe('lying');
+  });
+
+  it('knows when the body does not fit the pitch', () => {
+    expect(geometry({ pitch: 3, power: 0.25 }).fits).toBe(true);
+    expect(geometry({ pitch: 4, power: 0.5 }).fits).toBe(false);
+    expect(geometry({ pitch: 4, power: 0.5 }).minLyingPitch).toBe(5);
+    expect(geometry({ pitch: 1, power: 1 }).fits).toBe(false);
+    expect(geometry({ pitch: 2, power: 1 }).fits).toBe(true);
+  });
+
+  it('draws colour bands for the value, inside the body', () => {
+    const params = defaultParams(resistorAxial);
+    const marks = resistorAxial.valueMarks?.(params, '4k7') ?? [];
+    expect(marks.map((m) => ('color' in m ? m.color : undefined))).toEqual([
+      'yellow',
+      'violet',
+      'red',
+      'gold',
+    ]);
+    const body = resistorAxial.build(params).body.find((s) => s.kind === 'rect');
+    for (const m of marks) {
+      if (m.kind !== 'rect' || body?.kind !== 'rect') {
+        throw new Error('expected rects');
+      }
+      expect(m.y).toBeGreaterThanOrEqual(body.y);
+      expect(m.y + m.h).toBeLessThanOrEqual(body.y + body.h);
+    }
+  });
+
+  it('draws no bands for unknown values or standing resistors', () => {
+    const params = defaultParams(resistorAxial);
+    expect(resistorAxial.valueMarks?.(params, 'NTC')).toEqual([]);
+    expect(resistorAxial.valueMarks?.(params, undefined)).toEqual([]);
+    expect(resistorAxial.valueMarks?.({ ...params, pitch: 1 }, '4k7')).toEqual([]);
+  });
+
+  it('colours the body by band count: beige for 4, light blue for 5', () => {
+    const color = (bands: number) =>
+      resistorAxial
+        .build({ bands })
+        .body.flatMap((s) => (s.kind === 'rect' && s.color ? [s.color] : []));
+    expect(color(4)).toEqual(['beige']);
+    expect(color(5)).toEqual(['lightblue']);
   });
 });

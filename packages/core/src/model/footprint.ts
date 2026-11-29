@@ -18,6 +18,28 @@ export interface PinDef {
  */
 export type ShapeStyle = 'body' | 'mark' | 'outline';
 
+/** Colours of the resistor colour code (IEC 60062). */
+export type BandColor =
+  | 'silver'
+  | 'gold'
+  | 'black'
+  | 'brown'
+  | 'red'
+  | 'orange'
+  | 'yellow'
+  | 'green'
+  | 'blue'
+  | 'violet'
+  | 'grey'
+  | 'white';
+
+/**
+ * Fixed fill colour of a closed shape, overriding the style's theme colour:
+ * colour bands and typical body colours (beige carbon film, light blue metal film).
+ * The app maps each id to a CSS class `color-<id>`.
+ */
+export type ShapeColor = BandColor | 'beige' | 'lightblue';
+
 /** Body graphics in grid units; rotated together with the pins. */
 export type BodyShape =
   | {
@@ -28,6 +50,7 @@ export type BodyShape =
       readonly h: number;
       readonly r?: number;
       readonly style?: ShapeStyle;
+      readonly color?: ShapeColor;
     }
   | {
       readonly kind: 'circle';
@@ -35,6 +58,7 @@ export type BodyShape =
       readonly cy: number;
       readonly r: number;
       readonly style?: ShapeStyle;
+      readonly color?: ShapeColor;
     }
   | {
       readonly kind: 'line';
@@ -51,7 +75,7 @@ export interface ParamDef {
   readonly key: string;
   readonly type: 'int' | 'enum';
   /** Display unit: `grid` values are hole steps (shown with their length in mm). */
-  readonly unit?: 'grid' | 'mm';
+  readonly unit?: 'grid' | 'mm' | 'W';
   readonly default: ParamValue;
   readonly min?: number;
   readonly max?: number;
@@ -70,6 +94,11 @@ export interface FootprintDef {
   readonly params: readonly ParamDef[];
   /** Pure function from parameters to pins and body. */
   build(params: ParamValues): { pins: readonly PinDef[]; body: readonly BodyShape[] };
+  /**
+   * Optional extra graphics that depend on the value text (e.g. resistor
+   * colour bands), drawn on top of the body. Must not change pins.
+   */
+  valueMarks?(params: ParamValues, value: string | undefined): readonly BodyShape[];
 }
 
 /** Footprints by id. */
