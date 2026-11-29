@@ -23,6 +23,7 @@ import { zoomAt } from './board/camera';
 import { ExportImageDialog } from './board/ExportImageDialog';
 import { LayoutHints } from './board/LayoutHints';
 import { PrintDialog } from './board/PrintBoard';
+import { ImportNetlistButton, ReferenceCheckPanel } from './board/ReferenceCheck';
 import { createDemoBoard } from './demo/demoBoard';
 import { hasContent } from './file/autosave';
 import {
@@ -309,6 +310,7 @@ function ToolBar() {
         +
       </button>
       <span className="divider" />
+      <ImportNetlistButton />
       <button type="button" title={t('export.buttonHint')} onClick={() => setExporting(true)}>
         {t('export.button')}
       </button>
@@ -583,6 +585,7 @@ export function App() {
           <>
             <ToolBar />
             <BoardView title={t('board.title')} />
+            <ReferenceCheckPanel />
             <LayoutHints />
           </>
         ) : (

@@ -9,6 +9,7 @@ const isProblem = (n: Notice) =>
   n.kind === 'file-error' ||
   n.kind === 'read-error' ||
   n.kind === 'autosave-failed' ||
+  n.kind === 'netlist-error' ||
   (n.kind === 'link-copied' && n.long);
 /** Notices that wait for the user, without being a problem. */
 const isPersistent = (n: Notice) => isProblem(n) || n.kind === 'update-available';
@@ -49,6 +50,12 @@ export function NoticeBar() {
       break;
     case 'autosave-failed':
       text = t('notice.autosaveFailed');
+      break;
+    case 'netlist-imported':
+      text = t('notice.netlistImported', { name: notice.name });
+      break;
+    case 'netlist-error':
+      text = t('notice.netlistError', { name: notice.name });
       break;
     case 'update-available':
       text = t('notice.updateAvailable');

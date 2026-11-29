@@ -9,6 +9,8 @@ export type Notice =
   | { readonly kind: 'file-error'; readonly name: string; readonly error: FileError }
   | { readonly kind: 'read-error'; readonly name: string }
   | { readonly kind: 'autosave-failed' }
+  | { readonly kind: 'netlist-imported'; readonly name: string }
+  | { readonly kind: 'netlist-error'; readonly name: string }
   /** A new version of the offline app has been downloaded. */
   | { readonly kind: 'update-available' }
   /** `long`: the link may be too long for some chats and forums. */
