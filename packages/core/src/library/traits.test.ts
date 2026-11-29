@@ -48,7 +48,12 @@ describe('footprint traits', () => {
 
   it('compares and merges resistances as numbers for every resistive footprint', () => {
     const resistive = withTrait((d) => d.valueKind === 'resistance');
-    expect(resistive.map((d) => d.id).sort()).toEqual(['ntc', 'resistor-axial', 'trimmer']);
+    expect(resistive.map((d) => d.id).sort()).toEqual([
+      'ntc',
+      'potentiometer',
+      'resistor-axial',
+      'trimmer',
+    ]);
     for (const def of resistive) {
       expect(sameValue('4k7', '4700', def.id)).toBe(true);
       const doc = addComponent(addComponent(empty, place(def, '4k7')), {

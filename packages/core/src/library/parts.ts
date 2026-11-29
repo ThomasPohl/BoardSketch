@@ -187,6 +187,25 @@ export const BUILTIN_PARTS: readonly PartDef[] = [
     ],
     spice: 'X',
   },
+  // --- TO-126 -------------------------------------------------------------
+  {
+    id: 'bd139',
+    name: 'BD135/BD137/BD139',
+    footprint: 'to126',
+    match: /^BD13[579]/,
+    symbol: 'npn',
+    pins: trio('ECB'),
+    spice: 'Q',
+  },
+  {
+    id: 'bd140',
+    name: 'BD136/BD138/BD140',
+    footprint: 'to126',
+    match: /^BD1(36|38|40)/,
+    symbol: 'pnp',
+    pins: trio('ECB'),
+    spice: 'Q',
+  },
   // --- TO-220 -------------------------------------------------------------
   {
     id: 'irlz44n',

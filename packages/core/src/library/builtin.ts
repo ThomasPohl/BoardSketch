@@ -461,20 +461,123 @@ export const trimmer: FootprintDef = {
   },
 };
 
+/**
+ * Panel potentiometer (e.g. 16 mm Alpha) with three legs in a row, 5.08 mm
+ * apart. Pin 2 is the wiper; the body and shaft lie beside the legs.
+ */
+export const potentiometer: FootprintDef = {
+  id: 'potentiometer',
+  category: 'passive',
+  designatorPrefix: 'RV',
+  valueKind: 'resistance',
+  symbol: 'potentiometer',
+  params: [],
+  build() {
+    return {
+      pins: [pin('1', 0, 0), pin('2', 0, 2), pin('3', 0, 4)],
+      body: [
+        { kind: 'rect', x: 0.5, y: -1.15, w: 1.2, h: 6.3, r: 0.1 },
+        { kind: 'circle', cx: 3.85, cy: 2, r: 3.15 },
+        { kind: 'circle', cx: 3.85, cy: 2, r: 1.2, style: 'mark' },
+      ],
+    };
+  },
+};
+
+/** Axial inductor or ferrite bead, lying like a resistor. */
+export const inductorAxial: FootprintDef = {
+  id: 'inductor-axial',
+  category: 'passive',
+  designatorPrefix: 'L',
+  symbol: 'inductor',
+  params: [axialPitch],
+  build(params) {
+    const p = numParam(axialPitch, params);
+    return { pins: [pin('1', 0, 0), pin('2', 0, p)], body: axialBody(p, 2.6, 1.1) };
+  },
+};
+
+/** HC-49 crystal (11 × 4.7 mm can, legs 4.88 mm apart = 2 holes). */
+export const crystalHc49: FootprintDef = {
+  id: 'crystal-hc49',
+  category: 'passive',
+  designatorPrefix: 'Y',
+  symbol: 'crystal',
+  params: [],
+  build() {
+    return {
+      pins: [pin('1', 0, 0), pin('2', 0, 2)],
+      body: [{ kind: 'rect', x: -0.92, y: -1.17, w: 1.84, h: 4.34, r: 0.9 }],
+    };
+  },
+};
+
+/**
+ * TO-126 power transistor (BD139/BD140 …) standing upright, legs in one row.
+ * The metal side with the mounting hole faces right on the unrotated body.
+ */
+export const to126: FootprintDef = {
+  id: 'to126',
+  category: 'semiconductor',
+  designatorPrefix: 'Q',
+  params: [],
+  build() {
+    return {
+      pins: [pin('1', 0, 0), pin('2', 0, 1), pin('3', 0, 2)],
+      body: [
+        // 8 mm wide, 2.7 mm deep
+        { kind: 'rect', x: -0.5, y: -0.55, w: 1.05, h: 3.1, r: 0.05 },
+        { kind: 'rect', x: 0.4, y: -0.55, w: 0.15, h: 3.1, style: 'mark' },
+      ],
+    };
+  },
+};
+
+/**
+ * Tactile push button 6 × 6 mm. The legs are 6.5 × 4.5 mm apart and fit 3 × 2
+ * holes. Legs facing each other across the long side are connected inside the
+ * button (1–2 and 3–4); pressing the button connects the two pairs.
+ */
+export const pushButton: FootprintDef = {
+  id: 'push-button',
+  category: 'electromechanical',
+  designatorPrefix: 'SW',
+  needsValue: false,
+  params: [],
+  build() {
+    const leg = (id: string, col: number, row: number, side: string): PinDef => ({
+      ...pin(id, col, row),
+      internal: side,
+    });
+    return {
+      pins: [leg('1', 0, 0, 'a'), leg('2', 3, 0, 'a'), leg('3', 0, 2, 'b'), leg('4', 3, 2, 'b')],
+      body: [
+        { kind: 'rect', x: 0.3, y: -0.2, w: 2.4, h: 2.4, r: 0.1 },
+        { kind: 'circle', cx: 1.5, cy: 1, r: 0.7, style: 'mark' },
+      ],
+    };
+  },
+};
+
 /** All built-in footprints, in the order shown in the part picker. */
 export const BUILTIN_FOOTPRINTS: readonly FootprintDef[] = [
   resistorAxial,
   capacitorCeramic,
   capacitorElectrolytic,
   trimmer,
+  potentiometer,
   ntc,
+  inductorAxial,
+  crystalHc49,
   diodeAxial,
   led,
   to92,
+  to126,
   to220,
   dip,
   pinHeader,
   terminalBlock,
+  pushButton,
 ];
 
 export const builtinLibrary: FootprintLibrary = createLibrary(BUILTIN_FOOTPRINTS);

@@ -64,6 +64,7 @@ const CATEGORY_ORDER: readonly FootprintCategory[] = [
   'semiconductor',
   'ic',
   'connector',
+  'electromechanical',
 ];
 const WIRE_END_MM = 5;
 

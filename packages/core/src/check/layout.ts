@@ -1,5 +1,5 @@
 import { derive } from '../derive/derive';
-import { resolvePins } from '../derive/pins';
+import { internalLinks, resolvePins } from '../derive/pins';
 import { UnionFind } from '../derive/union-find';
 import { type PinRole, resolvePart } from '../library/parts';
 import { holeAt, holeIndex, isOnBoard } from '../model/board';
@@ -232,13 +232,23 @@ export function redundantWires(
     return n;
   };
   // Wires between undrilled holes are edges; the others connect nothing.
-  const edges = doc.wires.map((wire) => {
+  const edges: (readonly [number, number] | undefined)[] = doc.wires.map((wire) => {
     const a = index(wire.from);
     const b = index(wire.to);
     return a === undefined || b === undefined || drilled[a] || drilled[b]
       ? undefined
-      : ([nodeOf(a), nodeOf(b)] as const);
+      : [nodeOf(a), nodeOf(b)];
   });
+  // Connections inside parts (after the wires, so wire indices stay edge indices).
+  for (const component of doc.components) {
+    for (const [from, to] of internalLinks(component)) {
+      const a = index(from);
+      const b = index(to);
+      if (a !== undefined && b !== undefined) {
+        edges.push([nodeOf(a), nodeOf(b)]);
+      }
+    }
+  }
   const bridge = bridges(node.size, edges);
   return doc.wires
     .filter((wire, e) => {

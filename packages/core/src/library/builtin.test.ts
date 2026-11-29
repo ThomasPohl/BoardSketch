@@ -46,6 +46,11 @@ describe('built-in footprint pins', () => {
     ['to220', {}, '1@0,0 2@0,1 3@0,2'],
     ['ntc', {}, '1@0,0 2@0,2'],
     ['ntc', { pitch: 1 }, '1@0,0 2@0,1'],
+    ['potentiometer', {}, '1@0,0 2@0,2 3@0,4'],
+    ['inductor-axial', {}, '1@0,0 2@0,4'],
+    ['crystal-hc49', {}, '1@0,0 2@0,2'],
+    ['to126', {}, '1@0,0 2@0,1 3@0,2'],
+    ['push-button', {}, '1@0,0 2@3,0 3@0,2 4@3,2'],
   ] as const)('%s %o', (id, params, expected) => {
     expect(pinsOf(id, params)).toBe(expected);
   });
@@ -54,13 +59,18 @@ describe('built-in footprint pins', () => {
     expect(BUILTIN_FOOTPRINTS.map((f) => f.id).sort()).toEqual([
       'capacitor-ceramic',
       'capacitor-electrolytic',
+      'crystal-hc49',
       'diode-axial',
       'dip',
+      'inductor-axial',
       'led',
       'ntc',
       'pin-header',
+      'potentiometer',
+      'push-button',
       'resistor-axial',
       'terminal-block',
+      'to126',
       'to220',
       'to92',
       'trimmer',

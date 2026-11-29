@@ -268,11 +268,17 @@ export const en = {
     'pin-header': { name: 'Pin header' },
     'terminal-block': { name: 'Terminal block' },
     trimmer: { name: 'Trimmer' },
+    potentiometer: { name: 'Potentiometer' },
+    'inductor-axial': { name: 'Inductor (axial)' },
+    'crystal-hc49': { name: 'Crystal (HC-49)' },
+    to126: { name: 'Transistor (TO-126)' },
+    'push-button': { name: 'Push button 6 × 6 mm' },
     category: {
       passive: 'Passive',
       semiconductor: 'Semiconductors',
       ic: 'ICs',
       connector: 'Connectors',
+      electromechanical: 'Switches',
     },
     param: {
       pitch: 'Pitch',

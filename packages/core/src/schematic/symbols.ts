@@ -101,6 +101,19 @@ const resistorShapes: SchematicShape[] = [
   line(0, 3, 0, 4),
 ];
 
+/** Four half-circle windings from y = 1 to y = 3, as an open polyline. */
+const windings: SchematicShape = {
+  kind: 'poly',
+  points: [0, 1, 2, 3].flatMap((k) =>
+    [-90, -60, -30, 0, 30, 60, 90].map((deg) => {
+      const a = (deg * Math.PI) / 180;
+      return pt(0.25 * Math.cos(a), 1.25 + 0.5 * k + 0.25 * Math.sin(a));
+    }),
+  ),
+  closed: false,
+  fill: false,
+};
+
 const diodeShapes: SchematicShape[] = [
   line(0, 0, 0, 1.3),
   poly(
@@ -189,6 +202,22 @@ const FIXED: Readonly<Record<FixedSymbolId, FixedSymbol>> = {
       { kind: 'rect', x: -1, y: 2.15, w: 2, h: 0.35, fill: true },
       line(0, 2.5, 0, 4),
       { kind: 'text', x: -0.7, y: 0.8, text: '+', anchor: 'middle', small: true },
+    ],
+    rotatable: true,
+  },
+  inductor: {
+    pins: twoLead('1', '2'),
+    shapes: [line(0, 0, 0, 1), windings, line(0, 3, 0, 4)],
+    rotatable: true,
+  },
+  crystal: {
+    pins: twoLead('1', '2'),
+    shapes: [
+      line(0, 0, 0, 1.4),
+      line(-0.8, 1.4, 0.8, 1.4),
+      { kind: 'rect', x: -0.55, y: 1.65, w: 1.1, h: 0.7 },
+      line(-0.8, 2.6, 0.8, 2.6),
+      line(0, 2.6, 0, 4),
     ],
     rotatable: true,
   },

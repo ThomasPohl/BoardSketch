@@ -1,6 +1,7 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { derive } from '../derive/derive';
+import { resolvePins } from '../derive/pins';
 import { createComponent } from '../edit/actions';
 import { dip, resistorAxial, to220 } from '../library/builtin';
 import type { DerivedModel } from '../model/derived';
@@ -213,6 +214,14 @@ const probe = (id: string, at: GridPos): ComponentInstance => ({
   designator: id,
 });
 const probes = (ps: GridPos[]) => ps.map((at, i) => probe(`p${i}`, at));
+/** Two pins connected inside the part, like one side of a push button. */
+const pair = (id: string, a: GridPos, b: GridPos): ComponentInstance => ({
+  ...probe(id, a),
+  pins: [
+    { id: '1', offset: { col: 0, row: 0 }, internal: 'x' },
+    { id: '2', offset: { col: b.col - a.col, row: b.row - a.row }, internal: 'x' },
+  ],
+});
 const arbCut = (b: Board) =>
   fc.record({ kind: fc.constantFrom('hole' as const, 'gap' as const), at: arbPos(b) });
 const arbWire = (b: Board) =>
@@ -226,7 +235,15 @@ const withIds = <T>(prefix: string, items: T[]) =>
 const arbDoc = arbBoard.chain((board) =>
   fc.record({
     board: fc.constant(board),
-    components: fc.array(arbPos(board), { maxLength: 5 }).map(probes),
+    components: fc
+      .record({
+        probes: fc.array(arbPos(board), { maxLength: 5 }),
+        pairs: fc.array(fc.tuple(arbPos(board), arbPos(board)), { maxLength: 2 }),
+      })
+      .map(({ probes: ps, pairs }) => [
+        ...probes(ps),
+        ...pairs.map(([a, b], i) => pair(`q${i}`, a, b)),
+      ]),
     cuts: fc.array(arbCut(board), { maxLength: 10 }).map((cs) => withIds('c', cs)),
     wires: fc.array(arbWire(board), { maxLength: 6 }).map((ws) => withIds('w', ws)),
   }),
@@ -237,7 +254,9 @@ describe('layout checks – properties', () => {
     fc.assert(
       fc.property(arbDoc, (doc: BoardDocument) => {
         const flagged = new Set(redundantCuts(doc, derive(doc)).map((h) => h.cutId));
-        const pinHoles = new Set(doc.components.map((c) => holeKey(c.position)));
+        const pinHoles = new Set(
+          doc.components.flatMap((c) => resolvePins(c).map((p) => holeKey(p.pos))),
+        );
         doc.cuts.forEach((cut, i) => {
           const underPin = cut.kind === 'hole' && pinHoles.has(holeKey(cut.at));
           expect(flagged.has(cut.id)).toBe(!underPin && isRedundantCut(doc, i));

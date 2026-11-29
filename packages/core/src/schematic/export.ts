@@ -31,6 +31,10 @@ function kicadLibPart(c: NetlistComponent): string {
       return 'C';
     case 'capacitor-polarized':
       return 'C_Polarized';
+    case 'inductor':
+      return 'L';
+    case 'crystal':
+      return 'Crystal';
     case 'diode':
       return 'D';
     case 'led':
@@ -220,6 +224,14 @@ export function toSpiceNetlist(netlist: Netlist, meta: ExportMeta = {}): string 
         lines.push(
           `${spiceName('C', c.designator)} ${nodesByName(c, ['+', '-']).join(' ')} ${value(c, 'C')}`,
         );
+        break;
+      case 'inductor':
+        lines.push(
+          `${spiceName('L', c.designator)} ${nodesByName(c, ['1', '2']).join(' ')} ${value(c, 'L')}`,
+        );
+        break;
+      case 'crystal':
+        lines.push(`* ${c.designator} crystal ${c.value ?? ''}: ${all.join(' ')}`.trimEnd());
         break;
       case 'diode':
       case 'led': {

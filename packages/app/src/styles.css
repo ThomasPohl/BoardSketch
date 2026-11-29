@@ -926,7 +926,8 @@ body {
 .schematic-svg line,
 .schematic-svg rect,
 .schematic-svg circle,
-.schematic-svg polygon {
+.schematic-svg polygon,
+.schematic-svg polyline {
   fill: none;
   stroke: var(--sch-line);
   stroke-width: 0.15;

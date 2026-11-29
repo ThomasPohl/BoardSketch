@@ -9,7 +9,13 @@ import { footprintName } from '../i18n/names';
 import { documentStore } from '../store/documentStore';
 import { uiStore, useUiStore } from '../store/uiStore';
 
-const CATEGORIES: readonly FootprintCategory[] = ['passive', 'semiconductor', 'ic', 'connector'];
+const CATEGORIES: readonly FootprintCategory[] = [
+  'passive',
+  'semiconductor',
+  'ic',
+  'connector',
+  'electromechanical',
+];
 
 /** Footprints run downwards; on vertical strips they are turned to span the strips again. */
 export const defaultRotation = (board: Board): Rotation =>
