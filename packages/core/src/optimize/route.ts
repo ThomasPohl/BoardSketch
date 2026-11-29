@@ -239,7 +239,6 @@ export function routeForPlacement(
 
   const routed: BoardDocument = { ...doc, cuts, wires };
   const ok =
-    options.verify === false ||
-    partitionKey(pinGroups(derive(routed))) === partitionKey(groups);
+    options.verify === false || partitionKey(pinGroups(derive(routed))) === partitionKey(groups);
   return { doc: routed, ok };
 }

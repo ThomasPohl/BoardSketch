@@ -210,8 +210,7 @@ export function searchPlacements(
       const value = score(doc, candidate, groups, weights, evalId);
       const temperature = start * (end / start) ** (step / iterations);
       const accept =
-        value <= current ||
-        next(1_000_000) / 1_000_000 < Math.exp((current - value) / temperature);
+        value <= current || next(1_000_000) / 1_000_000 < Math.exp((current - value) / temperature);
       if (accept) {
         state = candidate;
         current = value;

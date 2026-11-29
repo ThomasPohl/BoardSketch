@@ -4,12 +4,7 @@ import { derive } from '../derive/derive';
 import { resolvePins } from '../derive/pins';
 import { createComponent } from '../edit/actions';
 import { resistorAxial } from '../library/builtin';
-import {
-  type Board,
-  type BoardDocument,
-  createEmptyDocument,
-  type Wire,
-} from '../model/document';
+import { type Board, type BoardDocument, createEmptyDocument, type Wire } from '../model/document';
 import type { GridPos, Rotation } from '../model/grid';
 import { sameCircuit } from './connectivity';
 import { layoutMetrics } from './metrics';
