@@ -26,9 +26,6 @@ importers:
       i18next-browser-languagedetector:
         specifier: ^8.2.0
         version: 8.3.1
-      immer:
-        specifier: ^11.2.13
-        version: 11.2.13
       react:
         specifier: ^19.1.1
         version: 19.3.1
@@ -40,7 +37,7 @@ importers:
         version: 15.7.4(i18next@25.10.10(typescript@6.0.3))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@6.0.3)
       zustand:
         specifier: ^5.1.0
-        version: 5.1.0(@types/react@19.3.3)(immer@11.2.13)(react@19.3.1)
+        version: 5.1.0(@types/react@19.3.3)(react@19.3.1)
     devDependencies:
       '@types/node':
         specifier: ^22.18.0
@@ -67,7 +64,7 @@ importers:
         specifier: ^4.3.0
         version: 4.11.0
       vitest:
-        specifier: ^3.2.4
+        specifier: ^3.2.7
         version: 3.2.7(@types/node@22.20.7)
 
 packages:
@@ -701,9 +698,6 @@ packages:
     peerDependenciesMeta:
       typescript:
         optional: true
-
-  immer@11.2.13:
-    resolution: {integrity: sha512-APCAndbWjj/fqxe7EXYq1TesdC30XCMPifhd0lyGVELvwLu6d5URaTzdvm6TX78NmuuuMa0/Nxv/D7BcXx5NnQ==}
 
   js-tokens@4.0.0:
     resolution: {integrity: sha512-RdJUflcE3cUzKiMqQgsCu06FPu9UdIJO0beYbPhHN4k6apgJtifcoCtT9bcxOpYBtpD2kCM6Sbzg4CausW/PKQ==}
@@ -1495,8 +1489,6 @@ snapshots:
     optionalDependencies:
       typescript: 6.0.3
 
-  immer@11.2.13: {}
-
   js-tokens@4.0.0: {}
 
   js-tokens@9.0.1: {}
@@ -1712,8 +1704,7 @@ snapshots:
 
   yallist@3.1.1: {}
 
-  zustand@5.1.0(@types/react@19.3.3)(immer@11.2.13)(react@19.3.1):
+  zustand@5.1.0(@types/react@19.3.3)(react@19.3.1):
     optionalDependencies:
       '@types/react': 19.3.3
-      immer: 11.2.13
       react: 19.3.1

@@ -52,12 +52,12 @@ CI runs lint, typecheck, tests and build on every pull request and deploys `main
 
 ## Repository layout
 
-- [`packages/core`](packages/core) – `@board-sketch/core`: data model, footprint library, net derivation, bill of materials, schematic (netlist, symbols, layout, exports), file format. No DOM, no UI, no translated strings.
+- [`packages/core`](packages/core) – `@board-sketch/core`: data model, footprint library, net derivation, bill of materials, schematic (netlist, symbols, layout, exports), file format. No DOM, no UI, no translated strings. `src/index.ts` lists the public API by name; helpers used only inside core are not exported.
 - [`packages/app`](packages/app) – `@board-sketch/app`: web editor (React, SVG, i18n).
 
 ### Adding a footprint
 
-Footprints are pure functions from parameters to pins and body shapes (`packages/core/src/library/builtin.ts`). A new one needs an entry in `BUILTIN_FOOTPRINTS`, its pin string in the library test and a name in every language. Never change the pins of a published footprint id – saved files are compared against the library – add a new id instead.
+Footprints are pure functions from parameters to pins and body shapes (`packages/core/src/library/builtin.ts`). A new one needs an entry in `BUILTIN_FOOTPRINTS`, its pin string in the library test, a name in every language (`packages/app/src/locales/`) and, if it should be offered as a ready-made part, an entry in `BUILTIN_PARTS` (`library/parts.ts`). Pins that are connected inside the part (e.g. the two pairs of a push button) share an `internal` group. Never change the pins of a published footprint id – saved files are compared against the library – add a new id instead.
 
 What the rest of BoardSketch needs to know about a kind of part is declared as a trait on the definition, never by comparing footprint ids:
 
