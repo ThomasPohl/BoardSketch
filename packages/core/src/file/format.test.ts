@@ -6,6 +6,7 @@ import { type BoardDocument, createEmptyDocument } from '../model/document';
 import {
   createFile,
   FILE_FORMAT,
+  FILE_LIMITS,
   FILE_VERSION,
   type FileMeta,
   parseFile,
@@ -152,6 +153,24 @@ describe('file format', () => {
       ok: false,
       error: { kind: 'invalid', path: 'document.wires[0].id' },
     });
+  });
+
+  it('rejects files with more items or text than the limits allow', () => {
+    const r = raw();
+    const cut = item(r.document.cuts, 0);
+    r.document.cuts = Array.from({ length: FILE_LIMITS.cuts + 1 }, (_, i) => ({
+      ...cut,
+      id: `cut-${i}`,
+    }));
+    expect(parseRaw(r)).toEqual({ ok: false, error: { kind: 'too-large' } });
+
+    const r2 = raw();
+    const ids = Array.from({ length: FILE_LIMITS.pinsPerComponent + 1 }, (_, i) => `${i}`);
+    item(r2.document.components, 0).pins = ids.map((id, col) => ({ id, offset: { col, row: 0 } }));
+    expect(parseRaw(r2)).toEqual({ ok: false, error: { kind: 'too-large' } });
+
+    const padded = `${JSON.stringify(raw())}${' '.repeat(FILE_LIMITS.text)}`;
+    expect(parseFile(padded)).toEqual({ ok: false, error: { kind: 'too-large' } });
   });
 
   it('rejects boards that are too large or coordinates that are fractional', () => {

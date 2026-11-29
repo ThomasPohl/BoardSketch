@@ -148,7 +148,10 @@ export function derive(doc: BoardDocument, library?: FootprintLibrary): DerivedM
     if (!drilled[a] && !drilled[b]) {
       uf.union(a, b);
     }
-    wireRoots.push({ wireId: wire.id, hole: drilled[a] ? b : a });
+    // A wire belongs to the net of an end that has copper; with both ends drilled it is in none.
+    if (!drilled[a] || !drilled[b]) {
+      wireRoots.push({ wireId: wire.id, hole: drilled[a] ? b : a });
+    }
   }
 
   // --- Nets (ids in order of their first hole, deterministic) ----------

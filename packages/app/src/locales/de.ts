@@ -65,6 +65,8 @@ export const de = {
       'newer-version':
         '„{{name}}“ stammt aus einer neueren BoardSketch-Version (Dateiversion {{version}}). Bitte aktualisieren.',
       invalid: '„{{name}}“ ist beschädigt (Fehler bei {{path}}).',
+      'too-large':
+        '„{{name}}“ ist zu groß zum Öffnen (zu viele Bauteile, Drähte oder Schnitte).',
     },
   },
   share: {
