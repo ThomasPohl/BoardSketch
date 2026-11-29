@@ -1,7 +1,6 @@
-import { checkLayout, HINT_LEVEL, type LayoutHint } from '@board-sketch/core';
-import { useMemo } from 'react';
+import { HINT_LEVEL, type LayoutHint } from '@board-sketch/core';
 import { useTranslation } from 'react-i18next';
-import { useDerived } from '../store/derived';
+import { useLayoutHints } from '../store/derived';
 import { documentStore, useDocument } from '../store/documentStore';
 
 const hintKey = (h: LayoutHint) =>
@@ -20,8 +19,7 @@ function focus(h: LayoutHint) {
 export function LayoutHints() {
   const { t } = useTranslation();
   const doc = useDocument();
-  const model = useDerived();
-  const hints = useMemo(() => checkLayout(doc, model), [doc, model]);
+  const hints = useLayoutHints();
   if (hints.length === 0) {
     return null;
   }

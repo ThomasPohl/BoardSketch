@@ -1,18 +1,14 @@
 import {
   type BandColor,
   type Board,
-  type BoardDocument,
   builtinLibrary,
   type ComponentInstance,
   colorCode,
   copyItems,
   cutStripsUnderIcs,
-  type DerivedModel,
-  extractNetlist,
   GRID_PITCH_MM,
   type GridPos,
   isSelectionEmpty,
-  type Netlist,
   NO_PART,
   needsIcCuts,
   netAt,
@@ -33,11 +29,11 @@ import {
   setWireSide,
   updateComponentLabels,
 } from '@board-sketch/core';
-import { type KeyboardEvent, useMemo, useState } from 'react';
+import { type KeyboardEvent, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { formatOhms, mm, optionLabel } from '../i18n/format';
 import { footprintName, paramName } from '../i18n/names';
-import { newId, useDerived } from '../store/derived';
+import { newId, useDerived, useNetlist } from '../store/derived';
 import { documentStore, useDocument, useSelection } from '../store/documentStore';
 import { uiStore, useUiStore } from '../store/uiStore';
 
@@ -250,11 +246,6 @@ function PartSelect({ component }: { component: ComponentInstance }) {
   );
 }
 
-/** Netlist of the current document: net names and pin names. */
-function useNetlist(doc: BoardDocument, model: DerivedModel): Netlist {
-  return useMemo(() => extractNetlist(doc, model), [doc, model]);
-}
-
 const compareText = (a: string, b: string) => a.localeCompare(b, undefined, { numeric: true });
 
 const selectComponent = (id: string) =>
@@ -265,7 +256,7 @@ function NetSection({ hole }: { hole: GridPos }) {
   const { t } = useTranslation();
   const doc = useDocument();
   const model = useDerived();
-  const netlist = useNetlist(doc, model);
+  const netlist = useNetlist();
   const net = netAt(model, hole);
   if (!net) {
     return null;
@@ -317,9 +308,7 @@ function NetSection({ hole }: { hole: GridPos }) {
 /** Net of every pin of a component. */
 function PinNets({ component }: { component: ComponentInstance }) {
   const { t } = useTranslation();
-  const doc = useDocument();
-  const model = useDerived();
-  const netlist = useNetlist(doc, model);
+  const netlist = useNetlist();
   const netOfPin = new Map<string, string>();
   for (const net of netlist.nets) {
     for (const node of net.nodes) {
