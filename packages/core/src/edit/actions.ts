@@ -1,6 +1,6 @@
 import { isOnBoard, nextAlongStrip } from '../derive/derive';
 import { resolvePins } from '../derive/pins';
-import type { Board, BoardDocument, ComponentInstance, Cut, Wire } from '../model/document';
+import type { Board, BoardDocument, ComponentInstance, Cut, Side, Wire } from '../model/document';
 import {
   defaultParams,
   type FootprintDef,
@@ -197,6 +197,15 @@ export function toggleCut(doc: BoardDocument, cut: Cut): BoardDocument {
     return doc;
   }
   return { ...doc, cuts: [...doc.cuts, cut] };
+}
+
+/** Moves wires to the other board side. */
+export function setWireSide(doc: BoardDocument, ids: readonly string[], side: Side): BoardDocument {
+  const set = new Set(ids);
+  if (!doc.wires.some((w) => set.has(w.id) && w.side !== side)) {
+    return doc;
+  }
+  return { ...doc, wires: doc.wires.map((w) => (set.has(w.id) ? { ...w, side } : w)) };
 }
 
 // --- Selection-wide actions ----------------------------------------------

@@ -71,9 +71,16 @@ body {
 
 .app {
   display: grid;
+  grid-template-columns: 13rem 1fr 16rem;
   grid-template-rows: auto 1fr auto;
+  grid-template-areas:
+    "header header header"
+    "parts canvas inspector"
+    "status status status";
   height: 100%;
 }
+
+
 
 .toolbar,
 .statusbar {
@@ -88,6 +95,7 @@ body {
 }
 
 .toolbar {
+  grid-area: header;
   border-bottom-width: 1px;
 }
 
@@ -103,6 +111,7 @@ body {
 }
 
 .statusbar {
+  grid-area: status;
   border-top-width: 1px;
   justify-content: space-between;
 }
@@ -112,17 +121,179 @@ body {
 }
 
 .canvas {
+  grid-area: canvas;
+  position: relative;
+  min-width: 0;
   min-height: 0;
-  padding: 1rem;
-  display: flex;
-  justify-content: center;
-  align-items: center;
+  overflow: hidden;
 }
 
 .board {
-  max-width: 100%;
-  max-height: 100%;
+  display: block;
+  width: 100%;
+  height: 100%;
   user-select: none;
+  touch-action: none;
+}
+
+.board.tool-cut,
+.board.tool-wire,
+.board.tool-place {
+  cursor: crosshair;
+}
+
+/* Panels */
+.panel {
+  min-height: 0;
+  overflow-y: auto;
+  padding: 0.75rem;
+  background: var(--panel);
+  font-size: 0.9rem;
+}
+
+.part-picker {
+  grid-area: parts;
+  border-right: 1px solid var(--border);
+}
+
+.inspector {
+  grid-area: inspector;
+  border-left: 1px solid var(--border);
+}
+
+.panel h2 {
+  margin: 0 0 0.5rem;
+  font-size: 1rem;
+}
+
+.panel h3 {
+  margin: 0.75rem 0 0.25rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+}
+
+.panel section + section {
+  margin-top: 1rem;
+}
+
+.part-picker ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.part-picker button {
+  width: 100%;
+  padding: 0.3rem 0.5rem;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.part-picker button:hover {
+  background: var(--bg);
+}
+
+.part-picker button.active {
+  border-color: var(--selection);
+  background: var(--bg);
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  margin-bottom: 0.6rem;
+}
+
+.field > span {
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.field input,
+.field select {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  font: inherit;
+}
+
+.field-row {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.field-row .field {
+  flex: 1;
+}
+
+.actions {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+}
+
+.actions button,
+.warning button {
+  font: inherit;
+}
+
+.actions .danger {
+  color: var(--conflict);
+}
+
+.hint {
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.warning {
+  color: var(--conflict);
+  font-size: 0.85rem;
+}
+
+/* Tool bar floating over the board */
+.tools {
+  position: absolute;
+  top: 0.75rem;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.25rem;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--panel);
+  box-shadow: 0 1px 4px #0002;
+  z-index: 1;
+}
+
+.tools button,
+.tools select {
+  font: inherit;
+  min-width: 2rem;
+}
+
+.tools button.active {
+  background: var(--selection);
+  border-color: var(--selection);
+  color: #fff;
+}
+
+.tools .divider {
+  width: 1px;
+  align-self: stretch;
+  margin: 0 0.25rem;
+  background: var(--border);
 }
 
 .substrate {
@@ -158,6 +329,20 @@ body {
   stroke-width: 0.04;
 }
 
+.cut-gap.selected,
+.cut-hole.selected {
+  stroke: var(--selection);
+  stroke-width: 0.12;
+}
+
+.cut-preview .cut-gap,
+.cut-preview .cut-hole {
+  fill: var(--hover);
+  fill-opacity: 0.45;
+  stroke: var(--hover);
+  pointer-events: none;
+}
+
 /* Wires */
 .wire line {
   stroke: var(--wire);
@@ -185,6 +370,27 @@ body {
 
 .wire.in-net circle {
   fill: var(--net);
+}
+
+.wire.selected line {
+  stroke: var(--selection);
+}
+
+.wire.selected circle {
+  fill: var(--selection);
+}
+
+.wire-preview {
+  stroke: var(--wire);
+  stroke-width: 0.16;
+  stroke-linecap: round;
+  stroke-opacity: 0.6;
+  pointer-events: none;
+}
+
+.wire-preview-bottom {
+  stroke: var(--wire-bottom);
+  stroke-dasharray: 0.3 0.15;
 }
 
 /* Net highlight */
@@ -327,4 +533,42 @@ body {
 .hole-pinned {
   stroke: var(--net);
   stroke-width: 0.12;
+}
+
+.ghost {
+  opacity: 0.55;
+  pointer-events: none;
+}
+
+.ghost-bad {
+  fill: none;
+  stroke: var(--conflict);
+  stroke-width: 0.12;
+}
+
+.band {
+  fill: var(--selection);
+  fill-opacity: 0.1;
+  stroke: var(--selection);
+  stroke-width: 0.05;
+  pointer-events: none;
+}
+
+@media (max-width: 900px) {
+  .app {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto auto 1fr auto auto;
+    grid-template-areas:
+      "header"
+      "parts"
+      "canvas"
+      "inspector"
+      "status";
+  }
+
+  .part-picker,
+  .inspector {
+    max-height: 30vh;
+    border: none;
+  }
 }

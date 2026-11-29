@@ -3,6 +3,7 @@ export * from './derive/pins';
 export * from './derive/union-find';
 export * from './edit/actions';
 export * from './edit/history';
+export * from './edit/hit';
 export * from './file/format';
 export * from './library/builtin';
 export * from './model/derived';

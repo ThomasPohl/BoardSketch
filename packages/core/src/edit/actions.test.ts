@@ -20,6 +20,7 @@ import {
   selectionPoints,
   setBoard,
   setComponentParams,
+  setWireSide,
   toggleCut,
   updateComponentLabels,
 } from './actions';
@@ -110,6 +111,12 @@ describe('wires and cuts', () => {
     expect(twice.cuts).toHaveLength(0);
     const both = toggleCut(once, { id: 'c3', kind: 'gap', at: pos(3, 3) });
     expect(both.cuts).toHaveLength(2);
+  });
+
+  it('moves wires to the other side', () => {
+    const doc = addWire(empty, { id: 'w', from: pos(1, 1), to: pos(1, 3), side: 'top' });
+    expect(setWireSide(doc, ['w'], 'bottom').wires[0]?.side).toBe('bottom');
+    expect(setWireSide(doc, ['w'], 'top')).toBe(doc);
   });
 
   it('rejects gaps at the strip end and cuts off the board', () => {
