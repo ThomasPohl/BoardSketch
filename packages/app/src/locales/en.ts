@@ -240,6 +240,12 @@ export const en = {
     'ic-rows-shorted':
       '{{component}}: pins {{pins}} are shorted by a strip. Cut the strip between the pin rows.',
     'ic-rows-shorted-short': 'Opposite pins of this IC are shorted by strips.',
+    'pin-shorted-to-itself':
+      '{{component}}: both pins are on the same net, so the part does nothing. Cut the strip between them.',
+    'ic-possibly-rotated':
+      '{{component}}: power pin {{pins}} is connected to the other supply or an output. Is the part rotated?',
+    'redundant-cut': 'This cut does not separate any pins and can be left out.',
+    'redundant-wire': 'This wire connects holes that are already connected and can be left out.',
     cutUnderIc: 'Cut strips under IC',
     autoCut: 'Cut strips under ICs',
     autoCutHint: 'Cut the strips between the pin rows when placing an IC',

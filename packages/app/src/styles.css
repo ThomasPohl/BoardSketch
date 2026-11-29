@@ -1003,6 +1003,10 @@ body {
   padding-left: 1.25rem;
 }
 
+.board-hints .hint-info {
+  color: var(--muted);
+}
+
 button.link {
   font: inherit;
   padding: 0;
