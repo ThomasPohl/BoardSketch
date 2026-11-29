@@ -25,7 +25,7 @@ jobs:
           # turns on automatically) and switch to `pnpm install --frozen-lockfile`.
           package-manager-cache: false
       - id: install
-        run: pnpm ci
+        run: pnpm i
       # Run all checks even if an earlier one fails, so one run shows every problem.
       - run: pnpm lint
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
