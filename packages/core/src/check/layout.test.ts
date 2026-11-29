@@ -1,12 +1,20 @@
+import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { derive } from '../derive/derive';
 import { createComponent } from '../edit/actions';
 import { dip, resistorAxial, to220 } from '../library/builtin';
-import { type Board, type BoardDocument, createEmptyDocument } from '../model/document';
+import type { DerivedModel } from '../model/derived';
+import {
+  type Board,
+  type BoardDocument,
+  type ComponentInstance,
+  createEmptyDocument,
+} from '../model/document';
 import type { FootprintDef } from '../model/footprint';
-import type { GridPos, Rotation } from '../model/grid';
+import { type GridPos, holeKey, type Rotation } from '../model/grid';
 import { cutStripsUnderIcs } from './ic-cuts';
 import {
+  bridges,
   checkLayout,
   icsPossiblyRotated,
   pinsShortedToThemselves,
@@ -135,5 +143,119 @@ describe('checkLayout', () => {
     const kinds = checkLayout(doc).map((h) => h.kind);
     expect(kinds).toContain('ic-rows-shorted');
     expect(kinds).not.toContain('ic-possibly-rotated');
+  });
+});
+
+describe('bridges', () => {
+  it('finds the edges whose removal disconnects the graph', () => {
+    // Triangle 0-1-2 with a tail 2-3 and a parallel pair 3-4.
+    const edges = [[0, 1], [1, 2], [2, 0], [2, 3], [3, 4], [4, 3], undefined] as const;
+    expect([...bridges(5, edges)]).toEqual([3]);
+  });
+
+  it('never reports a self-loop', () => {
+    const loop = [0, 0] as const;
+    const link = [0, 1] as const;
+    expect([...bridges(2, [loop, link])]).toEqual([1]);
+  });
+});
+
+// --- Properties: the fast checks agree with the definition ----------------
+
+/** Partition of the pins into nets: equal strings mean the same pins are connected. */
+function pinPartition(model: DerivedModel): string {
+  return model.nets
+    .filter((n) => n.pins.length > 0)
+    .map((n) =>
+      n.pins
+        .map((p) => `${p.componentId}/${p.pinId}`)
+        .sort()
+        .join('|'),
+    )
+    .sort()
+    .join('\n');
+}
+
+/** Definition: removing the cut leaves the pin partition unchanged. */
+const isRedundantCut = (doc: BoardDocument, index: number) =>
+  pinPartition(derive({ ...doc, cuts: doc.cuts.filter((_, i) => i !== index) })) ===
+  pinPartition(derive(doc));
+
+/** Definition: without the wire, its ends are still on the same net. */
+function isRedundantWire(doc: BoardDocument, index: number) {
+  const wire = doc.wires[index];
+  if (!wire) {
+    return false;
+  }
+  const without = derive({ ...doc, wires: doc.wires.filter((_, i) => i !== index) });
+  const a = without.netOfHole.get(holeKey(wire.from));
+  return a !== undefined && a === without.netOfHole.get(holeKey(wire.to));
+}
+
+const arbBoard = fc.record({
+  cols: fc.integer({ min: 1, max: 7 }),
+  rows: fc.integer({ min: 1, max: 7 }),
+  stripDirection: fc.constantFrom('horizontal' as const, 'vertical' as const),
+});
+// Positions may lie just off the board, as in damaged or hand-edited files.
+const arbPos = (b: Board) =>
+  fc.record({
+    col: fc.integer({ min: -1, max: b.cols }),
+    row: fc.integer({ min: -1, max: b.rows }),
+  });
+const probe = (id: string, at: GridPos): ComponentInstance => ({
+  id,
+  footprint: 'probe',
+  params: {},
+  pins: [{ id: '1', offset: { col: 0, row: 0 } }],
+  position: at,
+  rotation: 0,
+  designator: id,
+});
+const probes = (ps: GridPos[]) => ps.map((at, i) => probe(`p${i}`, at));
+const arbCut = (b: Board) =>
+  fc.record({ kind: fc.constantFrom('hole' as const, 'gap' as const), at: arbPos(b) });
+const arbWire = (b: Board) =>
+  fc.record({
+    from: arbPos(b),
+    to: arbPos(b),
+    side: fc.constantFrom('top' as const, 'bottom' as const),
+  });
+const withIds = <T>(prefix: string, items: T[]) =>
+  items.map((item, i) => ({ ...item, id: `${prefix}${i}` }));
+const arbDoc = arbBoard.chain((board) =>
+  fc.record({
+    board: fc.constant(board),
+    components: fc.array(arbPos(board), { maxLength: 5 }).map(probes),
+    cuts: fc.array(arbCut(board), { maxLength: 10 }).map((cs) => withIds('c', cs)),
+    wires: fc.array(arbWire(board), { maxLength: 6 }).map((ws) => withIds('w', ws)),
+  }),
+);
+
+describe('layout checks – properties', () => {
+  it('redundantCuts matches removing each cut and deriving again', () => {
+    fc.assert(
+      fc.property(arbDoc, (doc: BoardDocument) => {
+        const flagged = new Set(redundantCuts(doc, derive(doc)).map((h) => h.cutId));
+        const pinHoles = new Set(doc.components.map((c) => holeKey(c.position)));
+        doc.cuts.forEach((cut, i) => {
+          const underPin = cut.kind === 'hole' && pinHoles.has(holeKey(cut.at));
+          expect(flagged.has(cut.id)).toBe(!underPin && isRedundantCut(doc, i));
+        });
+      }),
+      { numRuns: 500 },
+    );
+  });
+
+  it('redundantWires matches removing each wire and deriving again', () => {
+    fc.assert(
+      fc.property(arbDoc, (doc: BoardDocument) => {
+        const flagged = new Set(redundantWires(doc).map((h) => h.wireId));
+        doc.wires.forEach((wire, i) => {
+          expect(flagged.has(wire.id)).toBe(isRedundantWire(doc, i));
+        });
+      }),
+      { numRuns: 500 },
+    );
   });
 });

@@ -1,8 +1,9 @@
-import { derive } from '../derive/derive';
+import { derive, holeAt, holeIndex, isOnBoard } from '../derive/derive';
 import { resolvePins } from '../derive/pins';
+import { UnionFind } from '../derive/union-find';
 import type { DerivedModel } from '../model/derived';
-import type { BoardDocument } from '../model/document';
-import { holeKey } from '../model/grid';
+import type { Board, BoardDocument, Cut } from '../model/document';
+import { type GridPos, holeKey, samePos } from '../model/grid';
 import { type PinRole, resolvePart } from '../schematic/parts';
 import { HINT_LEVEL, type LayoutHint } from './hints';
 import { icRowsShorted } from './ic-cuts';
@@ -24,23 +25,6 @@ function netOfPins(model: DerivedModel): Map<PinKey, number> {
     }
   }
   return map;
-}
-
-/**
- * Partition of the pins into nets, as a canonical string: equal strings mean
- * the same pins are connected, whatever the holes in between.
- */
-function pinPartition(model: DerivedModel): string {
-  return model.nets
-    .filter((n) => n.pins.length > 0)
-    .map((n) =>
-      n.pins
-        .map((p) => pinKey(p.componentId, p.pinId))
-        .sort()
-        .join('|'),
-    )
-    .sort()
-    .join('\n');
 }
 
 /** Two-pin parts (resistors, diodes …) whose two pins are on the same net. */
@@ -121,31 +105,206 @@ export function icsPossiblyRotated(doc: BoardDocument, model: DerivedModel): Lay
   return hints;
 }
 
-/** Cuts whose removal would not connect any pins that are separate now. */
+/** Cut and copper state of every hole, indexed like `holeIndex`. */
+interface Copper {
+  /** Number of drill cuts per hole (duplicates are possible in loaded files). */
+  readonly drilled: Uint8Array;
+  /** Number of gap cuts after each hole. */
+  readonly gapAfter: Uint8Array;
+  /** Holes joined by copper strips only (no wires). */
+  readonly strips: UnionFind;
+}
+
+function copperOf(doc: BoardDocument): Copper {
+  const { board } = doc;
+  const count = board.cols * board.rows;
+  const drilled = new Uint8Array(count);
+  const gapAfter = new Uint8Array(count);
+  for (const cut of doc.cuts) {
+    if (isOnBoard(board, cut.at)) {
+      const i = holeIndex(board, cut.at);
+      const counts = cut.kind === 'hole' ? drilled : gapAfter;
+      counts[i] = Math.min(255, (counts[i] as number) + 1);
+    }
+  }
+  const strips = new UnionFind(count);
+  for (let i = 0; i < count; i++) {
+    const next = stripNeighbour(board, i, 1);
+    if (next !== undefined && !drilled[i] && !gapAfter[i] && !drilled[next]) {
+      strips.union(i, next);
+    }
+  }
+  return { drilled, gapAfter, strips };
+}
+
+/** Index of the next (`1`) or previous (`-1`) hole along the strip, if on the board. */
+function stripNeighbour(board: Board, i: number, step: 1 | -1): number | undefined {
+  const pos = holeAt(board, i);
+  const next =
+    board.stripDirection === 'horizontal'
+      ? { col: pos.col + step, row: pos.row }
+      : { col: pos.col, row: pos.row + step };
+  return isOnBoard(board, next) ? holeIndex(board, next) : undefined;
+}
+
+/**
+ * Cuts whose removal would not connect any pins that are separate now.
+ *
+ * Removing one cut only joins the nets around it, so each cut is decided
+ * locally: it is redundant unless at least two of the nets it separates
+ * contain pins. Linear in the board size, independent of the number of cuts.
+ */
 export function redundantCuts(doc: BoardDocument, model: DerivedModel): LayoutHint[] {
-  const before = pinPartition(model);
+  const { board } = doc;
+  const { drilled, gapAfter } = copperOf(doc);
   // Cuts under pins are conflicts, not waste.
   const pinHoles = new Set(
     doc.components.flatMap((c) => resolvePins(c).map((p) => holeKey(p.pos))),
   );
+  const net = (i: number) => model.netOfHole.get(holeKey(holeAt(board, i)));
+  const hasPins = (id: number | undefined) =>
+    id !== undefined && (model.nets[id]?.pins.length ?? 0) > 0;
+  // Nets that removing the cut joins; it matters only if two of them have pins.
+  const joined = (cut: Cut): (number | undefined)[] => {
+    if (!isOnBoard(board, cut.at)) {
+      return [];
+    }
+    const i = holeIndex(board, cut.at);
+    if (cut.kind === 'gap') {
+      const next = stripNeighbour(board, i, 1);
+      if (gapAfter[i] !== 1 || next === undefined || drilled[i] || drilled[next]) {
+        return [];
+      }
+      return [net(i), net(next)];
+    }
+    if (drilled[i] !== 1) {
+      return [];
+    }
+    const nets: (number | undefined)[] = [];
+    const next = stripNeighbour(board, i, 1);
+    if (next !== undefined && !gapAfter[i] && !drilled[next]) {
+      nets.push(net(next));
+    }
+    const prev = stripNeighbour(board, i, -1);
+    if (prev !== undefined && !gapAfter[prev] && !drilled[prev]) {
+      nets.push(net(prev));
+    }
+    for (const wire of doc.wires) {
+      const atFrom = samePos(wire.from, cut.at);
+      const other = atFrom ? wire.to : wire.from;
+      if ((atFrom || samePos(wire.to, cut.at)) && isOnBoard(board, other)) {
+        const o = holeIndex(board, other);
+        if (!drilled[o]) {
+          nets.push(net(o));
+        }
+      }
+    }
+    return nets;
+  };
   return doc.cuts
     .filter((cut) => !(cut.kind === 'hole' && pinHoles.has(holeKey(cut.at))))
-    .filter((cut) => {
-      const without = { ...doc, cuts: doc.cuts.filter((c) => c !== cut) };
-      return pinPartition(derive(without)) === before;
-    })
+    .filter((cut) => new Set(joined(cut).filter(hasPins)).size < 2)
     .map((cut) => ({ kind: 'redundant-cut' as const, cutId: cut.id }));
 }
 
-/** Wires whose ends are already connected without them (e.g. along the same strip). */
-export function redundantWires(doc: BoardDocument): LayoutHint[] {
+/**
+ * Wires whose ends are already connected without them (e.g. along the same strip).
+ *
+ * A wire is needed exactly when it is a bridge of the graph whose nodes are
+ * copper strip segments and whose edges are the wires, found in one pass.
+ */
+export function redundantWires(
+  doc: BoardDocument,
+  model: DerivedModel = derive(doc),
+): LayoutHint[] {
+  const { board } = doc;
+  const { drilled, strips } = copperOf(doc);
+  const index = (pos: GridPos) => (isOnBoard(board, pos) ? holeIndex(board, pos) : undefined);
+  const node = new Map<number, number>();
+  const nodeOf = (hole: number) => {
+    const root = strips.find(hole);
+    let n = node.get(root);
+    if (n === undefined) {
+      n = node.size;
+      node.set(root, n);
+    }
+    return n;
+  };
+  // Wires between undrilled holes are edges; the others connect nothing.
+  const edges = doc.wires.map((wire) => {
+    const a = index(wire.from);
+    const b = index(wire.to);
+    return a === undefined || b === undefined || drilled[a] || drilled[b]
+      ? undefined
+      : ([nodeOf(a), nodeOf(b)] as const);
+  });
+  const bridge = bridges(node.size, edges);
   return doc.wires
-    .filter((wire) => {
-      const without = derive({ ...doc, wires: doc.wires.filter((w) => w !== wire) });
-      const a = without.netOfHole.get(holeKey(wire.from));
-      return a !== undefined && a === without.netOfHole.get(holeKey(wire.to));
+    .filter((wire, e) => {
+      if (edges[e]) {
+        return !bridge.has(e);
+      }
+      const a = model.netOfHole.get(holeKey(wire.from));
+      return a !== undefined && a === model.netOfHole.get(holeKey(wire.to));
     })
     .map((wire) => ({ kind: 'redundant-wire' as const, wireId: wire.id }));
+}
+
+/**
+ * Indices of the edges that are bridges (their removal disconnects their
+ * ends) of an undirected multigraph; `undefined` entries are ignored.
+ * Iterative Tarjan, so long chains do not overflow the call stack.
+ */
+export function bridges(
+  nodeCount: number,
+  edges: readonly (readonly [number, number] | undefined)[],
+): Set<number> {
+  const adjacent: { to: number; edge: number }[][] = Array.from({ length: nodeCount }, () => []);
+  edges.forEach((e, edge) => {
+    if (e) {
+      adjacent[e[0]]?.push({ to: e[1], edge });
+      adjacent[e[1]]?.push({ to: e[0], edge });
+    }
+  });
+  const order = new Int32Array(nodeCount).fill(-1);
+  const low = new Int32Array(nodeCount);
+  const result = new Set<number>();
+  let time = 0;
+  for (let start = 0; start < nodeCount; start++) {
+    if (order[start] !== -1) {
+      continue;
+    }
+    order[start] = time;
+    low[start] = time++;
+    const stack = [{ node: start, via: -1, next: 0 }];
+    while (stack.length > 0) {
+      const frame = stack[stack.length - 1] as (typeof stack)[number];
+      const { node: v } = frame;
+      const step = adjacent[v]?.[frame.next++];
+      if (step) {
+        if (step.edge === frame.via) {
+          continue;
+        }
+        if (order[step.to] === -1) {
+          order[step.to] = time;
+          low[step.to] = time++;
+          stack.push({ node: step.to, via: step.edge, next: 0 });
+        } else {
+          low[v] = Math.min(low[v] as number, order[step.to] as number);
+        }
+        continue;
+      }
+      stack.pop();
+      const parent = stack[stack.length - 1];
+      if (parent) {
+        low[parent.node] = Math.min(low[parent.node] as number, low[v] as number);
+        if ((low[v] as number) > (order[parent.node] as number)) {
+          result.add(frame.via);
+        }
+      }
+    }
+  }
+  return result;
 }
 
 /**
@@ -163,7 +322,7 @@ export function checkLayout(doc: BoardDocument, model: DerivedModel = derive(doc
     ...pinsShortedToThemselves(doc, model),
     ...icsPossiblyRotated(doc, model).filter((h) => !explained.has(h.componentId)),
     ...redundantCuts(doc, model),
-    ...redundantWires(doc),
+    ...redundantWires(doc, model),
   ];
   const rank = (h: LayoutHint) => (HINT_LEVEL[h.kind] === 'warning' ? 0 : 1);
   return hints.sort((a, b) => rank(a) - rank(b));
