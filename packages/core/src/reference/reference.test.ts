@@ -6,11 +6,12 @@ import { diodeAxial, resistorAxial } from '../library/builtin';
 import { type BoardDocument, createEmptyDocument } from '../model/document';
 import type { FootprintDef } from '../model/footprint';
 import type { GridPos } from '../model/grid';
+import type { ReferenceNetlist } from '../model/reference';
 import { toKicadNetlist } from '../schematic/export';
 import { extractNetlist } from '../schematic/netlist';
 import { compareWithReference, isCheckClean, matchPin, sameValue } from './compare';
 import { setReference } from './document';
-import { parseKicadNetlist, type ReferenceNetlist } from './kicad';
+import { parseKicadNetlist } from './kicad';
 
 const pos = (col: number, row: number): GridPos => ({ col, row });
 

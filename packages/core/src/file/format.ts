@@ -13,7 +13,7 @@ import type {
   ReferenceNet,
   ReferenceNetlist,
   ReferenceNode,
-} from '../reference/kicad';
+} from '../model/reference';
 
 export const FILE_FORMAT = 'boardsketch';
 export const FILE_VERSION = 1;
@@ -272,18 +272,36 @@ function referenceNetlist(v: unknown): ReferenceNetlist {
 /** Validates a document and rebuilds it with known fields only. */
 export function validateDocument(v: unknown): BoardDocument {
   const o = obj(v, 'document');
-  const ids = new Set<string>();
   const validBoard = board(o.board);
-  const components = arr(o.components, 'document.components', FILE_LIMITS.components);
-  const wires = arr(o.wires, 'document.wires', FILE_LIMITS.wires);
-  const cuts = arr(o.cuts, 'document.cuts', FILE_LIMITS.cuts);
   return {
     board: validBoard,
-    components: components.map((c, i) => component(c, `document.components[${i}]`, ids)),
-    wires: wires.map((w, i) => wire(w, `document.wires[${i}]`, ids)),
-    cuts: cuts.map((c, i) => cut(c, `document.cuts[${i}]`, ids)),
+    ...items(o, 'document'),
     ...(o.reference === undefined ? {} : { reference: referenceNetlist(o.reference) }),
   };
+}
+
+/** The items of a document, without board and reference. */
+export type DocumentItems = Pick<BoardDocument, 'components' | 'wires' | 'cuts'>;
+
+function items(o: Raw, path: string): DocumentItems {
+  const ids = new Set<string>();
+  const components = arr(o.components, `${path}.components`, FILE_LIMITS.components);
+  const wires = arr(o.wires, `${path}.wires`, FILE_LIMITS.wires);
+  const cuts = arr(o.cuts, `${path}.cuts`, FILE_LIMITS.cuts);
+  return {
+    components: components.map((c, i) => component(c, `${path}.components[${i}]`, ids)),
+    wires: wires.map((w, i) => wire(w, `${path}.wires[${i}]`, ids)),
+    cuts: cuts.map((c, i) => cut(c, `${path}.cuts[${i}]`, ids)),
+  };
+}
+
+/**
+ * Validates components, wires and cuts outside a document (e.g. from the
+ * clipboard) like those of a file: unique ids, known fields, limits.
+ * Throws on invalid input.
+ */
+export function validateItems(v: unknown): DocumentItems {
+  return items(obj(v, 'items'), 'items');
 }
 
 /** Metadata is informational: missing or broken fields never make a file unloadable. */

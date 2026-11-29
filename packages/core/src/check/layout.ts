@@ -1,10 +1,11 @@
-import { derive, holeAt, holeIndex, isOnBoard } from '../derive/derive';
+import { derive } from '../derive/derive';
 import { resolvePins } from '../derive/pins';
 import { UnionFind } from '../derive/union-find';
+import { type PinRole, resolvePart } from '../library/parts';
+import { holeAt, holeIndex, isOnBoard } from '../model/board';
 import type { DerivedModel } from '../model/derived';
 import type { Board, BoardDocument, Cut } from '../model/document';
 import { type GridPos, holeKey, samePos } from '../model/grid';
-import { type PinRole, resolvePart } from '../schematic/parts';
 import { HINT_LEVEL, type LayoutHint } from './hints';
 import { icRowsShorted } from './ic-cuts';
 

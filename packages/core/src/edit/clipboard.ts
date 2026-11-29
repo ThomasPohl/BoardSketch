@@ -1,4 +1,4 @@
-import { validateDocument } from '../file/format';
+import { validateItems } from '../file/format';
 import type { BoardDocument, ComponentInstance, Cut, Wire } from '../model/document';
 import { addPos, type GridPos } from '../model/grid';
 import {
@@ -145,19 +145,7 @@ export function parseFragment(text: string): Fragment | null {
     return null;
   }
   try {
-    const doc = validateDocument({
-      board: { cols: 1, rows: 1, stripDirection: 'horizontal' },
-      components: o.components,
-      wires: o.wires,
-      cuts: o.cuts,
-    });
-    return {
-      format: FRAGMENT_FORMAT,
-      version: FRAGMENT_VERSION,
-      components: doc.components,
-      wires: doc.wires,
-      cuts: doc.cuts,
-    };
+    return { format: FRAGMENT_FORMAT, version: FRAGMENT_VERSION, ...validateItems(o) };
   } catch {
     return null;
   }

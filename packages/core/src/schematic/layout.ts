@@ -1,7 +1,7 @@
 import { resolvePins } from '../derive/pins';
-import type { Point } from '../edit/hit';
 import type { DerivedModel } from '../model/derived';
 import type { BoardDocument, ComponentInstance } from '../model/document';
+import type { Point } from '../model/geometry';
 import type { Rotation } from '../model/grid';
 import { extractNetlist, type Netlist, type NetlistNet } from './netlist';
 import { type Dir, type SchematicShape, type SymbolDef, textWidth } from './symbols';

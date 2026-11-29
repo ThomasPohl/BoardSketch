@@ -1,21 +1,9 @@
-import { isOnBoard, nextAlongStrip } from '../derive/derive';
 import { resolvePins } from '../derive/pins';
+import { isOnBoard, nextAlongStrip } from '../model/board';
 import type { Board, BoardDocument, ComponentInstance, Cut, Wire } from '../model/document';
+import type { Point, Rect } from '../model/geometry';
 import type { GridPos } from '../model/grid';
 import type { Selection } from './actions';
-
-/** A point in grid units that need not lie on a hole (pointer position). */
-export interface Point {
-  readonly x: number;
-  readonly y: number;
-}
-
-export interface Rect {
-  readonly minX: number;
-  readonly minY: number;
-  readonly maxX: number;
-  readonly maxY: number;
-}
 
 export type HitItem =
   | { readonly kind: 'component'; readonly id: string }

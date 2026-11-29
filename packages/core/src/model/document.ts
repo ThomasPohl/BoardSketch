@@ -1,6 +1,6 @@
-import type { ReferenceNetlist } from '../reference/kicad';
 import type { ParamValues, PinDef } from './footprint';
 import type { GridPos, Rotation } from './grid';
+import type { ReferenceNetlist } from './reference';
 
 export type Side = 'top' | 'bottom';
 export type StripDirection = 'horizontal' | 'vertical';

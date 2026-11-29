@@ -1,5 +1,5 @@
 import type { BoardDocument } from '../model/document';
-import type { ReferenceNetlist } from './kicad';
+import type { ReferenceNetlist } from '../model/reference';
 
 /** Stores (or with `undefined` removes) the reference netlist of a document. */
 export function setReference(

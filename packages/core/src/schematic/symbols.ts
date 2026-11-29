@@ -1,13 +1,13 @@
-import type { Point } from '../edit/hit';
 import { builtinLibrary } from '../library/builtin';
-import type { ComponentInstance } from '../model/document';
 import {
   type BoxSide,
   type FixedSymbolId,
   type PartPin,
   type ResolvedPart,
   resolvePart,
-} from './parts';
+} from '../library/parts';
+import type { ComponentInstance } from '../model/document';
+import type { Point } from '../model/geometry';
 
 /*
  * Schematic symbols in schematic units (1 unit = one routing grid step).
