@@ -820,6 +820,9 @@ body {
 /* Switch between board and schematic in the header */
 .segmented {
   display: inline-flex;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
   border: 1px solid var(--border);
   border-radius: 6px;
   overflow: hidden;

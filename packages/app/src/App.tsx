@@ -232,7 +232,7 @@ function MainViewSwitch() {
   const { t } = useTranslation();
   const mainView = useUiStore((s) => s.mainView);
   return (
-    <div className="segmented" role="group" aria-label={t('mainView.label')}>
+    <fieldset className="segmented" aria-label={t('mainView.label')}>
       {MAIN_VIEWS.map((v) => (
         <button
           key={v}
@@ -245,7 +245,7 @@ function MainViewSwitch() {
           {t(`mainView.${v}`)}
         </button>
       ))}
-    </div>
+    </fieldset>
   );
 }
 

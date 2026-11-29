@@ -1,9 +1,9 @@
 import { resolvePins } from '../derive/pins';
+import type { Point } from '../edit/hit';
 import type { DerivedModel } from '../model/derived';
 import type { BoardDocument, ComponentInstance } from '../model/document';
 import type { Rotation } from '../model/grid';
 import { extractNetlist, type Netlist, type NetlistNet } from './netlist';
-import type { Point } from '../edit/hit';
 import { type Dir, type SchematicShape, type SymbolDef, textWidth } from './symbols';
 
 /*
@@ -310,40 +310,40 @@ function prepare(component: ComponentInstance, symbol: SymbolDef, generic: boole
   if (!isBox && box.h >= box.w) {
     const midY = box.y + box.h / 2;
     const y0 = midY - (lines.length - 1) * 0.6;
-    lines.forEach((l, i) =>
+    lines.forEach((l, i) => {
       texts.push({
         x: box.x + box.w + 0.6,
         y: y0 + i * 1.2,
         text: l.text,
         anchor: 'start',
         role: l.role,
-      }),
-    );
+      });
+    });
   } else if (isBox) {
     // Above the body; right-aligned beside a top pin, otherwise left-aligned.
     const hasTop = pins.some((p) => p.dir === 'up');
     const bodyTop = hasTop ? box.y + 2 : box.y;
     const bodyLeft = pins.some((p) => p.dir === 'left') ? box.x + 2 : box.x;
     const bodyRight = pins.some((p) => p.dir === 'right') ? box.x + box.w - 2 : box.x + box.w;
-    lines.forEach((l, i) =>
+    lines.forEach((l, i) => {
       texts.push({
         x: hasTop ? bodyRight : bodyLeft,
         y: bodyTop - 0.9 - (lines.length - 1 - i) * 1.2,
         text: l.text,
         anchor: hasTop ? 'end' : 'start',
         role: l.role,
-      }),
-    );
+      });
+    });
   } else {
-    lines.forEach((l, i) =>
+    lines.forEach((l, i) => {
       texts.push({
         x: box.x + box.w / 2,
         y: box.y - 0.9 - (lines.length - 1 - i) * 1.2,
         text: l.text,
         anchor: 'middle',
         role: l.role,
-      }),
-    );
+      });
+    });
   }
   const e = new Bounds().addRect(box);
   for (const t of texts) {

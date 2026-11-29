@@ -83,8 +83,8 @@ function SymbolView({
         width={box.w + 0.6}
         height={box.h + 0.6}
       />
-      {symbol.shapes.map((s, i) => (
-        <Shape key={`${s.kind}${i}`} s={s} />
+      {symbol.shapes.map((s) => (
+        <Shape key={JSON.stringify(s)} s={s} />
       ))}
       {symbol.texts.map((t) => (
         <text key={t.role} x={t.x} y={t.y} textAnchor={t.anchor} className={`sch-${t.role}`}>
