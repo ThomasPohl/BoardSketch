@@ -6,6 +6,7 @@ import type { Board, BoardDocument, ComponentInstance } from '../model/document'
 import { ROTATIONS, samePos } from '../model/grid';
 import { usedBounds } from './bounds';
 import { trimBoard } from './cleanup';
+import { isImprovement, type LayoutAspect } from './compare';
 import { partitionKey, pinGroups } from './connectivity';
 import { type LayoutMetrics, layoutMetrics } from './metrics';
 import { routeForPlacement } from './route';
@@ -103,6 +104,55 @@ export interface PlacementVariant {
 /** Large enough that no saving in cuts, wires or area can pay for a collision. */
 const PENALTY = 1000;
 
+/**
+ * Per unit an aspect is worse than in the user's layout. Larger than any
+ * weight, so the search heads for placements that are worse in nothing; small
+ * enough that it can still pass through such placements on the way.
+ */
+const WORSE_PENALTY = 20;
+
+/** Below this (in hole steps), more wire length is rounding, as in `compareLayouts`. */
+const WIRE_LENGTH_TOLERANCE = 0.05;
+
+/**
+ * Presets for which the board size comes first: a smaller board may cost more
+ * cuts, wires and wire length. Without a smaller board, nothing may get worse.
+ */
+const AREA_FIRST: ReadonlySet<PlacementPreset> = new Set(['compact']);
+
+/** The user's layout, which no variant may be worse than. */
+interface Baseline {
+  readonly metrics: LayoutMetrics;
+  /** Aspects that may get worse, e.g. the area when the board may grow. */
+  readonly ignore: readonly LayoutAspect[];
+  /** A smaller board pays for everything else (see `AREA_FIRST`). */
+  readonly areaFirst: boolean;
+}
+
+/** Whether a layout is worth proposing against the baseline. */
+function acceptableVariant(baseline: Baseline, metrics: LayoutMetrics): boolean {
+  if (baseline.areaFirst && metrics.holes < baseline.metrics.holes) {
+    return true;
+  }
+  return isImprovement(baseline.metrics, metrics, { ignore: baseline.ignore });
+}
+
+/** How much worse than the baseline a candidate is, summed over the aspects that count. */
+function excess(baseline: Baseline, area: number, metrics: LayoutMetrics): number {
+  const over = (aspect: LayoutAspect, value: number, before: number) =>
+    baseline.ignore.includes(aspect) ? 0 : Math.max(0, value - before);
+  const b = baseline.metrics;
+  if (baseline.areaFirst && area < b.holes) {
+    return 0;
+  }
+  return (
+    over('area', area, b.holes) +
+    over('cuts', metrics.cuts, b.cuts) +
+    over('wires', metrics.wires, b.wires) +
+    over('wireLength', metrics.wireLength, b.wireLength)
+  );
+}
+
 /** Small deterministic random generator. */
 function random(seed: number) {
   let s = seed >>> 0;
@@ -120,21 +170,31 @@ function counter() {
   return () => `s${++n}`;
 }
 
-/** Score of a placement; `Infinity` if a pin would be off the board. */
+interface Score {
+  /** Smaller is better; `Infinity` if a pin would be off the board. */
+  readonly value: number;
+  /** Worse than the baseline in nothing (collisions are part of `value` and checked at the end). */
+  readonly acceptable: boolean;
+}
+
+const OFF_BOARD: Score = { value: Number.POSITIVE_INFINITY, acceptable: false };
+
+/** Score of a placement. */
 function score(
   doc: BoardDocument,
   searched: readonly ComponentInstance[],
   plan: Plan,
   weights: PlacementWeights,
+  baseline: Baseline,
   newId: () => string,
-): number {
+): Score {
   const { components, groups, extra } = plan.normalize(searched);
   const holes = new Set<number>();
   let clashes = 0;
   for (const component of components) {
     for (const pin of resolvePins(component)) {
       if (!isOnBoard(doc.board, pin.pos)) {
-        return Number.POSITIVE_INFINITY;
+        return OFF_BOARD;
       }
       const hole = holeIndex(doc.board, pin.pos);
       if (holes.has(hole)) {
@@ -148,14 +208,19 @@ function score(
   const metrics = layoutMetrics(routed);
   const box = usedBounds(routed);
   const area = box ? (box.maxCol - box.minCol + 1) * (box.maxRow - box.minRow + 1) : 0;
-  return (
-    weights.area * area +
-    weights.cuts * metrics.cuts +
-    weights.wires * metrics.wires +
-    weights.wireLength * metrics.wireLength +
-    PIECE_PENALTY * extra +
-    PENALTY * (clashes + overlappingBodies(placed).length)
-  );
+  const worse = excess(baseline, area, metrics);
+  const collisions = clashes + overlappingBodies(placed).length;
+  return {
+    value:
+      weights.area * area +
+      weights.cuts * metrics.cuts +
+      weights.wires * metrics.wires +
+      weights.wireLength * metrics.wireLength +
+      PIECE_PENALTY * extra +
+      WORSE_PENALTY * worse +
+      PENALTY * collisions,
+    acceptable: worse <= WIRE_LENGTH_TOLERANCE,
+  };
 }
 
 /** One random change of the placement, or `undefined` if the draw changes nothing. */
@@ -197,8 +262,12 @@ const placementKey = (components: readonly ComponentInstance[]) =>
 /**
  * Searches for placements of the components that need a smaller board or
  * fewer cuts and wires, without changing the circuit. Returns up to one
- * variant per preset that is better than the current placement under that
- * preset's weights; empty if nothing better was found.
+ * variant per preset; each is better than the user's layout (as it is, with
+ * the user's own cuts and wires) in at least one of area, cuts, wires and
+ * wire length, and worse in none of them (the area may grow with
+ * `boardSize: 'grow'`). The one exception is "compact": a smaller board may
+ * cost more cuts, wires and wire length there; without a smaller board, the
+ * rule above holds for it too. Empty if nothing like that was found.
  *
  * Cuts and wires of the variants are derived afresh, so the user's own wire
  * positions are not kept. Variants never have more body overlaps than the
@@ -227,6 +296,9 @@ export function searchPlacements(
   // The search works on a larger board if it may grow; positions stay as they are.
   const work = boardSize === 'grow' ? { ...doc, board: grownBoard(doc.board) } : doc;
   const overlapsBefore = overlappingBodies(doc).length;
+  const metricsBefore = layoutMetrics(doc);
+  // Growing is asked for; with a kept size the area cannot change.
+  const ignore: LayoutAspect[] = boardSize === 'shrink' ? [] : ['area'];
   const variants: PlacementVariant[] = [];
   const seen = new Set<string>([placementKey(doc.components)]);
 
@@ -234,15 +306,21 @@ export function searchPlacements(
     const preferred: PlacementWeights = PLACEMENT_PRESETS[preset];
     // The size stays as it is, so there is no area to save.
     const weights = boardSize === 'keep' ? { ...preferred, area: 0 } : preferred;
+    const baseline: Baseline = {
+      metrics: metricsBefore,
+      ignore,
+      areaFirst: AREA_FIRST.has(preset) && boardSize !== 'keep',
+    };
     // Seeded by the preset itself, so a preset searched alone gives the same variant.
     const next = random(seed * 7919 + Object.keys(PLACEMENT_PRESETS).indexOf(preset));
     const evalId = counter();
-    const initial = score(work, plan.components, plan, weights, evalId);
+    const initial = score(work, plan.components, plan, weights, baseline, evalId);
     let state = plan.components;
-    let current = initial;
-    let best = state;
-    let bestScore = initial;
-    const start = Math.max(0.05 * initial, 1);
+    let current = initial.value;
+    // Only placements that are worse in nothing can become the variant.
+    let best: readonly ComponentInstance[] | undefined;
+    let bestScore = Number.POSITIVE_INFINITY;
+    const start = Math.max(0.05 * initial.value, 1);
     const end = start * 0.01;
     for (let step = 0; step < iterations; step++) {
       if (step % 25 === 0) {
@@ -252,20 +330,20 @@ export function searchPlacements(
       if (!candidate) {
         continue;
       }
-      const value = score(work, candidate, plan, weights, evalId);
+      const { value, acceptable } = score(work, candidate, plan, weights, baseline, evalId);
       const temperature = start * (end / start) ** (step / iterations);
       const accept =
         value <= current || next(1_000_000) / 1_000_000 < Math.exp((current - value) / temperature);
       if (accept) {
         state = candidate;
         current = value;
-        if (value < bestScore) {
+        if (acceptable && value < bestScore) {
           best = candidate;
           bestScore = value;
         }
       }
     }
-    if (bestScore >= initial * 0.99 - 1e-9) {
+    if (!best) {
       return;
     }
     const built = plan.normalize(best);
@@ -283,11 +361,15 @@ export function searchPlacements(
     if (partitionKey(pinGroups(derive(final))) !== partitionKey(built.groups)) {
       return;
     }
+    const metrics = layoutMetrics(final);
+    if (!acceptableVariant(baseline, metrics)) {
+      return;
+    }
     seen.add(key);
     variants.push({
       preset,
       doc: final,
-      metrics: layoutMetrics(final),
+      metrics,
       moved: built.components.filter((c) => {
         const before = originals.get(c.id);
         return !before || before.rotation !== c.rotation || !samePos(before.position, c.position);

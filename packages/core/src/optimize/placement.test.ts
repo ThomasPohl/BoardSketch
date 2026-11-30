@@ -12,6 +12,7 @@ import {
   type Wire,
 } from '../model/document';
 import type { GridPos, Rotation } from '../model/grid';
+import { compareLayouts } from './compare';
 import { sameCircuit } from './connectivity';
 import { layoutMetrics } from './metrics';
 import { searchPlacements } from './placement';
@@ -124,6 +125,62 @@ describe('searchPlacements', () => {
         expect(inside, `seed ${seed}`).toBe(true);
       }
     }
+  });
+
+  it('never proposes a variant that is worse than the layout, except a smaller "compact" one', () => {
+    for (const boardSize of ['shrink', 'keep'] as const) {
+      for (let seed = 1; seed <= 8; seed++) {
+        const doc = scattered();
+        const before = layoutMetrics(doc);
+        const variants = searchPlacements(doc, {
+          newId: counter(),
+          iterations: 120,
+          seed,
+          boardSize,
+        });
+        for (const v of variants) {
+          const label = `${boardSize} seed ${seed} ${v.preset}`;
+          const { better, worse } = compareLayouts(before, v.metrics);
+          expect(better.length, label).toBeGreaterThan(0);
+          if (v.preset === 'compact' && v.metrics.holes < before.holes) {
+            continue;
+          }
+          expect(worse, label).toEqual([]);
+        }
+      }
+    }
+  });
+
+  it('lets "compact" pay for a smaller board with more cuts and wires', () => {
+    // Two resistors in a row, joined by their strip: no cuts, no wires, but a wide board.
+    let doc = createEmptyDocument({ ...H, cols: 12, rows: 5 });
+    doc = withResistor(doc, 'r1', pos(0, 0));
+    doc = withResistor(doc, 'r2', pos(11, 0));
+    const before = layoutMetrics(doc);
+    const [compact] = searchPlacements(doc, {
+      newId: counter(),
+      iterations: 300,
+      presets: ['compact'],
+    });
+    expect(compact?.metrics.holes).toBeLessThan(before.holes);
+    // The other presets may not trade: without cuts and wires, only a smaller board is better.
+    for (const v of searchPlacements(doc, {
+      newId: counter(),
+      iterations: 300,
+      presets: ['balanced', 'fewCuts'],
+    })) {
+      expect(compareLayouts(before, v.metrics).worse, v.preset).toEqual([]);
+    }
+  });
+
+  it('proposes nothing if the layout cannot be improved without getting worse somewhere', () => {
+    // Already as small as it gets, without cuts and wires: one resistor on a board of its size.
+    const doc = withResistor(createEmptyDocument({ ...H, cols: 1, rows: 5 }), 'r1', pos(0, 0));
+    expect(derive(doc).conflicts).toEqual([]);
+    expect(
+      doc.components.flatMap((c) => resolvePins(c)).every((p) => p.pos.row < 5 && p.pos.col < 1),
+    ).toBe(true);
+    expect(searchPlacements(doc, { newId: counter(), iterations: 100 })).toEqual([]);
   });
 });
 

@@ -297,17 +297,17 @@ export const en = {
     search: 'Search placements',
     stop: 'Stop',
     searchFailed: 'The search could not run in this browser.',
-    noVariant: 'No better placement found. Try a higher effort.',
+    noVariant: 'No placement found that is better and worse in nothing. Try a higher effort.',
     preset: { compact: 'Compact', balanced: 'Balanced', fewCuts: 'Few cuts and wires' },
     presetGoal: {
-      compact: 'Goal: the smallest board. More cuts and wires are fine for that.',
-      balanced: 'Goal: a much smaller board for only a little more work.',
-      fewCuts: 'Goal: as little work as possible when building. The board may stay larger.',
+      compact: 'Goal: the smallest board. Cuts and wires may increase for that.',
+      balanced: 'Goal: a smaller board and less work, both equally important.',
+      fewCuts: 'Goal: as few cuts and wires as possible.',
     },
     tradeOff: {
-      compact: 'The price of the smaller board: "Compact" cares most about the area.',
-      balanced: 'A small price: "Balanced" accepts it because the saving elsewhere is larger.',
-      fewCuts: 'The price of less work: "Few cuts and wires" hardly cares about the area.',
+      compact:
+        'With "Compact", the board size matters most. If the board does not get smaller, nothing else gets worse either.',
+      grow: 'The board gets larger because "Smaller or larger, as it fits" is chosen.',
     },
     best: {
       area: 'Smallest board',
@@ -342,7 +342,7 @@ export const en = {
     variantVerified_other:
       'Checked: same circuit, no additional overlaps. {{count}} parts moved or rotated',
     comparedWith:
-      'Compared with the current layout: board {{size}}, cuts: {{cuts}}, wires: {{wires}}.',
+      'Compared with the current layout: board {{size}}, cuts: {{cuts}}, wires: {{wires}}. Only what is worse in nothing is proposed, except a smaller board with "Compact".',
     trimOnly: ' Trimming alone, without moving anything, would give {{size}}.',
     previewNow: 'Now',
     previewNowAlt: 'The board as it is now',
