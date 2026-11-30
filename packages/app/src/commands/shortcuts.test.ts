@@ -61,6 +61,17 @@ describe('keyboard shortcuts', () => {
     expect(helpFor(press('Escape'), 'schematic')).toBeDefined();
   });
 
+  it('opens the shortcut overview with ?, also where ? needs Shift', () => {
+    expect(helpFor(press('?'))).toBe('Show keyboard shortcuts');
+    expect(helpFor(press('?', { shiftKey: true }), 'schematic')).toBe('Show keyboard shortcuts');
+    expect(helpFor(press('?'), 'board', true)).toBeUndefined();
+  });
+
+  it('lists every help row once, with its own id', () => {
+    const ids = shortcutHelp().map((h) => h.id);
+    expect(new Set(ids).size).toBe(ids.length);
+  });
+
   it('has no two shortcuts for the same key press', () => {
     const seen = new Set<string>();
     for (const s of SHORTCUTS) {

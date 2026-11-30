@@ -34,6 +34,7 @@ BoardSketch keeps pins in the data model, derives occupancy and nets from it and
 | V / C / W                     | Select / cut / wire tool                                 |
 | + / − / 0                     | Zoom in, out, fit board                                  |
 | Esc                           | Back to select tool, clear selection, release pinned net |
+| ?                             | Show keyboard shortcuts                                  |
 
 ## Development
 

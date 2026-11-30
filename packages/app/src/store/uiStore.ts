@@ -49,6 +49,8 @@ export interface UiState {
   readonly assembly: boolean;
   /** Cut the strips between the pin rows when placing a DIP IC. */
   readonly autoCutIc: boolean;
+  /** The keyboard shortcut overview is open. */
+  readonly shortcutHelp: boolean;
 
   setHover(pos: GridPos | null): void;
   setPinned(pos: GridPos | null): void;
@@ -65,6 +67,7 @@ export interface UiState {
   setLabelFromPins(pins: number): void;
   setAssembly(on: boolean): void;
   setAutoCutIc(on: boolean): void;
+  setShortcutHelp(open: boolean): void;
 }
 
 const same = (a: GridPos | null, b: GridPos | null) => a === b || (!!a && !!b && samePos(a, b));
@@ -86,6 +89,7 @@ export function createUiStore() {
     labelFromPins: DEFAULT_LABEL_FROM_PINS,
     assembly: false,
     autoCutIc: true,
+    shortcutHelp: false,
     setHover(hover) {
       if (!same(hover, get().hover)) {
         set({ hover });
@@ -144,6 +148,9 @@ export function createUiStore() {
     },
     setAutoCutIc(autoCutIc) {
       set({ autoCutIc });
+    },
+    setShortcutHelp(shortcutHelp) {
+      set({ shortcutHelp });
     },
   }));
 }
