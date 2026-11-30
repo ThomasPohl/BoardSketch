@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { createComponent } from '../edit/actions';
-import { capacitorElectrolytic, resistorAxial, to220 } from '../library/builtin';
+import { capacitorElectrolytic, pinHeader, resistorAxial, to92, to220 } from '../library/builtin';
 import { type BoardDocument, createEmptyDocument } from '../model/document';
 import type { FootprintDef } from '../model/footprint';
-import type { GridPos, Rotation } from '../model/grid';
+import { addPos, type GridPos, type Rotation, rotateOffset } from '../model/grid';
 import { bodyAreas, overlappingBodies } from './collision';
 import { checkLayout } from './layout';
 
@@ -46,6 +46,19 @@ describe('overlappingBodies', () => {
     let doc = place(empty, resistorAxial, 'r1', pos(5, 5));
     doc = place(doc, resistorAxial, 'r2', pos(5, 6));
     expect(overlappingBodies(doc)).toHaveLength(1);
+  });
+
+  it('accepts a TO-92 next to a pin header on either side, in every rotation', () => {
+    const rotations: Rotation[] = [0, 90, 180, 270];
+    for (const rotation of rotations) {
+      for (const side of [-1, 1]) {
+        const at = pos(5, 5);
+        const header = addPos(at, rotateOffset(pos(side, 0), rotation));
+        let doc = place(empty, to92, 'q1', at, rotation);
+        doc = place(doc, pinHeader, 'j1', header, rotation);
+        expect(overlappingBodies(doc), `rotation ${rotation}, side ${side}`).toEqual([]);
+      }
+    }
   });
 
   it('takes the rotation into account', () => {
