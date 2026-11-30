@@ -349,6 +349,10 @@ export const to220: FootprintDef = {
   },
 };
 
+/** NTC body in grid units: at most about 5 mm long, about 2.3 mm wide. */
+const NTC_MAX_LENGTH = mmRadius(5) * 2;
+const NTC_WIDTH = 0.9;
+
 /**
  * NTC thermistor (e.g. 10 k B3950), radial disc or epoxy bead. Pin ids are
  * plain numbers because an NTC has no polarity.
@@ -362,11 +366,24 @@ export const ntc: FootprintDef = {
   params: [radialPitch],
   build(params) {
     const p = numParam(radialPitch, params);
-    const r = Math.max(0.6, p / 2 + 0.1);
+    const pins = [pin('1', 0, 0), pin('2', 0, p)];
+    if (p < 2) {
+      // Too tight to lie between the holes: the body stands on pin 1 and
+      // the other lead goes straight to pin 2, like a standing resistor.
+      return {
+        pins,
+        body: [
+          { kind: 'line', x1: 0, y1: 0, x2: 0, y2: p },
+          { kind: 'circle', cx: 0, cy: 0, r: NTC_WIDTH / 2 },
+        ],
+      };
+    }
+    // Small resistor-like body between the holes with visible leads; the body
+    // does not grow with the pitch (a typical disc/bead is about 5 mm).
     return {
-      pins: [pin('1', 0, 0), pin('2', 0, p)],
+      pins,
       body: [
-        { kind: 'circle', cx: 0, cy: p / 2, r },
+        ...axialBody(p, NTC_MAX_LENGTH, NTC_WIDTH),
         { kind: 'text', x: 0, y: p / 2, text: 'ϑ' },
       ],
     };
