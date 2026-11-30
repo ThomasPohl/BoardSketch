@@ -367,6 +367,7 @@ function ComponentSection({ component }: { component: ComponentInstance }) {
         value={component.value ?? ''}
         onCommit={(value) => apply((d) => updateComponentLabels(d, component.id, { value }))}
       />
+      {def === resistorAxial && <ResistorInfo component={component} />}
       {def?.params.map((p) => (
         <label className="field" key={p.key}>
           <span>{paramName(t, p.key)}</span>
@@ -394,7 +395,6 @@ function ComponentSection({ component }: { component: ComponentInstance }) {
         />{' '}
         {t('inspector.fixed')}
       </label>
-      {def === resistorAxial && <ResistorInfo component={component} />}
       <PartSelect component={component} />
       <PinNets component={component} />
       {needsIcCuts(doc, component) && (

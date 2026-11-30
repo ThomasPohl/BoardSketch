@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { AssemblyPanel } from './board/AssemblyPanel';
 import { BoardView } from './board/BoardView';
 import { LayoutHints } from './board/LayoutHints';
-import { ReferenceCheckPanel } from './board/ReferenceCheck';
+import { ReferenceCheckPanel, useNetlistImport } from './board/ReferenceCheck';
 import { FileName } from './components/FileName';
 import { MainViewSwitch } from './components/MainViewSwitch';
 import { Menu, type MenuItem } from './components/Menu';
@@ -32,6 +32,7 @@ export function App() {
   const mainView = useUiStore((s) => s.mainView);
   const assembly = useUiStore((s) => s.assembly);
   const files = useFileCommands();
+  const netlist = useNetlistImport();
   useKeyboardShortcuts(files);
   useClipboard();
   const [shoppingList, setShoppingList] = useState(false);
@@ -43,6 +44,7 @@ export function App() {
     id: 'saveAs',
     label: t('file.saveAs'),
     title: t('file.saveAsHint'),
+    shortcut: { key: 's', mod: true, shift: true },
     onSelect: files.saveAs,
   };
   const fileItems: MenuItem[] = [
@@ -56,11 +58,25 @@ export function App() {
       id: 'open',
       label: t('file.open'),
       title: t('file.openHint'),
+      shortcut: { key: 'o', mod: true },
       onSelect: files.open,
       separated: true,
     },
-    { id: 'save', label: t('file.save'), title: t('file.saveHint'), onSelect: files.save },
+    {
+      id: 'save',
+      label: t('file.save'),
+      title: t('file.saveHint'),
+      shortcut: { key: 's', mod: true },
+      onSelect: files.save,
+    },
     ...(canWriteFiles() ? [saveAs] : []),
+    {
+      id: 'netlist',
+      label: t('reference.import'),
+      title: t('reference.importHint'),
+      onSelect: netlist.open,
+      separated: true,
+    },
   ];
 
   return (
@@ -71,6 +87,7 @@ export function App() {
           <FileName />
           <Menu label={t('toolbar.file')} items={fileItems} />
           {files.input}
+          {netlist.input}
           <div className="button-group">
             <button
               type="button"

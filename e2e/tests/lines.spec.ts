@@ -12,7 +12,7 @@ const zone = (page: Page, title: string) =>
 test.beforeEach(async ({ page }) => {
   await page.goto('/');
   await page.getByRole('button', { name: 'File' }).click();
-  await page.getByRole('button', { name: 'Example' }).click();
+  await page.getByRole('button', { name: 'Open example' }).click();
   await expect(page.getByText('30 × 20 holes')).toBeVisible();
 });
 

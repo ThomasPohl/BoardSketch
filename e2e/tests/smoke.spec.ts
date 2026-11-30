@@ -17,7 +17,7 @@ test('the app starts with a toolbar and a starter board', async ({ page }) => {
 });
 
 test('the example board shows parts, and New clears it again', async ({ page }) => {
-  await fileMenu(page, 'Example');
+  await fileMenu(page, 'Open example');
   await expect(page.locator('g.component').first()).toBeVisible();
 
   page.once('dialog', (dialog) => dialog.accept());
@@ -26,7 +26,7 @@ test('the example board shows parts, and New clears it again', async ({ page }) 
 });
 
 test('the optimize dialog opens and closes', async ({ page }) => {
-  await fileMenu(page, 'Example');
+  await fileMenu(page, 'Open example');
   await page.getByRole('button', { name: 'Optimize…' }).click();
   const dialog = page.getByRole('dialog');
   await expect(dialog).toBeVisible();

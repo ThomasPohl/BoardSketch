@@ -201,6 +201,14 @@ body {
   border-radius: 0 var(--radius) var(--radius) 0;
 }
 
+fieldset.button-group {
+  flex-shrink: 0;
+  margin: 0;
+  padding: 0;
+  border: none;
+  min-width: max-content;
+}
+
 .button-group > button + button {
   margin-left: -1px;
 }
@@ -250,10 +258,20 @@ select.language {
 }
 
 .menu-list > button {
+  display: flex;
+  justify-content: space-between;
+  gap: 2rem;
   border: none;
   background: none;
   text-align: left;
   padding: 0.4rem 0.6rem;
+}
+
+.menu-list kbd {
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.85em;
+  white-space: nowrap;
 }
 
 .menu-list > button:hover,
@@ -529,6 +547,16 @@ select.language {
 
 .actions > button {
   flex: 1 1 auto;
+}
+
+/* Rotate, duplicate and delete stay in reach however long the properties are. */
+.inspector > .actions {
+  position: sticky;
+  bottom: 0;
+  margin: 0.75rem -0.75rem -0.75rem;
+  padding: 0.6rem 0.75rem;
+  border-top: 1px solid var(--border);
+  background: var(--panel);
 }
 
 .actions .danger {
