@@ -295,8 +295,11 @@ select.language {
 
 .board {
   display: block;
+  box-sizing: border-box;
   width: 100%;
   height: 100%;
+  /* Room for the floating toolbar (height measured in ToolBar.tsx). */
+  padding-top: calc(var(--tools-height, 0px) + 0.75rem);
   user-select: none;
   touch-action: none;
 }
