@@ -23,6 +23,29 @@ export const de = {
       topShort: 'Oben',
       bottomShort: 'Unten',
     },
+    line: {
+      col: {
+        insertBetween: 'Spalte zwischen {{a}} und {{b}} einfügen',
+        insertFirst: 'Spalte vor {{a}} einfügen',
+        insertLast: 'Spalte nach {{a}} einfügen',
+        remove: 'Spalte {{a}} löschen',
+        confirmTitle: 'Spalte {{a}} löschen?',
+        confirmHint:
+          'Alles rechts davon rückt eine Spalte nach links. Du kannst das rückgängig machen.',
+      },
+      row: {
+        insertBetween: 'Reihe zwischen {{a}} und {{b}} einfügen',
+        insertFirst: 'Reihe über {{a}} einfügen',
+        insertLast: 'Reihe unter {{a}} einfügen',
+        remove: 'Reihe {{a}} löschen',
+        confirmTitle: 'Reihe {{a}} löschen?',
+        confirmHint: 'Alles darunter rückt eine Reihe nach oben. Du kannst das rückgängig machen.',
+      },
+      confirmText: 'Darauf liegen diese Bauteile und Drähte, sie werden mitgelöscht:',
+      wire: 'Draht {{from}} – {{to}}',
+      cancel: 'Abbrechen',
+      confirm: 'Löschen',
+    },
   },
   toolbar: {
     file: 'Datei',
@@ -67,6 +90,13 @@ export const de = {
     linkCopiedLong:
       'Link kopiert, aber er ist sehr lang: Manche Chats und Foren kürzen ihn. Schicke sonst lieber die Datei.',
     linkOpened: '„{{name}}“ aus einem Link geöffnet. Speichere die Platine, um sie zu behalten.',
+    lineBlocked: {
+      fixedSpacing_one:
+        'Geht hier nicht: {{parts}} liegt über dieser Stelle, und der Pinabstand lässt sich nicht ändern.',
+      fixedSpacing_other:
+        'Geht hier nicht: {{parts}} liegen über dieser Stelle, und ihr Pinabstand lässt sich nicht ändern.',
+      boardSize: 'Die Platine kann nicht noch kleiner oder größer werden.',
+    },
     fileError: {
       'invalid-json': '„{{name}}“ ist keine gültige JSON-Datei.',
       'not-boardsketch': '„{{name}}“ ist keine BoardSketch-Datei.',

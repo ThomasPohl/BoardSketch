@@ -366,6 +366,51 @@ select.language {
   fill: var(--hole);
 }
 
+/* Insert and delete columns and rows at the labels (board/LineControls.tsx) */
+.line-zone {
+  fill: transparent;
+  cursor: pointer;
+}
+
+.line-guide {
+  stroke: var(--selection);
+  stroke-width: 0.06;
+  stroke-dasharray: 0.15 0.1;
+  pointer-events: none;
+}
+
+.line-doomed {
+  fill: color-mix(in srgb, var(--conflict) 15%, transparent);
+  stroke: var(--conflict);
+  stroke-width: 0.04;
+  pointer-events: none;
+}
+
+.line-button {
+  stroke: var(--panel);
+  stroke-width: 0.04;
+  pointer-events: none;
+}
+
+.line-marker-insert .line-button {
+  fill: var(--selection);
+}
+
+.line-marker-remove .line-button {
+  fill: var(--conflict);
+}
+
+.line-symbol {
+  stroke: #fff;
+  stroke-width: 0.07;
+  stroke-linecap: round;
+  pointer-events: none;
+}
+
+.assembly-mode .layer-line-controls {
+  display: none;
+}
+
 .labels text {
   fill: var(--label);
   font-size: 0.4px;
@@ -1061,7 +1106,35 @@ select.language {
   color: var(--muted);
 }
 
+.line-remove {
+  width: min(26rem, calc(100vw - 2rem));
+  padding: 1rem 1.25rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--panel);
+  color: var(--fg);
+  font-size: 0.9rem;
+}
+
+.line-remove h2 {
+  margin: 0 0 0.75rem;
+  font-size: 1.1rem;
+}
+
+.line-remove ul {
+  margin: 0.5rem 0;
+  padding-left: 1.25rem;
+}
+
+.line-remove .actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  margin-top: 1rem;
+}
+
 .export-image::backdrop,
+.line-remove::backdrop,
 .shopping-list::backdrop {
   background: rgb(0 0 0 / 0.35);
 }

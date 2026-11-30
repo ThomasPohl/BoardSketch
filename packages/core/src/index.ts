@@ -84,6 +84,15 @@ export {
   toggleInSelection,
 } from './edit/hit';
 export {
+  insertLine,
+  itemsOnLine,
+  type LineAxis,
+  type LineEditBlocked,
+  type LineEditOk,
+  type LineEditResult,
+  removeLine,
+} from './edit/lines';
+export {
   type BoardSketchFile,
   createFile,
   FILE_EXTENSION,

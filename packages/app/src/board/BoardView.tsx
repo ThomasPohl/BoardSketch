@@ -39,6 +39,7 @@ import { newId, useDerived, useReferenceCheck } from '../store/derived';
 import { documentStore, useDocument, useSelection } from '../store/documentStore';
 import { uiStore, useUiStore } from '../store/uiStore';
 import { panBy, viewBoxFor, zoomAt } from './camera';
+import { LineControls, LineRemoveDialog, type PendingRemoval } from './LineControls';
 import {
   ComponentGraphic,
   ComponentLabel,
@@ -78,6 +79,7 @@ export function BoardView({ title }: Props) {
   const [band, setBand] = useState<{ a: Point; b: Point } | null>(null);
   const [wireStart, setWireStart] = useState<GridPos | null>(null);
   const [pointer, setPointer] = useState<Point | null>(null);
+  const [removal, setRemoval] = useState<PendingRemoval | null>(null);
 
   const doc = useDocument();
   const selection = useSelection();
@@ -443,129 +445,133 @@ export function BoardView({ title }: Props) {
   };
 
   return (
-    <svg
-      ref={svgRef}
-      className={`board view-${view} tool-${tool}${assembly ? ' assembly-mode' : ''}`}
-      viewBox={`${vb.x} ${vb.y} ${vb.w} ${vb.h}`}
-      role="img"
-      onPointerDown={onPointerDown}
-      onPointerMove={onPointerMove}
-      onPointerUp={onPointerUp}
-      onPointerLeave={() => {
-        uiStore.getState().setHover(null);
-        setPointer(null);
-      }}
-    >
-      <title>{title}</title>
-      <g transform={mirror}>
-        <StaticLayer board={board} />
-        <CutLayer board={board} cuts={doc.cuts} selected={selectedCuts} />
-        {secondaryNet && (
-          <NetLayer board={board} net={secondaryNet} cuts={doc.cuts} className="net-secondary" />
-        )}
-        {activeNet && (
-          <NetLayer board={board} net={activeNet} cuts={doc.cuts} className="net-active" />
-        )}
-        <WireLayer
-          wires={doc.wires}
-          side="bottom"
-          highlighted={netWires}
-          selected={selectedWires}
-        />
-        <g className="layer-components">
-          {doc.components.map((c) => (
-            <ComponentGraphic
-              key={c.id}
-              visual={visualOf(c)}
-              selected={selectedComponents.has(c.id)}
-              netPins={netPinsByComponent.get(c.id) ?? EMPTY}
-              problem={problems.has(c.id)}
-            />
-          ))}
-        </g>
-        <WireLayer wires={doc.wires} side="top" highlighted={netWires} selected={selectedWires} />
-        <ConflictLayer conflicts={model.conflicts} />
-        {referenceCheck && referenceCheck.airwires.length > 0 && (
-          <g className="layer-airwires">
-            {referenceCheck.airwires.map((a) => (
-              <line
-                key={`${a.net}|${a.from.col},${a.from.row}|${a.to.col},${a.to.row}`}
-                className="airwire"
-                x1={a.from.col}
-                y1={a.from.row}
-                x2={a.to.col}
-                y2={a.to.row}
+    <>
+      <svg
+        ref={svgRef}
+        className={`board view-${view} tool-${tool}${assembly ? ' assembly-mode' : ''}`}
+        viewBox={`${vb.x} ${vb.y} ${vb.w} ${vb.h}`}
+        role="img"
+        onPointerDown={onPointerDown}
+        onPointerMove={onPointerMove}
+        onPointerUp={onPointerUp}
+        onPointerLeave={() => {
+          uiStore.getState().setHover(null);
+          setPointer(null);
+        }}
+      >
+        <title>{title}</title>
+        <g transform={mirror}>
+          <StaticLayer board={board} />
+          <CutLayer board={board} cuts={doc.cuts} selected={selectedCuts} />
+          {secondaryNet && (
+            <NetLayer board={board} net={secondaryNet} cuts={doc.cuts} className="net-secondary" />
+          )}
+          {activeNet && (
+            <NetLayer board={board} net={activeNet} cuts={doc.cuts} className="net-active" />
+          )}
+          <WireLayer
+            wires={doc.wires}
+            side="bottom"
+            highlighted={netWires}
+            selected={selectedWires}
+          />
+          <g className="layer-components">
+            {doc.components.map((c) => (
+              <ComponentGraphic
+                key={c.id}
+                visual={visualOf(c)}
+                selected={selectedComponents.has(c.id)}
+                netPins={netPinsByComponent.get(c.id) ?? EMPTY}
+                problem={problems.has(c.id)}
               />
             ))}
           </g>
-        )}
-        <g className="layer-overlay">
-          {cutPreview && (
-            <CutLayer
-              board={board}
-              cuts={[{ id: 'preview', ...cutPreview }]}
-              className="cut-preview"
-            />
-          )}
-          {ghost && (
-            <g className="ghost">
-              <ComponentGraphic
-                visual={visualOf(ghost)}
-                selected={false}
-                netPins={EMPTY}
-                problem={false}
-              />
-              {ghostBadPins.map((h) => (
-                <circle key={holeKey(h)} className="ghost-bad" cx={h.col} cy={h.row} r={0.35} />
+          <WireLayer wires={doc.wires} side="top" highlighted={netWires} selected={selectedWires} />
+          <ConflictLayer conflicts={model.conflicts} />
+          {referenceCheck && referenceCheck.airwires.length > 0 && (
+            <g className="layer-airwires">
+              {referenceCheck.airwires.map((a) => (
+                <line
+                  key={`${a.net}|${a.from.col},${a.from.row}|${a.to.col},${a.to.row}`}
+                  className="airwire"
+                  x1={a.from.col}
+                  y1={a.from.row}
+                  x2={a.to.col}
+                  y2={a.to.row}
+                />
               ))}
             </g>
           )}
-          {pastePreview && (
-            <g className="ghost">
-              <CutLayer board={board} cuts={pastePreview.cuts} className="cut-preview" />
-              <WireLayer wires={pastePreview.wires} side="bottom" highlighted={EMPTY} />
-              {pastePreview.components.map((c) => (
+          <g className="layer-overlay">
+            {cutPreview && (
+              <CutLayer
+                board={board}
+                cuts={[{ id: 'preview', ...cutPreview }]}
+                className="cut-preview"
+              />
+            )}
+            {ghost && (
+              <g className="ghost">
                 <ComponentGraphic
-                  key={c.id}
-                  visual={visualOf(c)}
+                  visual={visualOf(ghost)}
                   selected={false}
                   netPins={EMPTY}
                   problem={false}
                 />
-              ))}
-              <WireLayer wires={pastePreview.wires} side="top" highlighted={EMPTY} />
-            </g>
-          )}
-          {tool === 'wire' && wireStart && hover && (
-            <line
-              className={`wire-preview wire-preview-${wireSide}`}
-              x1={wireStart.col}
-              y1={wireStart.row}
-              x2={hover.col}
-              y2={hover.row}
-            />
-          )}
-          {tool !== 'place' && tool !== 'paste' && hover && (
-            <circle className="hole-hover" cx={hover.col} cy={hover.row} r={0.34} />
-          )}
-          {pinned && <circle className="hole-pinned" cx={pinned.col} cy={pinned.row} r={0.4} />}
-          {bandRect && (
-            <rect
-              className="band"
-              x={bandRect.x}
-              y={bandRect.y}
-              width={bandRect.w}
-              height={bandRect.h}
-            />
-          )}
+                {ghostBadPins.map((h) => (
+                  <circle key={holeKey(h)} className="ghost-bad" cx={h.col} cy={h.row} r={0.35} />
+                ))}
+              </g>
+            )}
+            {pastePreview && (
+              <g className="ghost">
+                <CutLayer board={board} cuts={pastePreview.cuts} className="cut-preview" />
+                <WireLayer wires={pastePreview.wires} side="bottom" highlighted={EMPTY} />
+                {pastePreview.components.map((c) => (
+                  <ComponentGraphic
+                    key={c.id}
+                    visual={visualOf(c)}
+                    selected={false}
+                    netPins={EMPTY}
+                    problem={false}
+                  />
+                ))}
+                <WireLayer wires={pastePreview.wires} side="top" highlighted={EMPTY} />
+              </g>
+            )}
+            {tool === 'wire' && wireStart && hover && (
+              <line
+                className={`wire-preview wire-preview-${wireSide}`}
+                x1={wireStart.col}
+                y1={wireStart.row}
+                x2={hover.col}
+                y2={hover.row}
+              />
+            )}
+            {tool !== 'place' && tool !== 'paste' && hover && (
+              <circle className="hole-hover" cx={hover.col} cy={hover.row} r={0.34} />
+            )}
+            {pinned && <circle className="hole-pinned" cx={pinned.col} cy={pinned.row} r={0.4} />}
+            {bandRect && (
+              <rect
+                className="band"
+                x={bandRect.x}
+                y={bandRect.y}
+                width={bandRect.w}
+                height={bandRect.h}
+              />
+            )}
+          </g>
         </g>
-      </g>
-      <LabelLayer board={board} mirrored={mirrored} />
-      <g className="layer-component-labels">
-        {doc.components.map((c) => (
-          <ComponentLabel key={c.id} component={c} board={board} mirrored={mirrored} />
-        ))}
-      </g>
-    </svg>
+        <LabelLayer board={board} mirrored={mirrored} />
+        <g className="layer-component-labels">
+          {doc.components.map((c) => (
+            <ComponentLabel key={c.id} component={c} board={board} mirrored={mirrored} />
+          ))}
+        </g>
+        <LineControls board={board} mirrored={mirrored} onAsk={setRemoval} />
+      </svg>
+      {removal && <LineRemoveDialog pending={removal} doc={doc} onClose={() => setRemoval(null)} />}
+    </>
   );
 }
