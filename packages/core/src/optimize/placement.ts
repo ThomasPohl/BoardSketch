@@ -114,11 +114,27 @@ const WORSE_PENALTY = 20;
 /** Below this (in hole steps), more wire length is rounding, as in `compareLayouts`. */
 const WIRE_LENGTH_TOLERANCE = 0.05;
 
+/**
+ * Presets for which the board size comes first: a smaller board may cost more
+ * cuts, wires and wire length. Without a smaller board, nothing may get worse.
+ */
+const AREA_FIRST: ReadonlySet<PlacementPreset> = new Set(['compact']);
+
 /** The user's layout, which no variant may be worse than. */
 interface Baseline {
   readonly metrics: LayoutMetrics;
   /** Aspects that may get worse, e.g. the area when the board may grow. */
   readonly ignore: readonly LayoutAspect[];
+  /** A smaller board pays for everything else (see `AREA_FIRST`). */
+  readonly areaFirst: boolean;
+}
+
+/** Whether a layout is worth proposing against the baseline. */
+function acceptableVariant(baseline: Baseline, metrics: LayoutMetrics): boolean {
+  if (baseline.areaFirst && metrics.holes < baseline.metrics.holes) {
+    return true;
+  }
+  return isImprovement(baseline.metrics, metrics, { ignore: baseline.ignore });
 }
 
 /** How much worse than the baseline a candidate is, summed over the aspects that count. */
@@ -126,6 +142,9 @@ function excess(baseline: Baseline, area: number, metrics: LayoutMetrics): numbe
   const over = (aspect: LayoutAspect, value: number, before: number) =>
     baseline.ignore.includes(aspect) ? 0 : Math.max(0, value - before);
   const b = baseline.metrics;
+  if (baseline.areaFirst && area < b.holes) {
+    return 0;
+  }
   return (
     over('area', area, b.holes) +
     over('cuts', metrics.cuts, b.cuts) +
@@ -246,8 +265,9 @@ const placementKey = (components: readonly ComponentInstance[]) =>
  * variant per preset; each is better than the user's layout (as it is, with
  * the user's own cuts and wires) in at least one of area, cuts, wires and
  * wire length, and worse in none of them (the area may grow with
- * `boardSize: 'grow'`). The presets only decide which saving to go for.
- * Empty if nothing like that was found.
+ * `boardSize: 'grow'`). The one exception is "compact": a smaller board may
+ * cost more cuts, wires and wire length there; without a smaller board, the
+ * rule above holds for it too. Empty if nothing like that was found.
  *
  * Cuts and wires of the variants are derived afresh, so the user's own wire
  * positions are not kept. Variants never have more body overlaps than the
@@ -276,11 +296,9 @@ export function searchPlacements(
   // The search works on a larger board if it may grow; positions stay as they are.
   const work = boardSize === 'grow' ? { ...doc, board: grownBoard(doc.board) } : doc;
   const overlapsBefore = overlappingBodies(doc).length;
-  const baseline: Baseline = {
-    metrics: layoutMetrics(doc),
-    // Growing is asked for; with a kept size the area cannot change.
-    ignore: boardSize === 'shrink' ? [] : ['area'],
-  };
+  const metricsBefore = layoutMetrics(doc);
+  // Growing is asked for; with a kept size the area cannot change.
+  const ignore: LayoutAspect[] = boardSize === 'shrink' ? [] : ['area'];
   const variants: PlacementVariant[] = [];
   const seen = new Set<string>([placementKey(doc.components)]);
 
@@ -288,6 +306,11 @@ export function searchPlacements(
     const preferred: PlacementWeights = PLACEMENT_PRESETS[preset];
     // The size stays as it is, so there is no area to save.
     const weights = boardSize === 'keep' ? { ...preferred, area: 0 } : preferred;
+    const baseline: Baseline = {
+      metrics: metricsBefore,
+      ignore,
+      areaFirst: AREA_FIRST.has(preset) && boardSize !== 'keep',
+    };
     // Seeded by the preset itself, so a preset searched alone gives the same variant.
     const next = random(seed * 7919 + Object.keys(PLACEMENT_PRESETS).indexOf(preset));
     const evalId = counter();
@@ -339,7 +362,7 @@ export function searchPlacements(
       return;
     }
     const metrics = layoutMetrics(final);
-    if (!isImprovement(baseline.metrics, metrics, { ignore: baseline.ignore })) {
+    if (!acceptableVariant(baseline, metrics)) {
       return;
     }
     seen.add(key);

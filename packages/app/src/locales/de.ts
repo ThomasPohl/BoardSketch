@@ -306,11 +306,15 @@ export const de = {
       'Keine Platzierung gefunden, die besser und in keinem Punkt schlechter ist als jetzt. Versuche einen höheren Aufwand.',
     preset: { compact: 'Kompakt', balanced: 'Ausgewogen', fewCuts: 'Wenig Schnitte und Drähte' },
     presetGoal: {
-      compact: 'Ziel: die kleinste Platine.',
+      compact: 'Ziel: die kleinste Platine. Dafür dürfen Schnitte und Drähte mehr werden.',
       balanced: 'Ziel: kleinere Platine und weniger Arbeit, beides gleich wichtig.',
       fewCuts: 'Ziel: möglichst wenig Schnitte und Drähte.',
     },
-    tradeOff: 'Die Platine wird größer, weil „Kleiner oder größer, wie es passt“ gewählt ist.',
+    tradeOff: {
+      compact:
+        'Bei „Kompakt“ zählt die Platinengröße am meisten. Wird die Platine nicht kleiner, wird auch sonst nichts schlechter.',
+      grow: 'Die Platine wird größer, weil „Kleiner oder größer, wie es passt“ gewählt ist.',
+    },
     best: {
       area: 'Kleinste Platine',
       buildSteps: 'Am wenigsten Arbeit',
@@ -344,7 +348,7 @@ export const de = {
     variantVerified_other:
       'Geprüft: gleiche Schaltung, keine zusätzlichen Überlappungen. {{count}} Bauteile verschoben oder gedreht',
     comparedWith:
-      'Verglichen mit dem jetzigen Layout: Platine {{size}}, Schnitte: {{cuts}}, Drähte: {{wires}}. Vorgeschlagen wird nur, was in keinem Punkt schlechter ist.',
+      'Verglichen mit dem jetzigen Layout: Platine {{size}}, Schnitte: {{cuts}}, Drähte: {{wires}}. Vorgeschlagen wird nur, was in keinem Punkt schlechter ist – außer bei „Kompakt“ für eine kleinere Platine.',
     trimOnly: ' Nur Zuschneiden, ohne etwas zu verschieben, ergäbe {{size}}.',
     previewNow: 'Jetzt',
     previewNowAlt: 'Die Platine, wie sie jetzt ist',

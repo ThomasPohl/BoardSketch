@@ -127,7 +127,7 @@ describe('searchPlacements', () => {
     }
   });
 
-  it('never proposes a variant that is worse than the layout in any aspect', () => {
+  it('never proposes a variant that is worse than the layout, except a smaller "compact" one', () => {
     for (const boardSize of ['shrink', 'keep'] as const) {
       for (let seed = 1; seed <= 8; seed++) {
         const doc = scattered();
@@ -139,11 +139,37 @@ describe('searchPlacements', () => {
           boardSize,
         });
         for (const v of variants) {
+          const label = `${boardSize} seed ${seed} ${v.preset}`;
           const { better, worse } = compareLayouts(before, v.metrics);
-          expect(worse, `${boardSize} seed ${seed} ${v.preset}`).toEqual([]);
-          expect(better.length, `${boardSize} seed ${seed} ${v.preset}`).toBeGreaterThan(0);
+          expect(better.length, label).toBeGreaterThan(0);
+          if (v.preset === 'compact' && v.metrics.holes < before.holes) {
+            continue;
+          }
+          expect(worse, label).toEqual([]);
         }
       }
+    }
+  });
+
+  it('lets "compact" pay for a smaller board with more cuts and wires', () => {
+    // Two resistors in a row, joined by their strip: no cuts, no wires, but a wide board.
+    let doc = createEmptyDocument({ ...H, cols: 12, rows: 5 });
+    doc = withResistor(doc, 'r1', pos(0, 0));
+    doc = withResistor(doc, 'r2', pos(11, 0));
+    const before = layoutMetrics(doc);
+    const [compact] = searchPlacements(doc, {
+      newId: counter(),
+      iterations: 300,
+      presets: ['compact'],
+    });
+    expect(compact?.metrics.holes).toBeLessThan(before.holes);
+    // The other presets may not trade: without cuts and wires, only a smaller board is better.
+    for (const v of searchPlacements(doc, {
+      newId: counter(),
+      iterations: 300,
+      presets: ['balanced', 'fewCuts'],
+    })) {
+      expect(compareLayouts(before, v.metrics).worse, v.preset).toEqual([]);
     }
   });
 

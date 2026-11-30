@@ -300,11 +300,15 @@ export const en = {
     noVariant: 'No placement found that is better and worse in nothing. Try a higher effort.',
     preset: { compact: 'Compact', balanced: 'Balanced', fewCuts: 'Few cuts and wires' },
     presetGoal: {
-      compact: 'Goal: the smallest board.',
+      compact: 'Goal: the smallest board. Cuts and wires may increase for that.',
       balanced: 'Goal: a smaller board and less work, both equally important.',
       fewCuts: 'Goal: as few cuts and wires as possible.',
     },
-    tradeOff: 'The board gets larger because "Smaller or larger, as it fits" is chosen.',
+    tradeOff: {
+      compact:
+        'With "Compact", the board size matters most. If the board does not get smaller, nothing else gets worse either.',
+      grow: 'The board gets larger because "Smaller or larger, as it fits" is chosen.',
+    },
     best: {
       area: 'Smallest board',
       buildSteps: 'Least work',
@@ -338,7 +342,7 @@ export const en = {
     variantVerified_other:
       'Checked: same circuit, no additional overlaps. {{count}} parts moved or rotated',
     comparedWith:
-      'Compared with the current layout: board {{size}}, cuts: {{cuts}}, wires: {{wires}}. Only what is worse in nothing is proposed.',
+      'Compared with the current layout: board {{size}}, cuts: {{cuts}}, wires: {{wires}}. Only what is worse in nothing is proposed, except a smaller board with "Compact".',
     trimOnly: ' Trimming alone, without moving anything, would give {{size}}.',
     previewNow: 'Now',
     previewNowAlt: 'The board as it is now',

@@ -313,7 +313,12 @@ function VariantExplanation({
       {steps.after !== steps.before && (
         <span>{t('optimize.steps', { from: steps.before, to: steps.after })}</span>
       )}
-      {comparison.worse.length > 0 && <span className="hint">{t('optimize.tradeOff')}</span>}
+      {comparison.worse.some((c) => c.aspect !== 'area') && (
+        <span className="hint">{t('optimize.tradeOff.compact')}</span>
+      )}
+      {comparison.worse.some((c) => c.aspect === 'area') && (
+        <span className="hint">{t('optimize.tradeOff.grow')}</span>
+      )}
       <span className="hint">
         {t('optimize.variantVerified', { count: variant.moved })}
         {variant.split > 0 && t('optimize.variantSplit', { count: variant.split })}
