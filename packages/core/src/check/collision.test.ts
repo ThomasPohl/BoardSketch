@@ -1,12 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createComponent } from '../edit/actions';
-import {
-  capacitorElectrolytic,
-  pinHeader,
-  resistorAxial,
-  to92,
-  to220,
-} from '../library/builtin';
+import { capacitorElectrolytic, pinHeader, resistorAxial, to92, to220 } from '../library/builtin';
 import { type BoardDocument, createEmptyDocument } from '../model/document';
 import type { FootprintDef } from '../model/footprint';
 import { addPos, type GridPos, type Rotation, rotateOffset } from '../model/grid';
