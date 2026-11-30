@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { compareLayouts } from './compare';
+import { compareLayouts, isImprovement } from './compare';
 import type { LayoutMetrics } from './metrics';
 
 function metrics(overrides: Partial<LayoutMetrics>): LayoutMetrics {
@@ -45,5 +45,22 @@ describe('compareLayouts', () => {
       ['wires', 0],
       ['wireLength', 0],
     ]);
+  });
+});
+
+describe('isImprovement', () => {
+  it('needs a saving and accepts no loss in return', () => {
+    expect(isImprovement(metrics({}), metrics({ cuts: 9 }))).toBe(true);
+    expect(isImprovement(metrics({}), metrics({}))).toBe(false);
+    // A much smaller board does not pay for one more cut.
+    expect(isImprovement(metrics({}), metrics({ cols: 10, rows: 10, cuts: 11 }))).toBe(false);
+  });
+
+  it('can leave an aspect out', () => {
+    const larger = metrics({ cols: 40, cuts: 8 });
+    expect(isImprovement(metrics({}), larger)).toBe(false);
+    expect(isImprovement(metrics({}), larger, { ignore: ['area'] })).toBe(true);
+    // A saving only in an ignored aspect is no improvement.
+    expect(isImprovement(metrics({}), metrics({ cols: 10 }), { ignore: ['area'] })).toBe(false);
   });
 });

@@ -4,6 +4,7 @@ import { isOnBoard } from '../model/board';
 import type { BoardDocument, Cut } from '../model/document';
 import type { GridPos } from '../model/grid';
 import { usedPositions } from './bounds';
+import { isImprovement } from './compare';
 import { connectivityKey, pinGroups } from './connectivity';
 import { type LayoutMetrics, layoutMetrics } from './metrics';
 import { routeForPlacement } from './route';
@@ -89,11 +90,6 @@ function removeWhileSameCircuit(
 }
 
 /** Fewer cuts and wires win; with the same count, shorter wires. */
-function isBetter(a: LayoutMetrics, b: LayoutMetrics): boolean {
-  const parts = (m: LayoutMetrics) => m.cuts + m.wires;
-  return parts(a) < parts(b) || (parts(a) === parts(b) && a.wireLength < b.wireLength - 1e-9);
-}
-
 /** Drops cuts that repeat an earlier one (same kind and position). */
 function dedupeCuts(doc: BoardDocument): BoardDocument {
   const seen = new Set<string>();
@@ -207,7 +203,7 @@ export function cleanupLayout(doc: BoardDocument, options: CleanupOptions = {}):
     const routed = routeForPlacement(current, pinGroups(derive(current)), newId);
     if (
       routed.ok &&
-      isBetter(layoutMetrics(routed.doc), layoutMetrics(current)) &&
+      isImprovement(layoutMetrics(current), layoutMetrics(routed.doc)) &&
       derive(routed.doc).conflicts.length <= derive(current).conflicts.length
     ) {
       current = routed.doc;

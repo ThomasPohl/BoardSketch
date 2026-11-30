@@ -302,20 +302,15 @@ export const de = {
     search: 'Platzierungen suchen',
     stop: 'Stopp',
     searchFailed: 'Die Suche konnte in diesem Browser nicht laufen.',
-    noVariant: 'Keine bessere Platzierung gefunden. Versuche einen höheren Aufwand.',
+    noVariant:
+      'Keine Platzierung gefunden, die besser und in keinem Punkt schlechter ist als jetzt. Versuche einen höheren Aufwand.',
     preset: { compact: 'Kompakt', balanced: 'Ausgewogen', fewCuts: 'Wenig Schnitte und Drähte' },
     presetGoal: {
-      compact: 'Ziel: die kleinste Platine. Mehr Schnitte und Drähte sind dafür in Ordnung.',
-      balanced: 'Ziel: eine deutlich kleinere Platine bei nur wenig mehr Arbeit.',
-      fewCuts: 'Ziel: möglichst wenig Arbeit beim Bauen. Die Platine darf dafür größer bleiben.',
+      compact: 'Ziel: die kleinste Platine.',
+      balanced: 'Ziel: kleinere Platine und weniger Arbeit, beides gleich wichtig.',
+      fewCuts: 'Ziel: möglichst wenig Schnitte und Drähte.',
     },
-    tradeOff: {
-      compact: 'Der Preis für die kleinere Platine: Bei „Kompakt“ zählt die Fläche am meisten.',
-      balanced:
-        'Kleiner Aufpreis: „Ausgewogen“ nimmt ihn hin, weil die Ersparnis an anderer Stelle größer ist.',
-      fewCuts:
-        'Der Preis für weniger Arbeit: Bei „Wenig Schnitte und Drähte“ zählt die Fläche kaum.',
-    },
+    tradeOff: 'Die Platine wird größer, weil „Kleiner oder größer, wie es passt“ gewählt ist.',
     best: {
       area: 'Kleinste Platine',
       buildSteps: 'Am wenigsten Arbeit',
@@ -349,7 +344,7 @@ export const de = {
     variantVerified_other:
       'Geprüft: gleiche Schaltung, keine zusätzlichen Überlappungen. {{count}} Bauteile verschoben oder gedreht',
     comparedWith:
-      'Verglichen mit dem jetzigen Layout: Platine {{size}}, Schnitte: {{cuts}}, Drähte: {{wires}}.',
+      'Verglichen mit dem jetzigen Layout: Platine {{size}}, Schnitte: {{cuts}}, Drähte: {{wires}}. Vorgeschlagen wird nur, was in keinem Punkt schlechter ist.',
     trimOnly: ' Nur Zuschneiden, ohne etwas zu verschieben, ergäbe {{size}}.',
     previewNow: 'Jetzt',
     previewNowAlt: 'Die Platine, wie sie jetzt ist',

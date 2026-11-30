@@ -36,6 +36,26 @@ const LENGTH_TOLERANCE = 0.05;
 const value = (m: LayoutMetrics, aspect: LayoutAspect): number =>
   aspect === 'area' ? m.holes : m[aspect];
 
+/** Aspects a caller may leave out of `isImprovement`, e.g. the area when the board may grow. */
+export interface ImprovementOptions {
+  readonly ignore?: readonly LayoutAspect[];
+}
+
+/**
+ * Whether `after` is worth proposing instead of `before`: better in at least
+ * one aspect and worse in none. Savings in one aspect never pay for a loss in
+ * another, so a proposal is never worse than what the user has.
+ */
+export function isImprovement(
+  before: LayoutMetrics,
+  after: LayoutMetrics,
+  options: ImprovementOptions = {},
+): boolean {
+  const ignore = new Set(options.ignore ?? []);
+  const { better, worse } = compareLayouts(before, after);
+  return worse.every((c) => ignore.has(c.aspect)) && better.some((c) => !ignore.has(c.aspect));
+}
+
 /** Compares two layouts aspect by aspect; unchanged aspects are left out. */
 export function compareLayouts(before: LayoutMetrics, after: LayoutMetrics): LayoutComparison {
   const changes = LAYOUT_ASPECTS.flatMap((aspect): AspectChange[] => {

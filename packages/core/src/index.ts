@@ -189,6 +189,8 @@ export {
 export {
   type AspectChange,
   compareLayouts,
+  type ImprovementOptions,
+  isImprovement,
   LAYOUT_ASPECTS,
   type LayoutAspect,
   type LayoutComparison,

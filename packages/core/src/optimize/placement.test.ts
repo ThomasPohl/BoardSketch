@@ -12,6 +12,7 @@ import {
   type Wire,
 } from '../model/document';
 import type { GridPos, Rotation } from '../model/grid';
+import { compareLayouts } from './compare';
 import { sameCircuit } from './connectivity';
 import { layoutMetrics } from './metrics';
 import { searchPlacements } from './placement';
@@ -124,6 +125,36 @@ describe('searchPlacements', () => {
         expect(inside, `seed ${seed}`).toBe(true);
       }
     }
+  });
+
+  it('never proposes a variant that is worse than the layout in any aspect', () => {
+    for (const boardSize of ['shrink', 'keep'] as const) {
+      for (let seed = 1; seed <= 8; seed++) {
+        const doc = scattered();
+        const before = layoutMetrics(doc);
+        const variants = searchPlacements(doc, {
+          newId: counter(),
+          iterations: 120,
+          seed,
+          boardSize,
+        });
+        for (const v of variants) {
+          const { better, worse } = compareLayouts(before, v.metrics);
+          expect(worse, `${boardSize} seed ${seed} ${v.preset}`).toEqual([]);
+          expect(better.length, `${boardSize} seed ${seed} ${v.preset}`).toBeGreaterThan(0);
+        }
+      }
+    }
+  });
+
+  it('proposes nothing if the layout cannot be improved without getting worse somewhere', () => {
+    // Already as small as it gets, without cuts and wires: one resistor on a board of its size.
+    const doc = withResistor(createEmptyDocument({ ...H, cols: 1, rows: 5 }), 'r1', pos(0, 0));
+    expect(derive(doc).conflicts).toEqual([]);
+    expect(
+      doc.components.flatMap((c) => resolvePins(c)).every((p) => p.pos.row < 5 && p.pos.col < 1),
+    ).toBe(true);
+    expect(searchPlacements(doc, { newId: counter(), iterations: 100 })).toEqual([]);
   });
 });
 
