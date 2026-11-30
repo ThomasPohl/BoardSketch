@@ -69,81 +69,89 @@ export interface UiState {
 
 const same = (a: GridPos | null, b: GridPos | null) => a === b || (!!a && !!b && samePos(a, b));
 
-export const uiStore = createStore<UiState>()((set, get) => ({
-  hover: null,
-  pinned: null,
-  view: 'top',
-  tool: 'select',
-  placeFootprint: null,
-  placeRotation: 0,
-  pasteFragment: null,
-  wireSide: 'top',
-  camera: null,
-  mainView: 'board',
-  schematicCamera: null,
-  labelFromPins: DEFAULT_LABEL_FROM_PINS,
-  assembly: false,
-  autoCutIc: true,
-  setHover(hover) {
-    if (!same(hover, get().hover)) {
-      set({ hover });
-    }
-  },
-  setPinned(pinned) {
-    if (!same(pinned, get().pinned)) {
-      set({ pinned });
-    }
-  },
-  setView(view) {
-    set({ view });
-  },
-  setTool(tool) {
-    set({
-      tool,
-      ...(tool === 'place' ? {} : { placeFootprint: null }),
-      ...(tool === 'paste' ? {} : { pasteFragment: null }),
-    });
-  },
-  startPlacing(placeFootprint, placeRotation) {
-    set({ tool: 'place', placeFootprint, placeRotation });
-  },
-  setPlaceRotation(placeRotation) {
-    set({ placeRotation });
-  },
-  startPasting(pasteFragment) {
-    set({ tool: 'paste', placeFootprint: null, pasteFragment });
-  },
-  setWireSide(wireSide) {
-    set({ wireSide });
-  },
-  setCamera(camera) {
-    set({ camera });
-  },
-  setMainView(mainView) {
-    // Board tools do not apply to the schematic.
-    set(
-      mainView === 'schematic'
-        ? { mainView, tool: 'select', placeFootprint: null, pasteFragment: null, assembly: false }
-        : { mainView },
-    );
-  },
-  setSchematicCamera(schematicCamera) {
-    set({ schematicCamera });
-  },
-  setLabelFromPins(labelFromPins) {
-    set({ labelFromPins });
-  },
-  setAssembly(assembly) {
-    set(
-      assembly
-        ? { assembly, mainView: 'board', tool: 'select', placeFootprint: null, pinned: null }
-        : { assembly },
-    );
-  },
-  setAutoCutIc(autoCutIc) {
-    set({ autoCutIc });
-  },
-}));
+/** Creates a UI store; the app uses the shared `uiStore`, tests create their own. */
+export function createUiStore() {
+  return createStore<UiState>()((set, get) => ({
+    hover: null,
+    pinned: null,
+    view: 'top',
+    tool: 'select',
+    placeFootprint: null,
+    placeRotation: 0,
+    pasteFragment: null,
+    wireSide: 'top',
+    camera: null,
+    mainView: 'board',
+    schematicCamera: null,
+    labelFromPins: DEFAULT_LABEL_FROM_PINS,
+    assembly: false,
+    autoCutIc: true,
+    setHover(hover) {
+      if (!same(hover, get().hover)) {
+        set({ hover });
+      }
+    },
+    setPinned(pinned) {
+      if (!same(pinned, get().pinned)) {
+        set({ pinned });
+      }
+    },
+    setView(view) {
+      set({ view });
+    },
+    setTool(tool) {
+      set({
+        tool,
+        ...(tool === 'place' ? {} : { placeFootprint: null }),
+        ...(tool === 'paste' ? {} : { pasteFragment: null }),
+      });
+    },
+    startPlacing(placeFootprint, placeRotation) {
+      set({ tool: 'place', placeFootprint, placeRotation });
+    },
+    setPlaceRotation(placeRotation) {
+      set({ placeRotation });
+    },
+    startPasting(pasteFragment) {
+      set({ tool: 'paste', placeFootprint: null, pasteFragment });
+    },
+    setWireSide(wireSide) {
+      set({ wireSide });
+    },
+    setCamera(camera) {
+      set({ camera });
+    },
+    setMainView(mainView) {
+      // Board tools do not apply to the schematic.
+      set(
+        mainView === 'schematic'
+          ? { mainView, tool: 'select', placeFootprint: null, pasteFragment: null, assembly: false }
+          : { mainView },
+      );
+    },
+    setSchematicCamera(schematicCamera) {
+      set({ schematicCamera });
+    },
+    setLabelFromPins(labelFromPins) {
+      set({ labelFromPins });
+    },
+    setAssembly(assembly) {
+      set(
+        assembly
+          ? { assembly, mainView: 'board', tool: 'select', placeFootprint: null, pinned: null }
+          : { assembly },
+      );
+    },
+    setAutoCutIc(autoCutIc) {
+      set({ autoCutIc });
+    },
+  }));
+}
+
+export type UiStore = ReturnType<typeof createUiStore>;
+
+/** The app-wide UI store. */
+export const uiStore = createUiStore();
 
 export function useUiStore<T>(selector: (state: UiState) => T): T {
   return useStore(uiStore, selector);
