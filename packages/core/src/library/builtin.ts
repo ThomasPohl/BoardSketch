@@ -319,9 +319,11 @@ export const to92: FootprintDef = {
     return {
       pins: [pin('1', 0, 0), pin('2', 0, 1), pin('3', 0, 2)],
       body: [
-        { kind: 'rect', x: -0.55, y: -0.45, w: 1.0, h: 2.9, r: 0.45 },
+        // One hole column wide and centred on the legs, so that a TO-92 fits
+        // next to a pin header or another TO-92 in the neighbouring column.
+        { kind: 'rect', x: -0.5, y: -0.45, w: 1.0, h: 2.9, r: 0.45 },
         // flat side
-        { kind: 'line', x1: -0.55, y1: 0, x2: -0.55, y2: 2 },
+        { kind: 'line', x1: -0.5, y1: 0, x2: -0.5, y2: 2 },
       ],
     };
   },
