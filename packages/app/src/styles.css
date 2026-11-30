@@ -267,9 +267,8 @@ select.language {
   padding: 0.4rem 0.6rem;
 }
 
-.menu-list kbd {
+.menu-list .shortcut {
   color: var(--muted);
-  font: inherit;
   font-size: 0.85em;
   white-space: nowrap;
 }

@@ -103,7 +103,11 @@ export function Menu({
                 }}
               >
                 <span>{item.label}</span>
-                {item.shortcut && <kbd aria-hidden="true">{keyLabel(item.shortcut)}</kbd>}
+                {item.shortcut && (
+                  <span className="shortcut" aria-hidden="true">
+                    {keyLabel(item.shortcut)}
+                  </span>
+                )}
               </button>
             </Fragment>
           ))}
