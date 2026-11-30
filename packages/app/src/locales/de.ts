@@ -304,11 +304,18 @@ export const de = {
     searchFailed: 'Die Suche konnte in diesem Browser nicht laufen.',
     noVariant:
       'Keine Platzierung gefunden, die besser und in keinem Punkt schlechter ist als jetzt. Versuche einen höheren Aufwand.',
-    preset: { compact: 'Kompakt', balanced: 'Ausgewogen', fewCuts: 'Wenig Schnitte und Drähte' },
+    preset: {
+      compact: 'Kompakt',
+      balanced: 'Ausgewogen',
+      fewCuts: 'Wenig Schnitte und Drähte',
+      rotate: 'Nur drehen',
+    },
     presetGoal: {
       compact: 'Ziel: die kleinste Platine. Dafür dürfen Schnitte und Drähte mehr werden.',
       balanced: 'Ziel: kleinere Platine und weniger Arbeit, beides gleich wichtig.',
       fewCuts: 'Ziel: möglichst wenig Schnitte und Drähte.',
+      rotate:
+        'Nichts wird verschoben, Bauteile werden nur an Ort und Stelle gedreht. Die kleinste Änderung an deinem Layout.',
     },
     tradeOff: {
       compact:
@@ -347,6 +354,8 @@ export const de = {
       'Geprüft: gleiche Schaltung, keine zusätzlichen Überlappungen. {{count}} Bauteil verschoben oder gedreht',
     variantVerified_other:
       'Geprüft: gleiche Schaltung, keine zusätzlichen Überlappungen. {{count}} Bauteile verschoben oder gedreht',
+    variantRotated_one: ', davon {{count}} gedreht',
+    variantRotated_other: ', davon {{count}} gedreht',
     comparedWith:
       'Verglichen mit dem jetzigen Layout: Platine {{size}}, Schnitte: {{cuts}}, Drähte: {{wires}}. Vorgeschlagen wird nur, was in keinem Punkt schlechter ist – außer bei „Kompakt“ für eine kleinere Platine.',
     trimOnly: ' Nur Zuschneiden, ohne etwas zu verschieben, ergäbe {{size}}.',

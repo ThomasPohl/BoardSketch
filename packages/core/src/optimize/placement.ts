@@ -3,7 +3,7 @@ import { derive } from '../derive/derive';
 import { resolvePins } from '../derive/pins';
 import { holeIndex, isOnBoard } from '../model/board';
 import type { Board, BoardDocument, ComponentInstance } from '../model/document';
-import { ROTATIONS, samePos } from '../model/grid';
+import { type GridPos, ROTATIONS, type Rotation, rotateOffset, samePos } from '../model/grid';
 import { usedBounds } from './bounds';
 import { trimBoard } from './cleanup';
 import { isImprovement, type LayoutAspect } from './compare';
@@ -39,9 +39,18 @@ export const PLACEMENT_PRESETS = {
   balanced: { area: 0.2, cuts: 1.5, wires: 1.5, wireLength: 0.25 },
   /** Fewest cuts and wires; the board may stay large. */
   fewCuts: { area: 0.02, cuts: 3, wires: 3, wireLength: 0.3 },
+  /** Nothing moves, parts only turn where they are (see `ROTATE_ONLY`). */
+  rotate: { area: 0.2, cuts: 1.5, wires: 1.5, wireLength: 0.25 },
 } as const satisfies Record<string, PlacementWeights>;
 
 export type PlacementPreset = keyof typeof PLACEMENT_PRESETS;
+
+/**
+ * Presets that keep every part where it is and only turn parts in place: the
+ * smallest change to the user's layout. A half turn of a two-pin part puts its
+ * pins on the same holes the other way round, which often saves a cut or wire.
+ */
+const ROTATE_ONLY: ReadonlySet<PlacementPreset> = new Set(['rotate']);
 
 /**
  * What may happen to the board size: `shrink` searches within the current
@@ -54,7 +63,9 @@ export type BoardSizeMode = 'shrink' | 'keep' | 'grow';
 
 /** The presets worth searching for: without an area to save, "compact" has no meaning. */
 export function defaultPresets(boardSize: BoardSizeMode): PlacementPreset[] {
-  return boardSize === 'keep' ? ['balanced', 'fewCuts'] : ['compact', 'balanced', 'fewCuts'];
+  return boardSize === 'keep'
+    ? ['balanced', 'fewCuts', 'rotate']
+    : ['compact', 'balanced', 'fewCuts', 'rotate'];
 }
 
 /** The board a search works on when it may grow: more room to the right and below. */
@@ -97,6 +108,8 @@ export interface PlacementVariant {
   readonly metrics: LayoutMetrics;
   /** Number of components that changed position or rotation. */
   readonly moved: number;
+  /** How many of `moved` were turned. */
+  readonly rotated: number;
   /** Number of pin headers and terminal blocks that were broken into pieces. */
   readonly split: number;
 }
@@ -223,6 +236,40 @@ function score(
   };
 }
 
+/** The inverse of a rotation. */
+const inverse = (rotation: Rotation): Rotation => ((360 - rotation) % 360) as Rotation;
+
+/**
+ * The component turned to `rotation` about the middle of its pins (rounded
+ * to a hole), so it stays where it is instead of swinging about pin 1.
+ */
+export function rotateInPlace(c: ComponentInstance, rotation: Rotation): ComponentInstance {
+  const pins = resolvePins(c);
+  if (pins.length === 0 || rotation === c.rotation) {
+    return { ...c, rotation };
+  }
+  const mid = (pick: (p: GridPos) => number) =>
+    Math.round(pins.reduce((sum, p) => sum + pick(p.pos), 0) / pins.length);
+  // The middle relative to the position, then unturned into footprint coordinates.
+  const fromPosition = {
+    col: mid((p) => p.col) - c.position.col,
+    row: mid((p) => p.row) - c.position.row,
+  };
+  const local = rotateOffset(fromPosition, inverse(c.rotation));
+  const turned = rotateOffset(local, rotation);
+  return {
+    ...c,
+    rotation,
+    position: {
+      col: c.position.col + fromPosition.col - turned.col,
+      row: c.position.row + fromPosition.row - turned.row,
+    },
+  };
+}
+
+/** The other three rotations of a component. */
+const otherRotations = (c: ComponentInstance) => ROTATIONS.filter((r) => r !== c.rotation);
+
 /** One random change of the placement, or `undefined` if the draw changes nothing. */
 function propose(
   state: readonly ComponentInstance[],
@@ -241,8 +288,9 @@ function propose(
     const dy = horizontal ? 0 : step;
     result[i] = { ...c, position: { col: c.position.col + dx, row: c.position.row + dy } };
   } else if (kind < 7) {
-    const at = ROTATIONS.indexOf(c.rotation);
-    result[i] = { ...c, rotation: ROTATIONS[(at + 1 + next(3)) % 4] ?? c.rotation };
+    const rotation = otherRotations(c)[next(3)] ?? c.rotation;
+    // Mostly in place; now and then about pin 1, which also moves the part.
+    result[i] = next(4) === 0 ? { ...c, rotation } : rotateInPlace(c, rotation);
   } else {
     const j = movable[next(movable.length)] as number;
     const d = state[j] as ComponentInstance;
@@ -253,6 +301,45 @@ function propose(
     result[j] = { ...d, position: c.position };
   }
   return result;
+}
+
+/** Upper bound for the rounds of `turnParts`; each round tries every part once. */
+const TURN_ROUNDS = 4;
+
+/**
+ * Greedy local search over in-place rotations: tries every rotation of every
+ * movable part, keeps a change if it scores better, and repeats until a round
+ * changes nothing. Once a placement is acceptable, only acceptable changes are
+ * kept. Returns the best acceptable placement, if any.
+ */
+function turnParts(
+  start: readonly ComponentInstance[],
+  movable: readonly number[],
+  evaluate: (components: readonly ComponentInstance[]) => Score,
+): { components: readonly ComponentInstance[]; value: number } | undefined {
+  let state = start;
+  let current = evaluate(state);
+  for (let round = 0; round < TURN_ROUNDS; round++) {
+    let changed = false;
+    for (const i of movable) {
+      const c = state[i] as ComponentInstance;
+      for (const rotation of otherRotations(c)) {
+        const candidate = [...state];
+        candidate[i] = rotateInPlace(c, rotation);
+        const result = evaluate(candidate);
+        if (result.value < current.value - 1e-9 && (result.acceptable || !current.acceptable)) {
+          state = candidate;
+          current = result;
+          changed = true;
+          break;
+        }
+      }
+    }
+    if (!changed) {
+      break;
+    }
+  }
+  return current.acceptable ? { components: state, value: current.value } : undefined;
 }
 
 /** Placement as a string, to find variants that are the same. */
@@ -314,7 +401,16 @@ export function searchPlacements(
     // Seeded by the preset itself, so a preset searched alone gives the same variant.
     const next = random(seed * 7919 + Object.keys(PLACEMENT_PRESETS).indexOf(preset));
     const evalId = counter();
-    const initial = score(work, plan.components, plan, weights, baseline, evalId);
+    const evaluate = (components: readonly ComponentInstance[]) =>
+      score(work, components, plan, weights, baseline, evalId);
+    if (ROTATE_ONLY.has(preset)) {
+      const turned = turnParts(plan.components, movable, evaluate);
+      if (turned) {
+        add(preset, baseline, turned.components);
+      }
+      return;
+    }
+    const initial = evaluate(plan.components);
     let state = plan.components;
     let current = initial.value;
     // Only placements that are worse in nothing can become the variant.
@@ -330,7 +426,7 @@ export function searchPlacements(
       if (!candidate) {
         continue;
       }
-      const { value, acceptable } = score(work, candidate, plan, weights, baseline, evalId);
+      const { value, acceptable } = evaluate(candidate);
       const temperature = start * (end / start) ** (step / iterations);
       const accept =
         value <= current || next(1_000_000) / 1_000_000 < Math.exp((current - value) / temperature);
@@ -346,6 +442,18 @@ export function searchPlacements(
     if (!best) {
       return;
     }
+    // The annealing ends cold, but one more systematic look at the rotations often finds more.
+    add(preset, baseline, turnParts(best, movable, evaluate)?.components ?? best);
+  });
+  options.onProgress?.(presets.length * iterations, presets.length * iterations);
+  return variants;
+
+  /** Routes and checks a placement found for `preset`, and keeps it as a variant if it passes. */
+  function add(
+    preset: PlacementPreset,
+    baseline: Baseline,
+    best: readonly ComponentInstance[],
+  ): void {
     const built = plan.normalize(best);
     const key = placementKey(built.components);
     if (seen.has(key)) {
@@ -374,9 +482,11 @@ export function searchPlacements(
         const before = originals.get(c.id);
         return !before || before.rotation !== c.rotation || !samePos(before.position, c.position);
       }).length,
+      rotated: built.components.filter((c) => {
+        const before = originals.get(c.id);
+        return before !== undefined && before.rotation !== c.rotation;
+      }).length,
       split: built.split,
     });
-  });
-  options.onProgress?.(presets.length * iterations, presets.length * iterations);
-  return variants;
+  }
 }

@@ -298,11 +298,17 @@ export const en = {
     stop: 'Stop',
     searchFailed: 'The search could not run in this browser.',
     noVariant: 'No placement found that is better and worse in nothing. Try a higher effort.',
-    preset: { compact: 'Compact', balanced: 'Balanced', fewCuts: 'Few cuts and wires' },
+    preset: {
+      compact: 'Compact',
+      balanced: 'Balanced',
+      fewCuts: 'Few cuts and wires',
+      rotate: 'Turn only',
+    },
     presetGoal: {
       compact: 'Goal: the smallest board. Cuts and wires may increase for that.',
       balanced: 'Goal: a smaller board and less work, both equally important.',
       fewCuts: 'Goal: as few cuts and wires as possible.',
+      rotate: 'Nothing moves, parts only turn where they are. The smallest change to your layout.',
     },
     tradeOff: {
       compact:
@@ -339,6 +345,8 @@ export const en = {
     steps: 'Steps when building (cuts and wires): {{from}} → {{to}}',
     variantVerified_one:
       'Checked: same circuit, no additional overlaps. {{count}} part moved or rotated',
+    variantRotated_one: ', {{count}} of them turned',
+    variantRotated_other: ', {{count}} of them turned',
     variantVerified_other:
       'Checked: same circuit, no additional overlaps. {{count}} parts moved or rotated',
     comparedWith:

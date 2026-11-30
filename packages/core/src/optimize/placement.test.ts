@@ -15,7 +15,7 @@ import type { GridPos, Rotation } from '../model/grid';
 import { compareLayouts } from './compare';
 import { sameCircuit } from './connectivity';
 import { layoutMetrics } from './metrics';
-import { searchPlacements } from './placement';
+import { rotateInPlace, searchPlacements } from './placement';
 
 const H: Board = { cols: 20, rows: 12, stripDirection: 'horizontal' };
 const pos = (col: number, row: number): GridPos => ({ col, row });
@@ -254,6 +254,92 @@ describe('searchPlacements with fixed parts', () => {
     for (const v of variants) {
       expect(where(v.doc, 'r2')?.position).toEqual(pos(4, 3));
       expect(where(v.doc, 'r2')?.rotation).toBe(0);
+    }
+  });
+});
+
+/**
+ * Two resistors joined crosswise (r1.1 with r2.2, r1.2 with r2.1). As placed,
+ * both strips need a cut and two wires cross over; with r2 turned round, the
+ * strips do it all.
+ */
+function crosswise(): BoardDocument {
+  let doc = createEmptyDocument({ ...H, cols: 6, rows: 5 });
+  doc = withResistor(doc, 'r1', pos(0, 0));
+  doc = withResistor(doc, 'r2', pos(3, 0));
+  return {
+    ...doc,
+    cuts: [
+      { id: 'c1', kind: 'gap', at: pos(1, 0) },
+      { id: 'c2', kind: 'gap', at: pos(1, 4) },
+    ],
+    wires: [
+      { id: 'w1', from: pos(1, 0), to: pos(4, 4), side: 'top' },
+      { id: 'w2', from: pos(1, 4), to: pos(4, 0), side: 'top' },
+    ],
+  };
+}
+
+describe('rotateInPlace', () => {
+  it('turns a two-pin part round on the same holes', () => {
+    const doc = withResistor(createEmptyDocument(H), 'r', pos(5, 2));
+    const r = doc.components[0];
+    if (!r) {
+      throw new Error('no part');
+    }
+    const holes = (c: typeof r) =>
+      resolvePins(c).map((p) => `${p.pinId}:${p.pos.col},${p.pos.row}`);
+    expect(holes(r)).toEqual(['1:5,2', '2:5,6']);
+    expect(holes(rotateInPlace(r, 180))).toEqual(['1:5,6', '2:5,2']);
+  });
+
+  it('keeps the middle of the pins where it is for a quarter turn', () => {
+    const doc = withResistor(createEmptyDocument(H), 'r', pos(5, 2));
+    const r = doc.components[0];
+    if (!r) {
+      throw new Error('no part');
+    }
+    const turned = resolvePins(rotateInPlace(r, 90)).map((p) => p.pos);
+    expect(turned.map((p) => p.row)).toEqual([4, 4]);
+    expect(turned.map((p) => p.col).sort((a, b) => a - b)).toEqual([3, 7]);
+  });
+});
+
+describe('searchPlacements by turning parts', () => {
+  it('turns a part round instead of crossing two wires, without moving anything', () => {
+    const doc = crosswise();
+    expect(derive(doc).conflicts).toEqual([]);
+    const [variant] = searchPlacements(doc, { newId: counter(), presets: ['rotate'] });
+    expect(variant?.preset).toBe('rotate');
+    expect(variant && sameCircuit(doc, variant.doc)).toBe(true);
+    expect(variant?.metrics).toMatchObject({ cuts: 0, wires: 0 });
+    // Either part may be the one turned round; it stays on its holes.
+    const rotations = ['r1', 'r2'].map((id) => where(variant?.doc ?? doc, id)?.rotation);
+    expect(rotations.sort()).toEqual([0, 180]);
+    expect(variant?.moved).toBe(1);
+    const holes = (d: BoardDocument) =>
+      d.components.flatMap((c) => resolvePins(c).map((p) => `${p.pos.col},${p.pos.row}`)).sort();
+    expect(variant && holes(variant.doc)).toEqual(holes(doc));
+  });
+
+  it('leaves fixed parts alone when turning', () => {
+    const doc = crosswise();
+    const fixed = {
+      ...doc,
+      components: doc.components.map((c) => ({ ...c, fixed: true as const })),
+    };
+    expect(searchPlacements(fixed, { newId: counter(), presets: ['rotate'] })).toEqual([]);
+  });
+
+  it('finds the turn in the other presets too', () => {
+    for (const preset of ['balanced', 'fewCuts'] as const) {
+      const [variant] = searchPlacements(crosswise(), {
+        newId: counter(),
+        iterations: 200,
+        presets: [preset],
+      });
+      expect(variant?.metrics.cuts, preset).toBe(0);
+      expect(variant?.metrics.wires, preset).toBe(0);
     }
   });
 });
