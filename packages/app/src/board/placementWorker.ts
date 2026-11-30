@@ -8,7 +8,7 @@ import {
 
 /*
  * Runs one placement search off the main thread (see `PlacementSearch`).
- * One worker per preset, so the three searches run in parallel.
+ * One worker per preset, so the searches run in parallel.
  */
 
 export interface PlacementRequest {

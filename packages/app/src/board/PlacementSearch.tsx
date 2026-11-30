@@ -321,6 +321,7 @@ function VariantExplanation({
       )}
       <span className="hint">
         {t('optimize.variantVerified', { count: variant.moved })}
+        {variant.rotated > 0 && t('optimize.variantRotated', { count: variant.rotated })}
         {variant.split > 0 && t('optimize.variantSplit', { count: variant.split })}
       </span>
     </>
