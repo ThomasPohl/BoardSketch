@@ -19,7 +19,13 @@ export type Notice =
   | { readonly kind: 'update-available' }
   /** `long`: the link may be too long for some chats and forums. */
   | { readonly kind: 'link-copied'; readonly long: boolean }
-  | { readonly kind: 'link-opened'; readonly name: string };
+  | { readonly kind: 'link-opened'; readonly name: string }
+  /** A column or row could not be inserted or deleted; `parts`: designators in the way. */
+  | {
+      readonly kind: 'line-blocked';
+      readonly reason: 'fixed-spacing' | 'board-size';
+      readonly parts: readonly string[];
+    };
 
 export interface FileState {
   /** File name the document was opened from or last saved to. */

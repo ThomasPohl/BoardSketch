@@ -73,6 +73,15 @@ export function NoticeBar() {
     case 'link-opened':
       text = t('notice.linkOpened', { name: notice.name });
       break;
+    case 'line-blocked':
+      text =
+        notice.reason === 'board-size'
+          ? t('notice.lineBlocked.boardSize')
+          : t('notice.lineBlocked.fixedSpacing', {
+              count: notice.parts.length,
+              parts: notice.parts.join(', '),
+            });
+      break;
     case 'file-error': {
       const { error } = notice;
       text = t(`notice.fileError.${error.kind}`, {

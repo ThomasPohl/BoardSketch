@@ -1,5 +1,5 @@
 import { isDualInline, type Side } from '@board-sketch/core';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ExportImageDialog } from '../board/ExportImageDialog';
 import { OptimizeDialog } from '../board/OptimizeDialog';
@@ -23,8 +23,29 @@ export function ToolBar() {
   const [exporting, setExporting] = useState(false);
   const [printing, setPrinting] = useState(false);
   const [optimizing, setOptimizing] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+
+  // The toolbar floats over the board. Its height goes to the canvas as
+  // `--tools-height`, so the board starts below it and the column labels
+  // (with their insert and delete buttons) stay reachable.
+  useEffect(() => {
+    const el = ref.current;
+    const canvas = el?.parentElement;
+    if (!el || !canvas || typeof ResizeObserver === 'undefined') {
+      return;
+    }
+    const update = () => canvas.style.setProperty('--tools-height', `${el.offsetHeight}px`);
+    const observer = new ResizeObserver(update);
+    observer.observe(el);
+    update();
+    return () => {
+      observer.disconnect();
+      canvas.style.removeProperty('--tools-height');
+    };
+  }, []);
+
   return (
-    <div className="tools" role="toolbar" aria-label={t('tool.label')}>
+    <div ref={ref} className="tools" role="toolbar" aria-label={t('tool.label')}>
       <fieldset className="segmented" aria-label={t('tool.label')}>
         {TOOLS.map((id) => (
           <button

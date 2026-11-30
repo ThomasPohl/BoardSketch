@@ -26,6 +26,28 @@ export const en = {
       topShort: 'Top',
       bottomShort: 'Bottom',
     },
+    line: {
+      col: {
+        insertBetween: 'Insert a column between {{a}} and {{b}}',
+        insertFirst: 'Insert a column before {{a}}',
+        insertLast: 'Insert a column after {{a}}',
+        remove: 'Delete column {{a}}',
+        confirmTitle: 'Delete column {{a}}?',
+        confirmHint: 'Everything to the right moves one column to the left. You can undo this.',
+      },
+      row: {
+        insertBetween: 'Insert a row between {{a}} and {{b}}',
+        insertFirst: 'Insert a row above {{a}}',
+        insertLast: 'Insert a row below {{a}}',
+        remove: 'Delete row {{a}}',
+        confirmTitle: 'Delete row {{a}}?',
+        confirmHint: 'Everything below moves up one row. You can undo this.',
+      },
+      confirmText: 'These parts and wires are on it and will be deleted:',
+      wire: 'Wire {{from}} – {{to}}',
+      cancel: 'Cancel',
+      confirm: 'Delete',
+    },
   },
   toolbar: {
     file: 'File',
@@ -69,6 +91,13 @@ export const en = {
     linkCopiedLong:
       'Link copied, but it is very long: some chats and forums may cut it off. Send the file instead if it does not work.',
     linkOpened: '“{{name}}” opened from a link. Save it to keep it.',
+    lineBlocked: {
+      fixedSpacing_one:
+        'Not possible here: {{parts}} lies across this spot and its pin spacing cannot change.',
+      fixedSpacing_other:
+        'Not possible here: {{parts}} lie across this spot and their pin spacing cannot change.',
+      boardSize: 'The board cannot get any smaller or larger.',
+    },
     fileError: {
       'invalid-json': '“{{name}}” is not a valid JSON file.',
       'not-boardsketch': '“{{name}}” is not a BoardSketch file.',
