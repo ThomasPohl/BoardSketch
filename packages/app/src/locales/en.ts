@@ -51,7 +51,8 @@ export const en = {
   },
   toolbar: {
     file: 'File',
-    export: 'Export',
+    output: 'Output',
+    outputHint: 'Export, print and shopping list',
     new: 'New',
     example: 'Open example',
     undo: 'Undo',
@@ -187,6 +188,7 @@ export const en = {
     label: 'Main view',
     board: 'Board',
     schematic: 'Schematic',
+    assembly: 'Assembly',
     hint: 'Switch between board and schematic (S)',
   },
   schematic: {
@@ -217,7 +219,6 @@ export const en = {
     },
   },
   assembly: {
-    button: 'Assembly',
     buttonHint: 'Build the board step by step: cuts, wires, then parts from low to high',
     title: 'Assembly',
     empty: 'Nothing to build yet.',
