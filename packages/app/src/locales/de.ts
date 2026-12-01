@@ -425,6 +425,37 @@ export const de = {
     conflicts_one: '{{count}} Konflikt',
     conflicts_other: '{{count}} Konflikte',
   },
+  shortcuts: {
+    button: 'Tastenkürzel (?)',
+    title: 'Tastenkürzel',
+    key: 'Taste',
+    action: 'Aktion',
+    close: 'Schließen',
+    ctrl: 'Strg',
+    row: {
+      files: { keys: '{{mod}}+S, {{mod}}+O', action: 'Speichern, öffnen' },
+      saveAs: {
+        keys: '{{mod}}+Umschalt+S',
+        action: 'In eine neue Datei speichern (wo der Browser es unterstützt)',
+      },
+      undo: {
+        keys: '{{mod}}+Z, {{mod}}+Umschalt+Z / {{mod}}+Y',
+        action: 'Rückgängig, wiederholen',
+      },
+      selectAll: { keys: '{{mod}}+A', action: 'Alles auswählen' },
+      duplicate: { keys: '{{mod}}+D', action: 'Auswahl duplizieren' },
+      edit: { keys: 'Entf, Pfeiltasten', action: 'Auswahl löschen, verschieben' },
+      rotate: { keys: 'R', action: 'Auswahl drehen (oder das Bauteil beim Platzieren)' },
+      view: { keys: 'S', action: 'Zwischen Platine und Schaltplan wechseln' },
+      tools: { keys: 'V / C / W', action: 'Werkzeug Auswählen / Trennen / Brücke' },
+      zoom: { keys: '+ / − / 0', action: 'Vergrößern, verkleinern, ganze Platine' },
+      escape: {
+        keys: 'Esc',
+        action: 'Zurück zum Auswahlwerkzeug, Auswahl aufheben, Netz lösen',
+      },
+      help: { keys: '?', action: 'Diese Übersicht anzeigen' },
+    },
+  },
   footprint: {
     'resistor-axial': { name: 'Widerstand (axial)' },
     'diode-axial': { name: 'Diode (axial)' },

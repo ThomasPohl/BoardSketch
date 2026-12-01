@@ -8,6 +8,7 @@ import { ReferenceCheckPanel, useNetlistImport } from './board/ReferenceCheck';
 import { FileName } from './components/FileName';
 import { MainViewSwitch } from './components/MainViewSwitch';
 import { Menu, type MenuItem } from './components/Menu';
+import { ShortcutHelpDialog } from './components/ShortcutHelp';
 import { StatusBar } from './components/StatusBar';
 import { ToolBar } from './components/ToolBar';
 import { createDemoBoard } from './demo/demoBoard';
@@ -31,6 +32,7 @@ export function App() {
   const canRedo = useCanRedo();
   const mainView = useUiStore((s) => s.mainView);
   const assembly = useUiStore((s) => s.assembly);
+  const shortcutHelp = useUiStore((s) => s.shortcutHelp);
   const files = useFileCommands();
   const netlist = useNetlistImport();
   useKeyboardShortcuts(files);
@@ -134,6 +136,16 @@ export function App() {
           >
             {t('share.button')}
           </button>
+          <button
+            type="button"
+            className="icon"
+            title={t('shortcuts.button')}
+            aria-label={t('shortcuts.button')}
+            aria-keyshortcuts="?"
+            onClick={() => uiStore.getState().setShortcutHelp(true)}
+          >
+            ?
+          </button>
           <select
             className="language"
             aria-label={t('language.label')}
@@ -173,6 +185,7 @@ export function App() {
       <StatusBar />
 
       {shoppingList && <ShoppingList onClose={() => setShoppingList(false)} />}
+      {shortcutHelp && <ShortcutHelpDialog />}
     </div>
   );
 }

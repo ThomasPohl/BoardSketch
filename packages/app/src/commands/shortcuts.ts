@@ -35,8 +35,25 @@ export interface ShortcutContext {
   readonly files: FileCommands;
 }
 
-/** A row of the shortcut table in the README (and a future help dialog). */
+/** Rows of the shortcut table; the help dialog translates them by this id. */
+export type ShortcutHelpId =
+  | 'view'
+  | 'tools'
+  | 'rotate'
+  | 'edit'
+  | 'selectAll'
+  | 'duplicate'
+  | 'undo'
+  | 'files'
+  | 'saveAs'
+  | 'zoom'
+  | 'escape'
+  | 'help';
+
+/** A row of the shortcut table in the README and the help dialog. */
 export interface ShortcutHelp {
+  readonly id: ShortcutHelpId;
+  /** English keys and action, as in the README. */
   readonly keys: string;
   readonly action: string;
 }
@@ -61,18 +78,27 @@ export interface Shortcut {
 }
 
 const HELP = {
-  view: { keys: 'S', action: 'Switch between board and schematic' },
-  tools: { keys: 'V / C / W', action: 'Select / cut / wire tool' },
-  rotate: { keys: 'R', action: 'Rotate selection (or the part being placed)' },
-  edit: { keys: 'Del, arrow keys', action: 'Delete, move selection' },
-  selectAll: { keys: 'Ctrl+A', action: 'Select all' },
-  duplicate: { keys: 'Ctrl+D', action: 'Duplicate selection' },
-  undo: { keys: 'Ctrl+Z, Ctrl+Shift+Z / Ctrl+Y', action: 'Undo, redo' },
-  files: { keys: 'Ctrl+S, Ctrl+O', action: 'Save, open' },
-  saveAs: { keys: 'Ctrl+Shift+S', action: 'Save to a new file (where the browser supports it)' },
-  zoom: { keys: '+ / − / 0', action: 'Zoom in, out, fit board' },
-  escape: { keys: 'Esc', action: 'Back to select tool, clear selection, release pinned net' },
-} as const satisfies Record<string, ShortcutHelp>;
+  view: { id: 'view', keys: 'S', action: 'Switch between board and schematic' },
+  tools: { id: 'tools', keys: 'V / C / W', action: 'Select / cut / wire tool' },
+  rotate: { id: 'rotate', keys: 'R', action: 'Rotate selection (or the part being placed)' },
+  edit: { id: 'edit', keys: 'Del, arrow keys', action: 'Delete, move selection' },
+  selectAll: { id: 'selectAll', keys: 'Ctrl+A', action: 'Select all' },
+  duplicate: { id: 'duplicate', keys: 'Ctrl+D', action: 'Duplicate selection' },
+  undo: { id: 'undo', keys: 'Ctrl+Z, Ctrl+Shift+Z / Ctrl+Y', action: 'Undo, redo' },
+  files: { id: 'files', keys: 'Ctrl+S, Ctrl+O', action: 'Save, open' },
+  saveAs: {
+    id: 'saveAs',
+    keys: 'Ctrl+Shift+S',
+    action: 'Save to a new file (where the browser supports it)',
+  },
+  zoom: { id: 'zoom', keys: '+ / − / 0', action: 'Zoom in, out, fit board' },
+  escape: {
+    id: 'escape',
+    keys: 'Esc',
+    action: 'Back to select tool, clear selection, release pinned net',
+  },
+  help: { id: 'help', keys: '?', action: 'Show keyboard shortcuts' },
+} as const satisfies { [K in ShortcutHelpId]: ShortcutHelp & { id: K } };
 
 const done = (action: () => void) => {
   action();
@@ -240,6 +266,12 @@ export const SHORTCUTS: readonly Shortcut[] = [
     help: HELP.escape,
     keepDefault: true,
     run: cancel,
+  },
+  // Help
+  {
+    keys: ['?'],
+    help: HELP.help,
+    run: ({ ui }) => done(() => ui.setShortcutHelp(true)),
   },
 ];
 
