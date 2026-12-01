@@ -4,10 +4,10 @@ import { useTranslation } from 'react-i18next';
 import { ExportImageDialog } from '../board/ExportImageDialog';
 import { OptimizeDialog } from '../board/OptimizeDialog';
 import { PrintDialog } from '../board/PrintBoard';
-import { ImportNetlistButton } from '../board/ReferenceCheck';
 import { fitView, zoomBy } from '../commands/zoom';
 import { type Tool, uiStore, useUiStore } from '../store/uiStore';
 import { Menu } from './Menu';
+import { ZoomControls } from './ZoomControls';
 
 const TOOLS: readonly Exclude<Tool, 'place' | 'paste'>[] = ['select', 'cut', 'wire'];
 const SIDES: readonly Side[] = ['top', 'bottom'];
@@ -61,14 +61,13 @@ export function ToolBar() {
         ))}
       </fieldset>
       {tool === 'wire' && (
-        <select
-          aria-label={t('inspector.wireSide')}
-          value={wireSide}
-          onChange={(e) => ui.setWireSide(e.target.value as Side)}
-        >
-          <option value="top">{t('wire.top')}</option>
-          <option value="bottom">{t('wire.bottom')}</option>
-        </select>
+        <label>
+          {t('inspector.wireSide')}{' '}
+          <select value={wireSide} onChange={(e) => ui.setWireSide(e.target.value as Side)}>
+            <option value="top">{t('wire.top')}</option>
+            <option value="bottom">{t('wire.bottom')}</option>
+          </select>
+        </label>
       )}
       {tool === 'place' && placeFootprint && isDualInline(placeFootprint) && (
         <label title={t('check.autoCutHint')}>
@@ -96,32 +95,8 @@ export function ToolBar() {
         ))}
       </fieldset>
       <span className="divider" />
-      <button
-        type="button"
-        title={t('tool.zoomOut')}
-        aria-label={t('tool.zoomOut')}
-        onClick={() => zoomBy(0.8)}
-      >
-        −
-      </button>
-      <button
-        type="button"
-        title={t('tool.zoomFit')}
-        aria-label={t('tool.zoomFit')}
-        onClick={fitView}
-      >
-        ⤢
-      </button>
-      <button
-        type="button"
-        title={t('tool.zoomIn')}
-        aria-label={t('tool.zoomIn')}
-        onClick={() => zoomBy(1.25)}
-      >
-        +
-      </button>
+      <ZoomControls onZoomOut={() => zoomBy(0.8)} onFit={fitView} onZoomIn={() => zoomBy(1.25)} />
       <span className="divider" />
-      <ImportNetlistButton />
       <button type="button" title={t('optimize.buttonHint')} onClick={() => setOptimizing(true)}>
         {t('optimize.button')}
       </button>

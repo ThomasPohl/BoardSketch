@@ -15,6 +15,8 @@ import {
 } from '@board-sketch/core';
 import { type RefObject, useEffect, useMemo, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Menu } from '../components/Menu';
+import { ZoomControls } from '../components/ZoomControls';
 import { useDerived, useSchematic } from '../store/derived';
 import { documentStore, useDocument, useSelection } from '../store/documentStore';
 import { LABEL_FROM_PINS, uiStore, useUiStore } from '../store/uiStore';
@@ -262,47 +264,37 @@ function SchematicToolbar({ svg }: { svg: RefObject<SVGSVGElement | null> }) {
         </select>
       </label>
       <span className="divider" />
-      <button
-        type="button"
-        title={t('schematic.svgHint')}
-        onClick={() => exportSchematicSvg(svg.current, layout, t)}
-      >
-        {t('schematic.svg')}
-      </button>
-      <button type="button" title={t('schematic.kicadHint')} onClick={() => exportKicad(layout, t)}>
-        {t('schematic.kicad')}
-      </button>
-      <button type="button" title={t('schematic.spiceHint')} onClick={() => exportSpice(layout, t)}>
-        {t('schematic.spice')}
-      </button>
-      <button type="button" onClick={printSchematic}>
-        {t('schematic.print')}
-      </button>
+      <ZoomControls
+        onZoomOut={() => zoomSchematic(layout.bounds, 0.8)}
+        onFit={() => ui.setSchematicCamera(null)}
+        onZoomIn={() => zoomSchematic(layout.bounds, 1.25)}
+      />
       <span className="divider" />
-      <button
-        type="button"
-        title={t('tool.zoomOut')}
-        aria-label={t('tool.zoomOut')}
-        onClick={() => zoomSchematic(layout.bounds, 0.8)}
-      >
-        −
-      </button>
-      <button
-        type="button"
-        title={t('tool.zoomFit')}
-        aria-label={t('tool.zoomFit')}
-        onClick={() => ui.setSchematicCamera(null)}
-      >
-        ⤢
-      </button>
-      <button
-        type="button"
-        title={t('tool.zoomIn')}
-        aria-label={t('tool.zoomIn')}
-        onClick={() => zoomSchematic(layout.bounds, 1.25)}
-      >
-        +
-      </button>
+      <Menu
+        label={t('toolbar.export')}
+        align="end"
+        items={[
+          {
+            id: 'svg',
+            label: t('schematic.svg'),
+            title: t('schematic.svgHint'),
+            onSelect: () => exportSchematicSvg(svg.current, layout, t),
+          },
+          {
+            id: 'kicad',
+            label: t('schematic.kicad'),
+            title: t('schematic.kicadHint'),
+            onSelect: () => exportKicad(layout, t),
+          },
+          {
+            id: 'spice',
+            label: t('schematic.spice'),
+            title: t('schematic.spiceHint'),
+            onSelect: () => exportSpice(layout, t),
+          },
+          { id: 'print', label: t('schematic.print'), onSelect: printSchematic, separated: true },
+        ]}
+      />
     </div>
   );
 }

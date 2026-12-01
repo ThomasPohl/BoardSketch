@@ -28,11 +28,12 @@ export function startPlacing(footprint: string) {
   uiStore.getState().startPlacing(footprint, defaultRotation(board));
 }
 
-/** Part library: clicking a part activates the place tool with it. */
+/** Part library: a click on a part starts placing it, a second click ends placing. */
 export function PartPicker() {
   const { t } = useTranslation();
   const tool = useUiStore((s) => s.tool);
   const active = useUiStore((s) => s.placeFootprint);
+  const ui = uiStore.getState();
   const [query, setQuery] = useState('');
 
   const needle = query.trim().toLocaleLowerCase();
@@ -73,18 +74,21 @@ export function PartPicker() {
         <section key={category}>
           <h3>{categoryName}</h3>
           <ul>
-            {parts.map((f) => (
-              <li key={f.id}>
-                <button
-                  type="button"
-                  className={tool === 'place' && active === f.id ? 'active' : undefined}
-                  aria-pressed={tool === 'place' && active === f.id}
-                  onClick={() => startPlacing(f.id)}
-                >
-                  {footprintName(t, f.id)}
-                </button>
-              </li>
-            ))}
+            {parts.map((f) => {
+              const placing = tool === 'place' && active === f.id;
+              return (
+                <li key={f.id}>
+                  <button
+                    type="button"
+                    className={placing ? 'active' : undefined}
+                    aria-pressed={placing}
+                    onClick={() => (placing ? ui.setTool('select') : startPlacing(f.id))}
+                  >
+                    {footprintName(t, f.id)}
+                  </button>
+                </li>
+              );
+            })}
           </ul>
         </section>
       ))}

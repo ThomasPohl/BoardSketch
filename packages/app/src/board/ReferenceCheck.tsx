@@ -31,34 +31,28 @@ async function importNetlist(file: File) {
   setNotice({ kind: 'netlist-imported', name: file.name });
 }
 
-/** Tool bar button that imports a KiCad netlist (.net) to check the board against. */
-export function ImportNetlistButton() {
-  const { t } = useTranslation();
+/**
+ * Import of a KiCad netlist (.net) to check the board against. Render `input`
+ * outside of menus: the file input has to outlive the menu that opens it.
+ */
+export function useNetlistImport() {
   const inputRef = useRef<HTMLInputElement>(null);
-  return (
-    <>
-      <button
-        type="button"
-        title={t('reference.importHint')}
-        onClick={() => inputRef.current?.click()}
-      >
-        {t('reference.import')}
-      </button>
-      <input
-        ref={inputRef}
-        type="file"
-        accept=".net,text/plain"
-        hidden
-        onChange={(e) => {
-          const file = e.target.files?.[0];
-          e.target.value = '';
-          if (file) {
-            void importNetlist(file);
-          }
-        }}
-      />
-    </>
+  const input = (
+    <input
+      ref={inputRef}
+      type="file"
+      accept=".net,text/plain"
+      hidden
+      onChange={(e) => {
+        const file = e.target.files?.[0];
+        e.target.value = '';
+        if (file) {
+          void importNetlist(file);
+        }
+      }}
+    />
   );
+  return { input, open: () => inputRef.current?.click() };
 }
 
 const selectComponents = (ids: readonly string[]) =>

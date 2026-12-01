@@ -1,10 +1,13 @@
 import { Fragment, useEffect, useId, useRef, useState } from 'react';
+import { ariaKeyShortcut, type KeyCombo, keyLabel } from '../commands/keyLabel';
 
 export interface MenuItem {
   readonly id: string;
   readonly label: string;
   readonly onSelect: () => void;
   readonly title?: string;
+  /** Keyboard shortcut, shown right-aligned next to the label. */
+  readonly shortcut?: KeyCombo;
   /** Draws a separator line above the item. */
   readonly separated?: boolean;
 }
@@ -93,12 +96,18 @@ export function Menu({
               <button
                 type="button"
                 title={item.title}
+                aria-keyshortcuts={item.shortcut ? ariaKeyShortcut(item.shortcut) : undefined}
                 onClick={() => {
                   setOpen(false);
                   item.onSelect();
                 }}
               >
-                {item.label}
+                <span>{item.label}</span>
+                {item.shortcut && (
+                  <span className="shortcut" aria-hidden="true">
+                    {keyLabel(item.shortcut)}
+                  </span>
+                )}
               </button>
             </Fragment>
           ))}
