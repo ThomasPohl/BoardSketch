@@ -49,7 +49,8 @@ export const de = {
   },
   toolbar: {
     file: 'Datei',
-    export: 'Exportieren',
+    output: 'Ausgabe',
+    outputHint: 'Exportieren, Drucken und Einkaufsliste',
     new: 'Neu',
     example: 'Beispiel öffnen',
     undo: 'Rückgängig',
@@ -187,6 +188,7 @@ export const de = {
     label: 'Hauptansicht',
     board: 'Platine',
     schematic: 'Schaltplan',
+    assembly: 'Bestücken',
     hint: 'Zwischen Platine und Schaltplan wechseln (S)',
   },
   schematic: {
@@ -217,7 +219,6 @@ export const de = {
     },
   },
   assembly: {
-    button: 'Bestücken',
     buttonHint:
       'Platine Schritt für Schritt aufbauen: Schnitte, Brücken, dann Bauteile von niedrig nach hoch',
     title: 'Bestücken',

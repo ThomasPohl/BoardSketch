@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useId, useRef, useState } from 'react';
+import { Fragment, type ReactNode, useEffect, useId, useRef, useState } from 'react';
 import { ariaKeyShortcut, type KeyCombo, keyLabel } from '../commands/keyLabel';
 
 export interface MenuItem {
@@ -22,11 +22,14 @@ const ITEM_SELECTOR = '.menu-list > button:not(:disabled)';
 export function Menu({
   label,
   title,
+  icon,
   items,
   align = 'start',
 }: {
   label: string;
   title?: string;
+  /** Drawn before the label of the button. */
+  icon?: ReactNode;
   items: readonly MenuItem[];
   align?: 'start' | 'end';
 }) {
@@ -83,6 +86,7 @@ export function Menu({
         title={title}
         onClick={() => setOpen(!open)}
       >
+        {icon}
         {label}
         <span className="caret" aria-hidden="true">
           ▾

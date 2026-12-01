@@ -40,6 +40,10 @@ function meta(t: TFunction): ExportMeta {
   };
 }
 
+/** The drawn schematic; only there while the schematic view is shown. */
+export const schematicSvgElement = (): SVGSVGElement | null =>
+  document.querySelector<SVGSVGElement>('svg.schematic-svg');
+
 /** Downloads the schematic as a stand-alone SVG file at 2.54 mm per unit. */
 export function exportSchematicSvg(
   svg: SVGSVGElement | null,

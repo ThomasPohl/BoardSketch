@@ -13,14 +13,11 @@ import {
   type SchematicWarning,
   textWidth,
 } from '@board-sketch/core';
-import { type RefObject, useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Menu } from '../components/Menu';
-import { ZoomControls } from '../components/ZoomControls';
 import { useDerived, useSchematic } from '../store/derived';
 import { documentStore, useDocument, useSelection } from '../store/documentStore';
-import { LABEL_FROM_PINS, uiStore, useUiStore } from '../store/uiStore';
-import { exportKicad, exportSchematicSvg, exportSpice, printSchematic } from './exports';
+import { uiStore, useUiStore } from '../store/uiStore';
 import { panSchematic, schematicViewBox, zoomSchematic } from './schematicCamera';
 
 /** Rotation (degrees, clockwise) that turns a symbol drawn pointing down/up into `dir`. */
@@ -243,62 +240,6 @@ function Warnings({
   );
 }
 
-function SchematicToolbar({ svg }: { svg: RefObject<SVGSVGElement | null> }) {
-  const { t } = useTranslation();
-  const layout = useSchematic();
-  const labelFromPins = useUiStore((s) => s.labelFromPins);
-  const ui = uiStore.getState();
-  return (
-    <div className="tools" role="toolbar" aria-label={t('schematic.title')}>
-      <label title={t('schematic.labelsHint')}>
-        {t('schematic.labels')}{' '}
-        <select
-          value={String(labelFromPins)}
-          onChange={(e) => ui.setLabelFromPins(Number(e.target.value))}
-        >
-          {LABEL_FROM_PINS.map((n) => (
-            <option key={n} value={String(n)}>
-              {Number.isFinite(n) ? t('schematic.labelsFrom', { n }) : t('schematic.labelsNever')}
-            </option>
-          ))}
-        </select>
-      </label>
-      <span className="divider" />
-      <ZoomControls
-        onZoomOut={() => zoomSchematic(layout.bounds, 0.8)}
-        onFit={() => ui.setSchematicCamera(null)}
-        onZoomIn={() => zoomSchematic(layout.bounds, 1.25)}
-      />
-      <span className="divider" />
-      <Menu
-        label={t('toolbar.export')}
-        align="end"
-        items={[
-          {
-            id: 'svg',
-            label: t('schematic.svg'),
-            title: t('schematic.svgHint'),
-            onSelect: () => exportSchematicSvg(svg.current, layout, t),
-          },
-          {
-            id: 'kicad',
-            label: t('schematic.kicad'),
-            title: t('schematic.kicadHint'),
-            onSelect: () => exportKicad(layout, t),
-          },
-          {
-            id: 'spice',
-            label: t('schematic.spice'),
-            title: t('schematic.spiceHint'),
-            onSelect: () => exportSpice(layout, t),
-          },
-          { id: 'print', label: t('schematic.print'), onSelect: printSchematic, separated: true },
-        ]}
-      />
-    </div>
-  );
-}
-
 /**
  * Schematic derived from the board. Read-only: hovering highlights a net here
  * and on the board, clicking a symbol selects the part.
@@ -385,7 +326,6 @@ export function SchematicView() {
 
   return (
     <div className="schematic">
-      <SchematicToolbar svg={svgRef} />
       <svg
         ref={svgRef}
         className="schematic-svg"

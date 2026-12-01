@@ -1,3 +1,4 @@
+import { Maximize, ZoomIn, ZoomOut } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
 /** Zoom out, fit and zoom in as one group, the same in the board and the schematic. */
@@ -16,11 +17,11 @@ export function ZoomControls({
       <button
         type="button"
         className="icon"
-        title={t('tool.zoomOut')}
-        aria-label={t('tool.zoomOut')}
-        onClick={onZoomOut}
+        title={t('tool.zoomIn')}
+        aria-label={t('tool.zoomIn')}
+        onClick={onZoomIn}
       >
-        −
+        <ZoomIn aria-hidden="true" />
       </button>
       <button
         type="button"
@@ -29,16 +30,16 @@ export function ZoomControls({
         aria-label={t('tool.zoomFit')}
         onClick={onFit}
       >
-        ⤢
+        <Maximize aria-hidden="true" />
       </button>
       <button
         type="button"
         className="icon"
-        title={t('tool.zoomIn')}
-        aria-label={t('tool.zoomIn')}
-        onClick={onZoomIn}
+        title={t('tool.zoomOut')}
+        aria-label={t('tool.zoomOut')}
+        onClick={onZoomOut}
       >
-        +
+        <ZoomOut aria-hidden="true" />
       </button>
     </fieldset>
   );

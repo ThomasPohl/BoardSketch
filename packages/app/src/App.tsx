@@ -1,5 +1,5 @@
 import { type BoardDocument, createEmptyDocument } from '@board-sketch/core';
-import { useState } from 'react';
+import { Keyboard, Link2, Redo2, Undo2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { AssemblyPanel } from './board/AssemblyPanel';
 import { BoardView } from './board/BoardView';
@@ -8,9 +8,10 @@ import { ReferenceCheckPanel, useNetlistImport } from './board/ReferenceCheck';
 import { FileName } from './components/FileName';
 import { MainViewSwitch } from './components/MainViewSwitch';
 import { Menu, type MenuItem } from './components/Menu';
+import { OutputMenu } from './components/OutputMenu';
 import { ShortcutHelpDialog } from './components/ShortcutHelp';
 import { StatusBar } from './components/StatusBar';
-import { ToolBar } from './components/ToolBar';
+import { BoardRail, CanvasOptions, SchematicRail } from './components/ToolRail';
 import { createDemoBoard } from './demo/demoBoard';
 import { canWriteFiles } from './file/fileAccess';
 import { copyShareLink, replaceDocument } from './file/fileActions';
@@ -21,7 +22,6 @@ import { useKeyboardShortcuts } from './hooks/useKeyboardShortcuts';
 import { LANGUAGES } from './i18n';
 import { Inspector } from './panels/Inspector';
 import { PartPicker } from './panels/PartPicker';
-import { ShoppingList } from './panels/ShoppingList';
 import { SchematicView } from './schematic/SchematicView';
 import { DEFAULT_BOARD, documentStore, useCanRedo, useCanUndo } from './store/documentStore';
 import { uiStore, useUiStore } from './store/uiStore';
@@ -37,7 +37,6 @@ export function App() {
   const netlist = useNetlistImport();
   useKeyboardShortcuts(files);
   useClipboard();
-  const [shoppingList, setShoppingList] = useState(false);
 
   const { undo, redo } = documentStore.getState();
 
@@ -99,7 +98,7 @@ export function App() {
               title={t('toolbar.undoHint')}
               aria-label={t('toolbar.undo')}
             >
-              ↶
+              <Undo2 aria-hidden="true" />
             </button>
             <button
               type="button"
@@ -109,7 +108,7 @@ export function App() {
               title={t('toolbar.redoHint')}
               aria-label={t('toolbar.redo')}
             >
-              ↷
+              <Redo2 aria-hidden="true" />
             </button>
           </div>
         </div>
@@ -117,24 +116,15 @@ export function App() {
           <MainViewSwitch />
         </div>
         <div className="toolbar-end">
+          <OutputMenu />
           <button
             type="button"
-            className={assembly ? 'active' : undefined}
-            aria-pressed={assembly}
-            title={t('assembly.buttonHint')}
-            onClick={() => uiStore.getState().setAssembly(!assembly)}
-          >
-            {t('assembly.button')}
-          </button>
-          <button type="button" onClick={() => setShoppingList(true)} title={t('bom.buttonHint')}>
-            {t('bom.button')}
-          </button>
-          <button
-            type="button"
+            className="icon"
             title={t('share.buttonHint')}
+            aria-label={t('share.button')}
             onClick={() => void copyShareLink((url) => window.prompt(t('share.copyManually'), url))}
           >
-            {t('share.button')}
+            <Link2 aria-hidden="true" />
           </button>
           <button
             type="button"
@@ -144,7 +134,7 @@ export function App() {
             aria-keyshortcuts="?"
             onClick={() => uiStore.getState().setShortcutHelp(true)}
           >
-            ?
+            <Keyboard aria-hidden="true" />
           </button>
           <select
             className="language"
@@ -164,10 +154,11 @@ export function App() {
 
       <PartPicker />
 
+      {mainView === 'board' ? <BoardRail /> : <SchematicRail />}
+
       <main className="canvas">
         {mainView === 'board' ? (
           <>
-            <ToolBar />
             <BoardView title={t('board.title')} />
             {assembly && <AssemblyPanel />}
             <ReferenceCheckPanel />
@@ -176,6 +167,7 @@ export function App() {
         ) : (
           <SchematicView />
         )}
+        <CanvasOptions />
         <NoticeBar />
         {files.dropping && <div className="drop-hint">{t('file.drop')}</div>}
       </main>
@@ -184,7 +176,6 @@ export function App() {
 
       <StatusBar />
 
-      {shoppingList && <ShoppingList onClose={() => setShoppingList(false)} />}
       {shortcutHelp && <ShortcutHelpDialog />}
     </div>
   );

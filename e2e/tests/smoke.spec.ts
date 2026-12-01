@@ -34,3 +34,37 @@ test('the optimize dialog opens and closes', async ({ page }) => {
   await page.keyboard.press('Escape');
   await expect(dialog).toBeHidden();
 });
+
+test('the view tabs switch between board, schematic and assembly', async ({ page }) => {
+  await fileMenu(page, 'Open example');
+  const tabs = page.getByRole('group', { name: 'Main view' });
+
+  await tabs.getByRole('button', { name: 'Schematic' }).click();
+  await expect(page.locator('svg.schematic-svg')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Select' })).toBeHidden();
+
+  await tabs.getByRole('button', { name: 'Assembly' }).click();
+  await expect(page.locator('svg.schematic-svg')).toBeHidden();
+  await expect(tabs.getByRole('button', { name: 'Assembly' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await expect(page.getByRole('button', { name: 'Optimize…' })).toBeHidden();
+
+  await tabs.getByRole('button', { name: 'Board' }).click();
+  await expect(page.getByRole('button', { name: 'Optimize…' })).toBeVisible();
+});
+
+test('the output menu offers the exports of the current view', async ({ page }) => {
+  await fileMenu(page, 'Open example');
+  await page.getByRole('button', { name: 'Output' }).click();
+  await expect(page.getByRole('button', { name: 'Shopping list' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'SVG image' })).toBeHidden();
+  await page.keyboard.press('Escape');
+
+  const tabs = page.getByRole('group', { name: 'Main view' });
+  await tabs.getByRole('button', { name: 'Schematic' }).click();
+  await page.getByRole('button', { name: 'Output' }).click();
+  await expect(page.getByRole('button', { name: 'SVG image' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Shopping list' })).toBeVisible();
+});
