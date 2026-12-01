@@ -1,9 +1,8 @@
 import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
+import { IS_MAC } from '../commands/keyLabel';
 import { shortcutHelp } from '../commands/shortcuts';
 import { uiStore } from '../store/uiStore';
-
-const IS_MAC = typeof navigator !== 'undefined' && /Mac|iPhone|iPad|iPod/.test(navigator.userAgent);
 
 /** Overview of the keyboard shortcuts (?), in the order of the README table. */
 export function ShortcutHelpDialog() {
