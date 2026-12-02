@@ -14,7 +14,7 @@ import { cleanupLayout, trimBoard } from './cleanup';
 import { connectivityKey, sameCircuit } from './connectivity';
 import { layoutMetrics } from './metrics';
 
-const H: Board = { cols: 20, rows: 12, stripDirection: 'horizontal' };
+const H: Board = { cols: 20, rows: 12, type: 'stripboard', stripDirection: 'horizontal' };
 const pos = (col: number, row: number): GridPos => ({ col, row });
 const gap = (id: string, at: GridPos): Cut => ({ id, kind: 'gap', at });
 const drill = (id: string, at: GridPos): Cut => ({ id, kind: 'hole', at });
@@ -153,7 +153,12 @@ describe('cleanupLayout', () => {
     const result = cleanupLayout(doc);
     expect(result.trimmed).toBe(true);
     // Columns 2…10, rows 2…6.
-    expect(result.doc.board).toEqual({ cols: 9, rows: 5, stripDirection: 'horizontal' });
+    expect(result.doc.board).toEqual({
+      cols: 9,
+      rows: 5,
+      type: 'stripboard',
+      stripDirection: 'horizontal',
+    });
     expect(result.doc.components.map((c) => c.position)).toEqual([pos(0, 0), pos(8, 0)]);
     expect(sameCircuit(doc, result.doc)).toBe(true);
     expect(result.before.holes).toBe(240);
@@ -174,7 +179,7 @@ describe('cleanupLayout', () => {
   });
 
   it('works with vertical strips', () => {
-    const board: Board = { cols: 12, rows: 20, stripDirection: 'vertical' };
+    const board: Board = { cols: 12, rows: 20, type: 'stripboard', stripDirection: 'vertical' };
     const doc = { ...twoResistors(board), cuts: [gap('far', pos(9, 15))] };
     const result = cleanupLayout(doc);
     expect(sameCircuit(doc, result.doc)).toBe(true);
@@ -223,7 +228,12 @@ describe('trimBoard with keepOrigin', () => {
   it('only cuts at the right and bottom, so nothing moves', () => {
     const doc = twoResistors();
     const trimmed = trimBoard(doc, { keepOrigin: true });
-    expect(trimmed.board).toEqual({ cols: 11, rows: 7, stripDirection: 'horizontal' });
+    expect(trimmed.board).toEqual({
+      cols: 11,
+      rows: 7,
+      type: 'stripboard',
+      stripDirection: 'horizontal',
+    });
     expect(trimmed.components.map((c) => c.position)).toEqual([pos(2, 2), pos(10, 2)]);
     expect(sameCircuit(doc, trimmed)).toBe(true);
   });
@@ -279,6 +289,7 @@ function randomDocument(seed: number): BoardDocument {
   const board: Board = {
     cols: 8 + next(10),
     rows: 6 + next(8),
+    type: 'stripboard',
     stripDirection: next(2) === 0 ? 'horizontal' : 'vertical',
   };
   const at = (): GridPos => pos(next(board.cols), next(board.rows));

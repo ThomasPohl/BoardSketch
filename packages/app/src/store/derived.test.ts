@@ -8,7 +8,12 @@ import {
 import { describe, expect, it } from 'vitest';
 import { derivedOf, layoutHintsOf, netlistOf, referenceCheckOf, schematicOf } from './derived';
 
-const board = { cols: 10, rows: 10, stripDirection: 'horizontal' as const };
+const board = {
+  cols: 10,
+  rows: 10,
+  type: 'stripboard' as const,
+  stripDirection: 'horizontal' as const,
+};
 
 function sample() {
   const empty = createEmptyDocument(board);

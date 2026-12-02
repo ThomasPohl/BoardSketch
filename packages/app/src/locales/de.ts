@@ -9,8 +9,23 @@ export const de = {
     label: 'Sprache',
   },
   board: {
-    title: 'Streifenrasterplatine',
     size: '{{cols}} × {{rows}} Löcher',
+    type: {
+      label: 'Platinentyp',
+      stripboard: 'Streifenrasterplatine',
+      perfboard: 'Lochrasterplatine',
+      tripad: 'Dreierpunktraster',
+      breadboard: 'Steckbrett',
+    },
+    typeHint: {
+      stripboard:
+        'Ein Kupferstreifen pro Zeile oder Spalte; trennen, wo Pins nicht verbunden sein sollen.',
+      perfboard:
+        'Ein einzelnes Lötauge pro Loch: Pins mit Lötbrücken auf der Lötseite oder mit Drähten verbinden.',
+      tripad: 'Kupferstreifen aus je drei Löchern.',
+      breadboard:
+        'Spalten aus fünf Löchern beiderseits der Mittelrinne, Versorgungsschienen an den Rändern (in Streifenrichtung).',
+    },
     stripDirection: {
       label: 'Streifenrichtung',
       horizontal: 'Horizontale Streifen',
@@ -508,7 +523,6 @@ export const de = {
       'Noch kein Wert für {{designators}}: In den Eigenschaften eintragen, damit das richtige Teil gekauft wird.',
     icSockets: 'IC-Fassungen mitbestellen',
     socket: 'IC-Fassung (DIP)',
-    board: 'Streifenrasterplatine',
     boardSize: 'mindestens {{cols}} × {{rows}} Löcher ({{width}} × {{height}} mm)',
     wireTop: 'Schaltdraht, isoliert',
     wireBottom: 'Silberdraht (verzinnter Kupferdraht, blank)',

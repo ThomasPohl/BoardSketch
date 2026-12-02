@@ -12,8 +12,22 @@ export const en = {
     label: 'Language',
   },
   board: {
-    title: 'Stripboard',
     size: '{{cols}} × {{rows}} holes',
+    type: {
+      label: 'Board type',
+      stripboard: 'Stripboard',
+      perfboard: 'Perfboard',
+      tripad: 'Tripad board',
+      breadboard: 'Breadboard',
+    },
+    typeHint: {
+      stripboard: 'One copper strip per row or column; cut it where pins must not connect.',
+      perfboard:
+        'A single pad per hole: connect pins with solder bridges on the copper side or with wires.',
+      tripad: 'Copper strips of three holes each.',
+      breadboard:
+        'Columns of five holes on both sides of the centre channel, power rails along the edges (in strip direction).',
+    },
     stripDirection: {
       label: 'Strip direction',
       horizontal: 'Horizontal strips',
@@ -496,7 +510,6 @@ export const en = {
       'No value yet for {{designators}}: enter it in the properties to buy the right part.',
     icSockets: 'Add IC sockets',
     socket: 'IC socket (DIP)',
-    board: 'Stripboard',
     boardSize: 'at least {{cols}} × {{rows}} holes ({{width}} × {{height}} mm)',
     wireTop: 'Insulated hook-up wire',
     wireBottom: 'Tinned copper wire (bare)',

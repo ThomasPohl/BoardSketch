@@ -18,7 +18,12 @@ import {
 } from './fileActions';
 import { fileStore } from './fileStore';
 
-const empty = createEmptyDocument({ cols: 10, rows: 10, stripDirection: 'horizontal' });
+const empty = createEmptyDocument({
+  cols: 10,
+  rows: 10,
+  type: 'stripboard',
+  stripDirection: 'horizontal',
+});
 const meta = { created: '2026-11-29T08:00:00.000Z', modified: '', generator: 'test' };
 
 function memoryStorage() {

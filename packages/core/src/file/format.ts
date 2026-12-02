@@ -1,6 +1,8 @@
+import { BOARD_TYPES } from '../model/board';
 import type {
   Board,
   BoardDocument,
+  BoardType,
   ComponentInstance,
   Cut,
   StripDirection,
@@ -16,7 +18,12 @@ import type {
 } from '../model/reference';
 
 export const FILE_FORMAT = 'boardsketch';
-export const FILE_VERSION = 1;
+/**
+ * Version history:
+ * 1. Stripboard only (`board.stripDirection`).
+ * 2. `board.type` for other copper patterns (perfboard, tripad, breadboard).
+ */
+export const FILE_VERSION = 2;
 export const FILE_EXTENSION = '.boardsketch.json';
 
 /** Largest board side accepted when loading. */
@@ -88,7 +95,16 @@ type Raw = Record<string, unknown>;
  * Each one gets the raw object of version n and returns that of version n + 1.
  */
 export type Migration = (raw: Raw) => Raw;
-export const MIGRATIONS: Readonly<Record<number, Migration>> = {};
+export const MIGRATIONS: Readonly<Record<number, Migration>> = {
+  // Version 1 only knew stripboard.
+  1: (raw) => {
+    const doc = raw.document;
+    if (!isObject(doc) || !isObject(doc.board)) {
+      return raw; // left for validation to reject
+    }
+    return { ...raw, document: { ...doc, board: { type: 'stripboard', ...doc.board } } };
+  },
+};
 
 class Invalid extends Error {
   constructor(readonly path: string) {
@@ -182,6 +198,7 @@ function board(v: unknown): Board {
   return {
     cols: int(o.cols, 'document.board.cols', 1, MAX_BOARD_SIZE),
     rows: int(o.rows, 'document.board.rows', 1, MAX_BOARD_SIZE),
+    type: oneOf<BoardType>(o.type, BOARD_TYPES, 'document.board.type'),
     stripDirection: oneOf<StripDirection>(
       o.stripDirection,
       ['horizontal', 'vertical'],

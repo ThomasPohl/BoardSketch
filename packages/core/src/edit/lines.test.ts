@@ -16,7 +16,12 @@ import { sameCircuit } from '../optimize/connectivity';
 import { addComponent, addWire, createComponent, toggleCut } from './actions';
 import { insertLine, itemsOnLine, type LineEditResult, removeLine } from './lines';
 
-const board = { cols: 20, rows: 10, stripDirection: 'horizontal' as const };
+const board = {
+  cols: 20,
+  rows: 10,
+  type: 'stripboard' as const,
+  stripDirection: 'horizontal' as const,
+};
 const empty = createEmptyDocument(board);
 const pos = (col: number, row: number) => ({ col, row });
 const lib = builtinLibrary;
@@ -188,7 +193,11 @@ describe('removeLine', () => {
   });
 
   it('works the same on vertical strips', () => {
-    const vertical = createEmptyDocument({ ...board, stripDirection: 'vertical' });
+    const vertical = createEmptyDocument({
+      ...board,
+      type: 'stripboard',
+      stripDirection: 'vertical',
+    });
     const doc = toggleCut(vertical, { id: 'h', kind: 'hole', at: pos(2, 4) });
     expect(ok(removeLine(doc, 'row', 4, lib)).doc.cuts).toEqual([
       { id: 'h', kind: 'gap', at: pos(2, 3) },

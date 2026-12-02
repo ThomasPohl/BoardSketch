@@ -11,7 +11,12 @@ import { type BoardDocument, createEmptyDocument } from '../model/document';
 import type { FootprintDef, ParamValues } from '../model/footprint';
 import { buildBom, DIP_SOCKET, toCsv } from './bom';
 
-const empty = createEmptyDocument({ cols: 20, rows: 10, stripDirection: 'horizontal' });
+const empty = createEmptyDocument({
+  cols: 20,
+  rows: 10,
+  type: 'stripboard',
+  stripDirection: 'horizontal',
+});
 
 function part(
   doc: BoardDocument,
@@ -109,7 +114,13 @@ describe('buildBom', () => {
     const bom = buildBom(doc, builtinLibrary);
     expect(bom.topWires).toEqual({ count: 2, lengthMm: Math.round(6 * 2.54 + 20) });
     expect(bom.bottomWires).toEqual({ count: 1, lengthMm: Math.round(2.54 + 10) });
-    expect(bom.board).toEqual({ cols: 20, rows: 10, widthMm: 50.8, heightMm: 25.4 });
+    expect(bom.board).toEqual({
+      type: 'stripboard',
+      cols: 20,
+      rows: 10,
+      widthMm: 50.8,
+      heightMm: 25.4,
+    });
   });
 
   it('keeps unknown footprints with all their parameters', () => {

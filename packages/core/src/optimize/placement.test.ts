@@ -17,7 +17,7 @@ import { sameCircuit } from './connectivity';
 import { layoutMetrics } from './metrics';
 import { rotateInPlace, searchPlacements } from './placement';
 
-const H: Board = { cols: 20, rows: 12, stripDirection: 'horizontal' };
+const H: Board = { cols: 20, rows: 12, type: 'stripboard', stripDirection: 'horizontal' };
 const pos = (col: number, row: number): GridPos => ({ col, row });
 
 function counter() {
@@ -202,7 +202,12 @@ describe('searchPlacements board size', () => {
 
   /** Two resistors side by side on a board just too short to move one down. */
   function cramped(): BoardDocument {
-    let doc = createEmptyDocument({ cols: 2, rows: 5, stripDirection: 'horizontal' });
+    let doc = createEmptyDocument({
+      cols: 2,
+      rows: 5,
+      type: 'stripboard',
+      stripDirection: 'horizontal',
+    });
     doc = withResistor(doc, 'r1', pos(0, 0));
     doc = withResistor(doc, 'r2', pos(1, 0));
     // Without cuts the neighbouring pins would be one net.

@@ -59,7 +59,7 @@ export function copyItems(doc: BoardDocument, s: Selection): Fragment {
  */
 export function rotateFragment(f: Fragment): Fragment {
   const doc: BoardDocument = {
-    board: { cols: 1, rows: 1, stripDirection: 'horizontal' },
+    board: { cols: 1, rows: 1, type: 'stripboard', stripDirection: 'horizontal' },
     components: f.components,
     wires: f.wires,
     cuts: f.cuts,

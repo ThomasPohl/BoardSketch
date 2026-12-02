@@ -21,7 +21,12 @@ const meta: FileMeta = {
 };
 
 function sampleDocument(): BoardDocument {
-  let doc = createEmptyDocument({ cols: 20, rows: 10, stripDirection: 'vertical' });
+  let doc = createEmptyDocument({
+    cols: 20,
+    rows: 10,
+    type: 'stripboard',
+    stripDirection: 'vertical',
+  });
   doc = addComponent(doc, createComponent(doc, dip, { id: 'u1', position: { col: 5, row: 2 } }));
   doc = addComponent(
     doc,
@@ -95,7 +100,12 @@ describe('file format', () => {
         fc.array(fc.record({ at: posArb, kind: fc.constantFrom('hole', 'gap') })),
         (wires, cuts) => {
           const doc: BoardDocument = {
-            ...createEmptyDocument({ cols: 30, rows: 30, stripDirection: 'horizontal' }),
+            ...createEmptyDocument({
+              cols: 30,
+              rows: 30,
+              type: 'stripboard',
+              stripDirection: 'horizontal',
+            }),
             wires: wires.map((w, i) => ({ id: `w${i}`, ...w })),
             cuts: cuts.map((c, i) => ({ id: `c${i}`, ...c })),
           };
@@ -114,6 +124,33 @@ describe('file format', () => {
     const notOurs = { ok: false, error: { kind: 'not-boardsketch' } };
     expect(parseRaw({ name: 'package' })).toEqual(notOurs);
     expect(parseRaw([1, 2])).toEqual(notOurs);
+  });
+
+  it('round-trips every board type', () => {
+    for (const type of ['stripboard', 'perfboard', 'tripad', 'breadboard'] as const) {
+      const doc = { ...sampleDocument(), board: { ...sampleDocument().board, type } };
+      const result = parseFile(serializeFile(createFile(doc, meta)));
+      expect(result.ok && result.file.document.board).toEqual(doc.board);
+    }
+  });
+
+  it('migrates version 1 files to stripboard', () => {
+    const v1 = raw();
+    const { type: _type, ...board } = v1.document.board;
+    const result = parseRaw({ ...v1, version: 1, document: { ...v1.document, board } });
+    expect(result.ok && result.file.version).toBe(FILE_VERSION);
+    expect(result.ok && result.file.document).toEqual(sampleDocument());
+  });
+
+  it('rejects unknown board types and version 2 files without a type', () => {
+    const v2 = raw();
+    const invalid = { ok: false, error: { kind: 'invalid', path: 'document.board.type' } };
+    const withType = (type: unknown) => ({
+      ...v2,
+      document: { ...v2.document, board: { ...v2.document.board, type } },
+    });
+    expect(parseRaw(withType('veroboard'))).toEqual(invalid);
+    expect(parseRaw(withType(undefined))).toEqual(invalid);
   });
 
   it('rejects newer versions', () => {

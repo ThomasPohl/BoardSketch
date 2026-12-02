@@ -139,12 +139,23 @@ export {
   colorCodeOf,
   parseResistance,
 } from './library/resistor-code';
-export { isOnBoard, nextAlongStrip } from './model/board';
+export {
+  BOARD_TYPES,
+  boardStrips,
+  gapPartner,
+  isOnBoard,
+  nextAlongStrip,
+  presetStrips,
+  sameBoard,
+  stripHoles,
+} from './model/board';
 export type { Conflict, ConflictKind, DerivedModel, Net, Occupant } from './model/derived';
 export {
   type Board,
   type BoardDocument,
+  type BoardType,
   type ComponentInstance,
+  type CopperStrip,
   type Cut,
   createEmptyDocument,
   type Side,

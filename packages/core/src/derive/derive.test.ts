@@ -1,13 +1,14 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
+import { BOARD_TYPES, boardStrips, stripHoles } from '../model/board';
 import type { Board, BoardDocument, ComponentInstance, Cut, Wire } from '../model/document';
 import { createEmptyDocument } from '../model/document';
 import { createLibrary, type FootprintDef, type PinDef } from '../model/footprint';
 import { type GridPos, holeKey } from '../model/grid';
 import { derive, netAt } from './derive';
 
-const H: Board = { cols: 5, rows: 3, stripDirection: 'horizontal' };
-const V: Board = { cols: 5, rows: 3, stripDirection: 'vertical' };
+const H: Board = { cols: 5, rows: 3, type: 'stripboard', stripDirection: 'horizontal' };
+const V: Board = { cols: 5, rows: 3, type: 'stripboard', stripDirection: 'vertical' };
 
 const pos = (col: number, row: number): GridPos => ({ col, row });
 
@@ -242,6 +243,7 @@ describe('derive – library check', () => {
 const arbBoard = fc.record({
   cols: fc.integer({ min: 1, max: 8 }),
   rows: fc.integer({ min: 1, max: 8 }),
+  type: fc.constantFrom(...BOARD_TYPES),
   stripDirection: fc.constantFrom('horizontal' as const, 'vertical' as const),
 });
 
@@ -296,11 +298,15 @@ describe('derive – properties', () => {
     );
   });
 
-  it('has one net per strip without cuts and wires', () => {
+  it('has one net per strip and per single pad without cuts and wires', () => {
     fc.assert(
       fc.property(arbBoard, (board) => {
         const n = derive(createEmptyDocument(board)).nets.length;
-        expect(n).toBe(board.stripDirection === 'horizontal' ? board.rows : board.cols);
+        const joined = boardStrips(board).reduce((sum, s) => sum + stripHoles(s).length - 1, 0);
+        expect(n).toBe(board.cols * board.rows - joined);
+        if (board.type === 'stripboard') {
+          expect(n).toBe(board.stripDirection === 'horizontal' ? board.rows : board.cols);
+        }
       }),
     );
   });

@@ -1,5 +1,5 @@
 import { resolvePins } from '../derive/pins';
-import { isOnBoard, nextAlongStrip } from '../model/board';
+import { isOnBoard, nextAlongStrip, sameBoard } from '../model/board';
 import type { Board, BoardDocument, ComponentInstance, Cut, Side, Wire } from '../model/document';
 import {
   defaultParams,
@@ -228,7 +228,7 @@ export function toggleCut(doc: BoardDocument, cut: Cut): BoardDocument {
   if (!isOnBoard(doc.board, cut.at)) {
     return doc;
   }
-  if (cut.kind === 'gap' && !isOnBoard(doc.board, nextAlongStrip(doc.board, cut.at))) {
+  if (cut.kind === 'gap' && !nextAlongStrip(doc.board, cut.at)) {
     return doc;
   }
   return { ...doc, cuts: [...doc.cuts, cut] };
@@ -335,12 +335,11 @@ export function rotateItems(doc: BoardDocument, s: Selection): BoardDocument {
 // --- Board ----------------------------------------------------------------
 
 /**
- * Changes board size or strip direction. Items are kept even if they end up
+ * Changes board size, type or strip direction. Items are kept even if they end up
  * off the board (they show up as conflicts), so nothing is lost silently.
  */
 export function setBoard(doc: BoardDocument, board: Board): BoardDocument {
-  const b = doc.board;
-  if (b.cols === board.cols && b.rows === board.rows && b.stripDirection === board.stripDirection) {
+  if (sameBoard(doc.board, board)) {
     return doc;
   }
   return { ...doc, board };

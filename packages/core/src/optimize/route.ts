@@ -2,7 +2,7 @@ import { bodyAreas } from '../check/collision';
 import { derive } from '../derive/derive';
 import { internalLinks, resolvePins } from '../derive/pins';
 import { UnionFind } from '../derive/union-find';
-import { holeAt, holeIndex, isOnBoard, nextAlongStrip } from '../model/board';
+import { copperIndex, holeAt, holeIndex, isOnBoard } from '../model/board';
 import type { BoardDocument, Cut, Wire } from '../model/document';
 import type { GridPos } from '../model/grid';
 import { type CircuitPin, type PinGroups, partitionKey, pinGroups } from './connectivity';
@@ -12,7 +12,8 @@ import { type CircuitPin, type PinGroups, partitionKey, pinGroups } from './conn
  * components, derive the cuts and wires that connect exactly the pins of the
  * target circuit.
  *
- * On stripboard this is nearly deterministic:
+ * On boards with copper strips this is nearly deterministic (on perfboard,
+ * where every hole is its own piece, only wires remain):
  * - Neighbouring pins on one strip that belong to different nets need a cut
  *   between them. Each such pair needs its own cut, so no layout can do with
  *   fewer cuts for this placement.
@@ -87,29 +88,28 @@ export function routeForPlacement(
   const pinHoles = new Set(pins.map((p) => p.hole));
 
   // --- Cuts: between neighbouring pins of different nets on one strip -----
-  const lineOf = (hole: number) => {
-    const pos = holeAt(board, hole);
-    return board.stripDirection === 'horizontal' ? pos.row : pos.col;
-  };
-  const along = (pos: GridPos) => (board.stripDirection === 'horizontal' ? pos.col : pos.row);
-  const onStrip = new Map<number, { at: GridPos; group: number }[]>();
+  const copper = copperIndex(board);
+  const onStrip = new Map<number, { hole: number; group: number }[]>();
   for (const p of pins) {
-    const at = holeAt(board, p.hole);
-    const line = onStrip.get(lineOf(p.hole)) ?? [];
-    line.push({ at, group: p.group });
-    onStrip.set(lineOf(p.hole), line);
+    const strip = copper.strip[p.hole] ?? -1;
+    if (strip >= 0) {
+      const list = onStrip.get(strip) ?? [];
+      list.push({ hole: p.hole, group: p.group });
+      onStrip.set(strip, list);
+    }
   }
+  const along = (hole: number) => copper.along[hole] ?? 0;
   const cuts: Cut[] = [];
   const gapAfter = new Uint8Array(count);
-  for (const line of [...onStrip.keys()].sort((x, y) => x - y)) {
-    const sorted = (onStrip.get(line) ?? []).sort((x, y) => along(x.at) - along(y.at));
+  for (const strip of [...onStrip.keys()].sort((x, y) => x - y)) {
+    const sorted = (onStrip.get(strip) ?? []).sort((x, y) => along(x.hole) - along(y.hole));
     for (let i = 0; i + 1 < sorted.length; i++) {
       const left = sorted[i];
       const right = sorted[i + 1];
       // Equal positions are the same hole: nothing can separate them.
-      if (left && right && left.group !== right.group && along(left.at) !== along(right.at)) {
-        cuts.push({ id: newId(), kind: 'gap', at: left.at });
-        gapAfter[holeIndex(board, left.at)] = 1;
+      if (left && right && left.group !== right.group && left.hole !== right.hole) {
+        cuts.push({ id: newId(), kind: 'gap', at: holeAt(board, left.hole) });
+        gapAfter[left.hole] = 1;
       }
     }
   }
@@ -117,9 +117,9 @@ export function routeForPlacement(
   // --- Pieces of copper, joined inside parts -------------------------------
   const pieces = new UnionFind(count);
   for (let i = 0; i < count; i++) {
-    const next = nextAlongStrip(board, holeAt(board, i));
-    if (!gapAfter[i] && isOnBoard(board, next)) {
-      pieces.union(i, holeIndex(board, next));
+    const next = copper.next[i] ?? -1;
+    if (!gapAfter[i] && next >= 0) {
+      pieces.union(i, next);
     }
   }
   for (const component of doc.components) {

@@ -1,5 +1,6 @@
 import { resolvePins } from '../derive/pins';
 import { MAX_BOARD_SIZE } from '../file/format';
+import { nextAlongStrip, prevAlongStrip } from '../model/board';
 import type { BoardDocument, ComponentInstance, Cut, Wire } from '../model/document';
 import {
   defaultParams,
@@ -249,8 +250,11 @@ export function removeLine(
 
 function cutsAfterRemoval(doc: BoardDocument, axis: LineAxis, index: number): Cut[] {
   const f = (v: number) => (v > index ? v - 1 : v);
-  // Strips run across the removed line when they run along the axis.
-  const across = (doc.board.stripDirection === 'horizontal') === (axis === 'col');
+  // Whether the strip through a hole runs across the removed line (along the axis).
+  const across = (p: GridPos) => {
+    const n = nextAlongStrip(doc.board, p) ?? prevAlongStrip(doc.board, p);
+    return n !== undefined && along(axis, n) !== along(axis, p);
+  };
   const isLast = index === sizeOf(doc, axis) - 1;
   const key = (p: GridPos) => `${p.col},${p.row}`;
   const before = (p: GridPos) => withAxis(axis, p, index - 1);
@@ -264,7 +268,7 @@ function cutsAfterRemoval(doc: BoardDocument, axis: LineAxis, index: number): Cu
     const v = along(axis, cut.at);
     if (v !== index) {
       // A gap in front of the removed last line would end up at the strip end.
-      if (cut.kind === 'gap' && across && isLast && v === index - 1) {
+      if (cut.kind === 'gap' && across(cut.at) && isLast && v === index - 1) {
         continue;
       }
       const at = mapPos(axis, cut.at, f);
@@ -273,7 +277,7 @@ function cutsAfterRemoval(doc: BoardDocument, axis: LineAxis, index: number): Cu
     }
     // On the removed line: if the strip runs across it and holes remain on
     // both sides, keep the separation as a gap in front of the line.
-    if (across && index > 0 && !isLast && !gaps.has(key(before(cut.at)))) {
+    if (across(cut.at) && index > 0 && !isLast && !gaps.has(key(before(cut.at)))) {
       gaps.add(key(before(cut.at)));
       result.push({ id: cut.id, kind: 'gap', at: before(cut.at) });
     }

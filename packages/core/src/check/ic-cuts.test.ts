@@ -8,8 +8,8 @@ import { type GridPos, ROTATIONS, type Rotation } from '../model/grid';
 import { cutStripsUnderIcs, icCutPositions, icRowsShorted } from './ic-cuts';
 import { checkLayout } from './layout';
 
-const H: Board = { cols: 20, rows: 20, stripDirection: 'horizontal' };
-const V: Board = { ...H, stripDirection: 'vertical' };
+const H: Board = { cols: 20, rows: 20, type: 'stripboard', stripDirection: 'horizontal' };
+const V: Board = { ...H, type: 'stripboard', stripDirection: 'vertical' };
 
 function withDip(board: Board, rotation: Rotation, pins = 8, at: GridPos = { col: 8, row: 8 }) {
   const empty = createEmptyDocument(board);

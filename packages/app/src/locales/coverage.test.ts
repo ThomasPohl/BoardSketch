@@ -1,5 +1,6 @@
 import {
   type BandColor,
+  type BoardType,
   BUILTIN_FOOTPRINTS,
   type ConflictKind,
   type FileError,
@@ -15,6 +16,7 @@ const _conflicts: Record<ConflictKind, string> = en.conflict;
 const _categories: Record<FootprintCategory, string> = en.footprint.category;
 const _fileErrors: Record<FileError['kind'], string> = en.notice.fileError;
 const _bandColors: Record<BandColor, string> = en.resistor.color;
+const _boardTypes: Record<BoardType, string> = en.board.typeHint;
 const _schematicWarnings: Record<SchematicWarningKind, string> = en.schematic.warning;
 
 describe('translations', () => {

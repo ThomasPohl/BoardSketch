@@ -10,7 +10,12 @@ import { searchPlacements } from './placement';
 import { planPieces } from './split';
 
 const pos = (col: number, row: number): GridPos => ({ col, row });
-const empty = createEmptyDocument({ cols: 20, rows: 14, stripDirection: 'horizontal' });
+const empty = createEmptyDocument({
+  cols: 20,
+  rows: 14,
+  type: 'stripboard',
+  stripDirection: 'horizontal',
+});
 const none: ReadonlySet<string> = new Set();
 
 function counter() {

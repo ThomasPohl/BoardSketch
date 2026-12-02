@@ -46,7 +46,12 @@ export interface DocumentState {
   reset(doc: BoardDocument): void;
 }
 
-export const DEFAULT_BOARD: Board = { cols: 30, rows: 20, stripDirection: 'horizontal' };
+export const DEFAULT_BOARD: Board = {
+  cols: 30,
+  rows: 20,
+  type: 'stripboard',
+  stripDirection: 'horizontal',
+};
 
 export function createDocumentStore(initial: BoardDocument = createEmptyDocument(DEFAULT_BOARD)) {
   return createStore<DocumentState>()((set, get) => {
