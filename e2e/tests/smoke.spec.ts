@@ -3,7 +3,7 @@ import { expect, type Page, test } from '@playwright/test';
 /** Runs a command from the File menu in the header. */
 async function fileMenu(page: Page, item: string) {
   await page.getByRole('button', { name: 'File' }).click();
-  await page.getByRole('button', { name: item }).click();
+  await page.getByRole('button', { name: item, exact: true }).click();
 }
 
 test.beforeEach(async ({ page }) => {
