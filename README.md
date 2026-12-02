@@ -6,7 +6,7 @@ BoardSketch keeps pins in the data model, derives occupancy and nets from it and
 
 **Try it:** <https://thomaspohl.github.io/BoardSketch/> – runs entirely in the browser, nothing is uploaded.
 
-> **Status:** early development. The core editor works; file format and features may still change.
+> **Status:** beta, under active development. All core features are in place. The file format is versioned, and older files are migrated automatically when opened. New features may still change.
 
 ## Features
 
