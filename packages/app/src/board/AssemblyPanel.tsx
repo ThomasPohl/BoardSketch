@@ -3,6 +3,7 @@ import {
   assemblySteps,
   type BoardDocument,
   colorCodeOf,
+  libraryOf,
   resistorAxial,
   stepKey,
 } from '@board-sketch/core';
@@ -67,7 +68,7 @@ function instruction(
           detail += ` · ${t('resistor.code')}: ${bands}`;
         }
       }
-      return { title: `${name} · ${footprintName(t, c.footprint)}`, detail };
+      return { title: `${name} · ${footprintName(t, c.footprint, libraryOf(doc))}`, detail };
     }
   }
 }

@@ -1,4 +1,4 @@
-import { holeLabel, netAt } from '@board-sketch/core';
+import { holeLabel, libraryOf, netAt } from '@board-sketch/core';
 import { useTranslation } from 'react-i18next';
 import { footprintName } from '../i18n/names';
 import { useDerived } from '../store/derived';
@@ -24,7 +24,7 @@ export function StatusBar() {
 
   let netText = t('status.noHole');
   if (tool === 'place' && placeFootprint) {
-    netText = `${t('tool.place')}: ${footprintName(t, placeFootprint)} · ${t('tool.rotateHint')}`;
+    netText = `${t('tool.place')}: ${footprintName(t, placeFootprint, libraryOf(doc))} · ${t('tool.rotateHint')}`;
   } else if (tool === 'paste') {
     netText = `${t('tool.paste')} · ${t('tool.pasteHint')}`;
   } else if (hole) {

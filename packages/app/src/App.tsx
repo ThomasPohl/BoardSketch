@@ -20,6 +20,7 @@ import { useClipboard } from './hooks/useClipboard';
 import { useFileCommands } from './hooks/useFileCommands';
 import { useKeyboardShortcuts } from './hooks/useKeyboardShortcuts';
 import { LANGUAGES } from './i18n';
+import { FootprintEditorDialog } from './panels/FootprintEditor';
 import { Inspector } from './panels/Inspector';
 import { PartPicker } from './panels/PartPicker';
 import { SchematicView } from './schematic/SchematicView';
@@ -39,6 +40,7 @@ export function App() {
   const mainView = useUiStore((s) => s.mainView);
   const assembly = useUiStore((s) => s.assembly);
   const shortcutHelp = useUiStore((s) => s.shortcutHelp);
+  const footprintEditor = useUiStore((s) => s.footprintEditor);
   const files = useFileCommands();
   const netlist = useNetlistImport();
   useKeyboardShortcuts(files);
@@ -184,6 +186,9 @@ export function App() {
       <StatusBar />
 
       {shortcutHelp && <ShortcutHelpDialog />}
+      {footprintEditor && (
+        <FootprintEditorDialog key={footprintEditor.id ?? 'new'} id={footprintEditor.id} />
+      )}
     </div>
   );
 }

@@ -134,6 +134,11 @@ describe('file format', () => {
     }
   });
 
+  it('opens version 2 files unchanged', () => {
+    const result = parseRaw({ ...raw(), version: 2 });
+    expect(result.ok && result.file.document).toEqual(sampleDocument());
+  });
+
   it('migrates version 1 files to stripboard', () => {
     const v1 = raw();
     const { type: _type, ...board } = v1.document.board;

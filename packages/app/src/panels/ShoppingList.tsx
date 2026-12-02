@@ -3,8 +3,9 @@ import {
   type BomCsvRow,
   type BomLine,
   buildBom,
-  builtinLibrary,
   DIP_SOCKET,
+  type FootprintLibrary,
+  libraryOf,
   takesIcSocket,
   toCsv,
 } from '@board-sketch/core';
@@ -27,11 +28,11 @@ interface Row {
   readonly designators: string;
 }
 
-const partName = (t: TFunction, line: BomLine) =>
-  line.footprint === DIP_SOCKET ? t('bom.socket') : footprintName(t, line.footprint);
+const partName = (t: TFunction, line: BomLine, library: FootprintLibrary) =>
+  line.footprint === DIP_SOCKET ? t('bom.socket') : footprintName(t, line.footprint, library);
 
-function details(t: TFunction, line: BomLine): string {
-  const defs = builtinLibrary.get(line.footprint)?.params ?? [];
+function details(t: TFunction, line: BomLine, library: FootprintLibrary): string {
+  const defs = library.get(line.footprint)?.params ?? [];
   return line.params
     .map((p) => {
       const def = defs.find((d) => d.key === p.key) ?? { key: p.key };
@@ -44,14 +45,14 @@ function details(t: TFunction, line: BomLine): string {
 const cm = (lengthMm: number) => Math.ceil(lengthMm / 10);
 
 /** Parts first, then board and wire. */
-function rowsOf(t: TFunction, bom: Bom, language: string): Row[] {
+function rowsOf(t: TFunction, bom: Bom, language: string, library: FootprintLibrary): Row[] {
   const parts = bom.lines.map(
     (line): Row => ({
-      key: `${line.footprint}|${line.value}|${details(t, line)}|${line.designators[0] ?? ''}`,
+      key: `${line.footprint}|${line.value}|${details(t, line, library)}|${line.designators[0] ?? ''}`,
       quantity: String(line.quantity),
-      part: partName(t, line),
+      part: partName(t, line, library),
       value: line.value,
-      details: details(t, line),
+      details: details(t, line, library),
       designators: line.designators.join(', '),
     }),
   );
@@ -118,9 +119,10 @@ export function ShoppingList({ onClose }: { onClose: () => void }) {
     dialogRef.current?.showModal();
   }, []);
 
-  const bom = buildBom(doc, builtinLibrary, { icSockets });
-  const rows = rowsOf(t, bom, i18n.language);
-  const hasDip = doc.components.some((c) => takesIcSocket(builtinLibrary.get(c.footprint)));
+  const library = libraryOf(doc);
+  const bom = buildBom(doc, library, { icSockets });
+  const rows = rowsOf(t, bom, i18n.language, library);
+  const hasDip = doc.components.some((c) => takesIcSocket(library.get(c.footprint)));
   const name = fileName ? displayName(fileName) : t('file.defaultName');
   const title = `${t('bom.title')} – ${name}`;
   const partCount = bom.lines.reduce((n, l) => n + l.quantity, 0);

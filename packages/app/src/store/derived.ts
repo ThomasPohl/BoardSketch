@@ -1,6 +1,5 @@
 import {
   type BoardDocument,
-  builtinLibrary,
   checkLayout,
   compareWithReference,
   type DerivedModel,
@@ -8,6 +7,7 @@ import {
   extractNetlist,
   type LayoutHint,
   layoutSchematic,
+  libraryOf,
   type Netlist,
   type ReferenceCheck,
   type SchematicLayout,
@@ -43,7 +43,7 @@ const schematics = new WeakMap<BoardDocument, SchematicEntry>();
 
 /** Occupancy, conflicts and nets of a document version. */
 export function derivedOf(doc: BoardDocument): DerivedModel {
-  return cached(models, doc, () => derive(doc, builtinLibrary));
+  return cached(models, doc, () => derive(doc, libraryOf(doc)));
 }
 
 /** Netlist (net and pin names) of a document version. */

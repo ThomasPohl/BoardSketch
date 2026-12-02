@@ -12,6 +12,7 @@ BoardSketch keeps pins in the data model, derives occupancy and nets from it and
 
 - **Board:** any size; stripboard, perfboard (single pads), tripad (strips of three holes) or breadboard (columns of five on both sides of the channel, power rails along the edges); horizontal or vertical strips; component side and mirrored copper side view. Nets, cuts, checks and the optimizer follow the copper of the chosen board type
 - **Parts:** resistor, ceramic and electrolytic capacitor, trimmer, potentiometer, NTC, inductor (axial, radial), crystal, diode, LED, TO-92, TO-126, TO-220, DIP ICs (4–40 pins), pin header, terminal block, push button, Arduino Nano and ESP32 DevKit modules – parametric where it matters (pitch, pin count, size)
+- **Own footprints:** draw parts that are missing (relays, jacks, modules …) in a small editor – pins on the grid with numbers and names, a body from rectangles, circles and lines, category and designator. They are stored in the layout file, travel along when copying parts into another layout, update placed parts when changed, and can be exported and imported as `.footprint.json`
 - **Resistors:** colour bands drawn from the value (`220`, `4k7`, `4,7 kΩ`, `R47`, `1M5`), 4 or 5 bands, power rating from 1/8 to 2 W with real body sizes, standing mount at pitch 1–2, and a warning when the body does not fit the pitch
 - **Editing:** place, move, rotate, delete, rubber-band selection, strip cuts (knife or drill), wire bridges on either side, undo/redo, zoom and pan, keyboard shortcuts
 - **Checks:** live nets (hover or click a hole to highlight everything connected to it) and conflicts such as two pins in one hole or a pin on a drilled hole
@@ -68,6 +69,8 @@ What the rest of BoardSketch needs to know about a kind of part is declared as a
 - `dualInline`: the strips between the pin rows are cut automatically; optional IC socket in the shopping list.
 
 `library/traits.test.ts` checks every built-in footprint that declares a trait.
+
+Users can also draw their own footprints (`library/custom.ts`). These are stored in the document (`document.footprints`, ids start with `custom:`), have fixed pins and no parameters or traits. Code that looks up footprints takes the document's library from `libraryOf(doc)` instead of `builtinLibrary`, so custom footprints are drawn, placed, listed and checked like built-in ones.
 
 ## Languages
 

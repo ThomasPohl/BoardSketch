@@ -1,4 +1,4 @@
-import { holeKey, type Net, netAt, type Point } from '@board-sketch/core';
+import { holeKey, libraryOf, type Net, netAt, type Point } from '@board-sketch/core';
 import {
   type PointerEvent as ReactPointerEvent,
   useEffect,
@@ -82,6 +82,7 @@ export function BoardView({ title }: Props) {
   const assembly = useUiStore((s) => s.assembly);
 
   const { board } = doc;
+  const library = libraryOf(doc);
   const mirrored = view === 'bottom';
 
   // --- Net highlight -------------------------------------------------------
@@ -300,7 +301,7 @@ export function BoardView({ title }: Props) {
             {doc.components.map((c) => (
               <ComponentGraphic
                 key={c.id}
-                visual={visualOf(c)}
+                visual={visualOf(c, library)}
                 selected={selectedComponents.has(c.id)}
                 netPins={netPinsByComponent.get(c.id) ?? EMPTY}
                 problem={problems.has(c.id)}
@@ -334,7 +335,7 @@ export function BoardView({ title }: Props) {
                 {ghost.components.map((c) => (
                   <ComponentGraphic
                     key={c.id}
-                    visual={visualOf(c)}
+                    visual={visualOf(c, library)}
                     selected={false}
                     netPins={EMPTY}
                     problem={false}
@@ -373,7 +374,13 @@ export function BoardView({ title }: Props) {
         <LabelLayer board={board} mirrored={mirrored} />
         <g className="layer-component-labels">
           {doc.components.map((c) => (
-            <ComponentLabel key={c.id} component={c} board={board} mirrored={mirrored} />
+            <ComponentLabel
+              key={c.id}
+              component={c}
+              board={board}
+              mirrored={mirrored}
+              library={library}
+            />
           ))}
         </g>
         <LineControls board={board} mirrored={mirrored} onAsk={setRemoval} />

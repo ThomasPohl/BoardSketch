@@ -5,6 +5,7 @@ import {
   type ConflictKind,
   type FileError,
   type FootprintCategory,
+  type FootprintProblem,
   type SchematicWarningKind,
 } from '@board-sketch/core';
 import { describe, expect, it } from 'vitest';
@@ -17,6 +18,7 @@ const _categories: Record<FootprintCategory, string> = en.footprint.category;
 const _fileErrors: Record<FileError['kind'], string> = en.notice.fileError;
 const _bandColors: Record<BandColor, string> = en.resistor.color;
 const _boardTypes: Record<BoardType, string> = en.board.typeHint;
+const _footprintProblems: Record<FootprintProblem, string> = en.footprintEditor.problem;
 const _schematicWarnings: Record<SchematicWarningKind, string> = en.schematic.warning;
 
 describe('translations', () => {

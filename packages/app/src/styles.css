@@ -567,6 +567,19 @@ button.icon > svg.lucide {
   background: var(--bg);
 }
 
+.part-picker .custom-footprints button.edit {
+  width: auto;
+  flex: none;
+  color: var(--muted);
+}
+
+.part-picker .custom-footprints button.new {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  color: var(--muted);
+}
+
 .field {
   display: flex;
   flex-direction: column;
@@ -1324,6 +1337,7 @@ button.icon > svg.lucide {
 }
 
 .export-image::backdrop,
+.footprint-editor::backdrop,
 .line-remove::backdrop,
 .shopping-list::backdrop {
   background: rgb(0 0 0 / 0.35);
@@ -1870,4 +1884,88 @@ button.link {
 
 .variant-preview figure:not(:only-child) img {
   max-height: 28vh;
+}
+
+/* Footprint editor (panels/FootprintEditor.tsx) */
+.footprint-editor {
+  width: min(40rem, calc(100vw - 2rem));
+  max-height: calc(100vh - 2rem);
+  padding: 1rem 1.25rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--panel);
+  color: var(--fg);
+  font-size: 0.9rem;
+}
+
+.footprint-editor h2 {
+  margin: 0 0 0.75rem;
+  font-size: 1.1rem;
+}
+
+.footprint-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.75rem;
+}
+
+.footprint-tools fieldset {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  margin: 0 0 0.6rem;
+  border: none;
+  padding: 0;
+}
+
+.footprint-tools legend {
+  margin-bottom: 0.2rem;
+  color: var(--muted);
+}
+
+.footprint-tools button.active {
+  border-color: var(--selection);
+  background: var(--bg);
+}
+
+.footprint-canvas {
+  display: block;
+  width: 100%;
+  height: min(22rem, 45vh);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  touch-action: none;
+  user-select: none;
+  cursor: crosshair;
+}
+
+.footprint-canvas.tool-erase {
+  cursor: pointer;
+}
+
+.footprint-pin-ids text {
+  font-size: 0.35px;
+  fill: var(--muted);
+  pointer-events: none;
+}
+
+.footprint-pins {
+  margin: 0.75rem -0.4rem 0.25rem;
+  border-spacing: 0.4rem 0.15rem;
+}
+
+.footprint-pins th {
+  color: var(--muted);
+  font-weight: normal;
+  text-align: left;
+}
+
+.footprint-editor ul.warning {
+  margin: 0.5rem 0;
+  padding-left: 1.2rem;
+}
+
+.custom-footprint {
+  display: flex;
 }

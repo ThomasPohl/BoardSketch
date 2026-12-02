@@ -2,6 +2,7 @@ import { bodyAreas } from '../check/collision';
 import { derive } from '../derive/derive';
 import { internalLinks, resolvePins } from '../derive/pins';
 import { UnionFind } from '../derive/union-find';
+import { libraryOf } from '../library/custom';
 import { copperIndex, holeAt, holeIndex, isOnBoard } from '../model/board';
 import type { BoardDocument, Cut, Wire } from '../model/document';
 import type { GridPos } from '../model/grid';
@@ -138,7 +139,8 @@ export function routeForPlacement(
   }
 
   // --- Wires: spanning tree over the pieces of each net --------------------
-  const areas = doc.components.flatMap((c) => bodyAreas(c));
+  const library = libraryOf(doc);
+  const areas = doc.components.flatMap((c) => bodyAreas(c, library));
   const underBody = (hole: number): boolean => {
     const { col, row } = holeAt(board, hole);
     return areas.some((a) =>

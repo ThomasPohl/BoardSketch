@@ -3,6 +3,7 @@ import {
   type DerivedModel,
   GRID_PITCH_MM,
   type GridPos,
+  libraryOf,
   netAt,
   type Side,
 } from '@board-sketch/core';
@@ -69,6 +70,7 @@ function BoardImage({
   css: string;
 }) {
   const { board } = doc;
+  const library = libraryOf(doc);
   const content = options.content ?? 'all';
   const parts = content !== 'cut';
   const copper = content !== 'assembly';
@@ -101,7 +103,7 @@ function BoardImage({
             {doc.components.map((c) => (
               <ComponentGraphic
                 key={c.id}
-                visual={visualOf(c)}
+                visual={visualOf(c, library)}
                 selected={false}
                 netPins={netPins.get(c.id) ?? EMPTY}
                 problem={false}
@@ -115,7 +117,13 @@ function BoardImage({
       {parts && options.labels && (
         <g className="layer-component-labels">
           {doc.components.map((c) => (
-            <ComponentLabel key={c.id} component={c} board={board} mirrored={mirrored} />
+            <ComponentLabel
+              key={c.id}
+              component={c}
+              board={board}
+              mirrored={mirrored}
+              library={library}
+            />
           ))}
         </g>
       )}
