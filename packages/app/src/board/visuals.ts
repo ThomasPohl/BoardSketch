@@ -1,16 +1,22 @@
-import { type BodyShape, builtinLibrary, type ComponentInstance } from '@board-sketch/core';
+import type { BodyShape, ComponentInstance, FootprintLibrary } from '@board-sketch/core';
 import type { ComponentVisual } from './layers';
 
 /**
  * Body graphics per component instance, including value marks such as resistor
- * colour bands; instances are immutable, so this cache stays valid.
+ * colour bands. Instances and libraries are immutable (a document gets a new
+ * library when its custom footprints change), so these caches stay valid.
  */
-const visualCache = new WeakMap<ComponentInstance, ComponentVisual>();
+const visualCaches = new WeakMap<FootprintLibrary, WeakMap<ComponentInstance, ComponentVisual>>();
 
-export function visualOf(component: ComponentInstance): ComponentVisual {
+export function visualOf(component: ComponentInstance, library: FootprintLibrary): ComponentVisual {
+  let visualCache = visualCaches.get(library);
+  if (!visualCache) {
+    visualCache = new WeakMap();
+    visualCaches.set(library, visualCache);
+  }
   let visual = visualCache.get(component);
   if (!visual) {
-    const def = builtinLibrary.get(component.footprint);
+    const def = library.get(component.footprint);
     const body = def
       ? [
           ...def.build(component.params).body,

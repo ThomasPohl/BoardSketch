@@ -1,6 +1,7 @@
 import { builtinLibrary } from '../library/builtin';
+import { libraryOf } from '../library/custom';
 import type { BoardDocument, ComponentInstance } from '../model/document';
-import type { BodyShape } from '../model/footprint';
+import type { BodyShape, FootprintLibrary } from '../model/footprint';
 import { addPos, rotateOffset } from '../model/grid';
 import type { LayoutHint } from './hints';
 
@@ -40,8 +41,11 @@ const isSolid = (shape: BodyShape): shape is Extract<BodyShape, { kind: 'rect' |
  * unknown footprints. Rotations are multiples of 90°, so rectangles stay
  * axis-aligned.
  */
-export function bodyAreas(component: ComponentInstance): Area[] {
-  const def = builtinLibrary.get(component.footprint);
+export function bodyAreas(
+  component: ComponentInstance,
+  library: FootprintLibrary = builtinLibrary,
+): Area[] {
+  const def = library.get(component.footprint);
   if (!def) {
     return [];
   }
@@ -88,7 +92,8 @@ function overlap(a: Area, b: Area): boolean {
 
 /** Pairs of parts whose bodies overlap, one hint per pair (first part in document order). */
 export function overlappingBodies(doc: BoardDocument): LayoutHint[] {
-  const parts = doc.components.map((c) => ({ id: c.id, areas: bodyAreas(c) }));
+  const library = libraryOf(doc);
+  const parts = doc.components.map((c) => ({ id: c.id, areas: bodyAreas(c, library) }));
   const hints: LayoutHint[] = [];
   for (let i = 0; i < parts.length; i++) {
     for (let j = i + 1; j < parts.length; j++) {

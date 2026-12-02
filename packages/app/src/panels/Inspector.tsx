@@ -3,14 +3,15 @@ import {
   BOARD_TYPES,
   type Board,
   type BoardType,
-  builtinLibrary,
   type ComponentInstance,
   colorCode,
   copyItems,
   cutStripsUnderIcs,
   GRID_PITCH_MM,
   type GridPos,
+  isCustomFootprint,
   isSelectionEmpty,
+  libraryOf,
   NO_PART,
   needsIcCuts,
   netAt,
@@ -360,13 +361,14 @@ function ComponentSection({ component }: { component: ComponentInstance }) {
   const model = useDerived();
   const { apply } = documentStore.getState();
   const doc = useDocument();
-  const def = builtinLibrary.get(component.footprint);
+  const library = libraryOf(doc);
+  const def = library.get(component.footprint);
   const outdated = model.outdatedComponents.includes(component.id);
 
   return (
     <section>
       <h2>
-        {component.designator} · {footprintName(t, component.footprint)}
+        {component.designator} · {footprintName(t, component.footprint, library)}
       </h2>
       <CommitInput
         label={t('inspector.designator')}
@@ -389,7 +391,7 @@ function ComponentSection({ component }: { component: ComponentInstance }) {
             onChange={(e) => {
               const raw = e.target.value;
               const value = p.options?.find((o) => String(o) === raw) ?? raw;
-              apply((d) => setComponentParams(d, component.id, { [p.key]: value }, builtinLibrary));
+              apply((d) => setComponentParams(d, component.id, { [p.key]: value }, libraryOf(d)));
             }}
           >
             {(p.options ?? paramRange(p)).map((o) => (
@@ -421,13 +423,21 @@ function ComponentSection({ component }: { component: ComponentInstance }) {
           </button>
         </p>
       )}
+      {def && isCustomFootprint(def.id) && (
+        <button
+          type="button"
+          onClick={() => uiStore.getState().openFootprintEditor(component.footprint)}
+        >
+          {t('footprintEditor.edit')}
+        </button>
+      )}
       {!def && <p className="warning">{t('inspector.unknownFootprint')}</p>}
       {outdated && (
         <p className="warning">
           {t('inspector.outdated')}{' '}
           <button
             type="button"
-            onClick={() => apply((d) => refreshComponentPins(d, [component.id], builtinLibrary))}
+            onClick={() => apply((d) => refreshComponentPins(d, [component.id], libraryOf(d)))}
           >
             {t('inspector.refresh')}
           </button>

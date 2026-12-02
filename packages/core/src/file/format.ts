@@ -8,7 +8,15 @@ import type {
   StripDirection,
   Wire,
 } from '../model/document';
-import type { ParamValue, PinDef } from '../model/footprint';
+import type {
+  BodyShape,
+  CustomFootprint,
+  FootprintCategory,
+  ParamValue,
+  PinDef,
+  ShapeColor,
+  ShapeStyle,
+} from '../model/footprint';
 import { type GridPos, ROTATIONS, type Rotation } from '../model/grid';
 import type {
   ReferenceComponent,
@@ -22,8 +30,10 @@ export const FILE_FORMAT = 'boardsketch';
  * Version history:
  * 1. Stripboard only (`board.stripDirection`).
  * 2. `board.type` for other copper patterns (perfboard, tripad, breadboard).
+ * 3. Optional `document.footprints` (custom footprints). Older apps would drop
+ *    them silently and lose the user's drawings, so they must refuse the file.
  */
-export const FILE_VERSION = 2;
+export const FILE_VERSION = 3;
 export const FILE_EXTENSION = '.boardsketch.json';
 
 /** Largest board side accepted when loading. */
@@ -43,6 +53,8 @@ export const FILE_LIMITS = {
   wires: 20_000,
   cuts: 50_000,
   referenceComponents: 5_000,
+  footprints: 500,
+  shapesPerFootprint: 1_000,
   referenceNets: 20_000,
   nodesPerNet: 5_000,
 } as const;
@@ -104,6 +116,8 @@ export const MIGRATIONS: Readonly<Record<number, Migration>> = {
     }
     return { ...raw, document: { ...doc, board: { type: 'stripboard', ...doc.board } } };
   },
+  // Version 3 only adds an optional field.
+  2: (raw) => raw,
 };
 
 class Invalid extends Error {
@@ -266,6 +280,124 @@ function cut(v: unknown, path: string, ids: Set<string>): Cut {
   };
 }
 
+/** Body coordinates: fractions allowed, within reason. */
+const MAX_SHAPE_COORD = 1_000;
+
+function num(v: unknown, path: string, min = -MAX_SHAPE_COORD): number {
+  if (typeof v !== 'number' || !Number.isFinite(v) || v < min || v > MAX_SHAPE_COORD) {
+    throw new Invalid(path);
+  }
+  return v;
+}
+
+const SHAPE_STYLES: readonly ShapeStyle[] = ['body', 'mark', 'outline'];
+const SHAPE_COLOR_SET: Record<ShapeColor, true> = {
+  silver: true,
+  gold: true,
+  black: true,
+  brown: true,
+  red: true,
+  orange: true,
+  yellow: true,
+  green: true,
+  blue: true,
+  violet: true,
+  grey: true,
+  white: true,
+  beige: true,
+  lightblue: true,
+};
+const SHAPE_COLORS = Object.keys(SHAPE_COLOR_SET) as ShapeColor[];
+const CATEGORIES: readonly FootprintCategory[] = [
+  'passive',
+  'semiconductor',
+  'ic',
+  'connector',
+  'electromechanical',
+  'module',
+];
+
+/** Style and colour of a closed shape, only where set. */
+function paint(o: Raw, path: string): { style?: ShapeStyle; color?: ShapeColor } {
+  return {
+    ...(o.style === undefined ? {} : { style: oneOf(o.style, SHAPE_STYLES, `${path}.style`) }),
+    ...(o.color === undefined ? {} : { color: oneOf(o.color, SHAPE_COLORS, `${path}.color`) }),
+  };
+}
+
+function bodyShape(v: unknown, path: string): BodyShape {
+  const o = obj(v, path);
+  switch (oneOf(o.kind, ['rect', 'circle', 'line', 'text'] as const, `${path}.kind`)) {
+    case 'rect':
+      return {
+        kind: 'rect',
+        x: num(o.x, `${path}.x`),
+        y: num(o.y, `${path}.y`),
+        w: num(o.w, `${path}.w`, 0),
+        h: num(o.h, `${path}.h`, 0),
+        ...(o.r === undefined ? {} : { r: num(o.r, `${path}.r`, 0) }),
+        ...paint(o, path),
+      };
+    case 'circle':
+      return {
+        kind: 'circle',
+        cx: num(o.cx, `${path}.cx`),
+        cy: num(o.cy, `${path}.cy`),
+        r: num(o.r, `${path}.r`, 0),
+        ...paint(o, path),
+      };
+    case 'line':
+      return {
+        kind: 'line',
+        x1: num(o.x1, `${path}.x1`),
+        y1: num(o.y1, `${path}.y1`),
+        x2: num(o.x2, `${path}.x2`),
+        y2: num(o.y2, `${path}.y2`),
+      };
+    case 'text':
+      return {
+        kind: 'text',
+        x: num(o.x, `${path}.x`),
+        y: num(o.y, `${path}.y`),
+        text: str(o.text, `${path}.text`),
+      };
+  }
+}
+
+function customFootprint(v: unknown, path: string, ids: Set<string>): CustomFootprint {
+  const o = obj(v, path);
+  const id = uniqueId(o.id, `${path}.id`, ids);
+  if (!id.startsWith('custom:')) {
+    throw new Invalid(`${path}.id`);
+  }
+  const pinIds = new Set<string>();
+  const pins = arr(o.pins, `${path}.pins`, FILE_LIMITS.pinsPerComponent);
+  const body = arr(o.body, `${path}.body`, FILE_LIMITS.shapesPerFootprint);
+  return {
+    id,
+    name: str(o.name, `${path}.name`),
+    category: oneOf(o.category, CATEGORIES, `${path}.category`),
+    designatorPrefix: str(o.designatorPrefix, `${path}.designatorPrefix`),
+    pins: pins.map((p, i) => pin(p, `${path}.pins[${i}]`, pinIds)),
+    body: body.map((b, i) => bodyShape(b, `${path}.body[${i}]`)),
+  };
+}
+
+/** Custom footprints of a document or fragment; `undefined` if there are none. */
+function customFootprints(v: unknown, path: string): CustomFootprint[] | undefined {
+  if (v === undefined) {
+    return undefined;
+  }
+  const ids = new Set<string>();
+  const list = arr(v, path, FILE_LIMITS.footprints).map((f, i) =>
+    customFootprint(f, `${path}[${i}]`, ids),
+  );
+  return list.length > 0 ? list : undefined;
+}
+
+/** Spreads `footprints` only when there are any. */
+const withFootprints = (list: CustomFootprint[] | undefined) => (list ? { footprints: list } : {});
+
 function referenceNetlist(v: unknown): ReferenceNetlist {
   const path = 'document.reference';
   const o = obj(v, path);
@@ -311,7 +443,7 @@ export function validateDocument(v: unknown): BoardDocument {
 }
 
 /** The items of a document, without board and reference. */
-export type DocumentItems = Pick<BoardDocument, 'components' | 'wires' | 'cuts'>;
+export type DocumentItems = Pick<BoardDocument, 'components' | 'wires' | 'cuts' | 'footprints'>;
 
 function items(o: Raw, path: string): DocumentItems {
   const ids = new Set<string>();
@@ -322,6 +454,7 @@ function items(o: Raw, path: string): DocumentItems {
     components: components.map((c, i) => component(c, `${path}.components[${i}]`, ids)),
     wires: wires.map((w, i) => wire(w, `${path}.wires[${i}]`, ids)),
     cuts: cuts.map((c, i) => cut(c, `${path}.cuts[${i}]`, ids)),
+    ...withFootprints(customFootprints(o.footprints, `${path}.footprints`)),
   };
 }
 
@@ -388,5 +521,37 @@ export function parseFile(text: string, migrations = MIGRATIONS): ParseResult {
       return { ok: false, error: { kind: 'too-large' } };
     }
     throw e;
+  }
+}
+
+// --- Footprint files ---------------------------------------------------------
+
+/** A single custom footprint as a file, to reuse it in other projects. */
+export const FOOTPRINT_FILE_FORMAT = 'boardsketch-footprint';
+export const FOOTPRINT_FILE_VERSION = 1;
+export const FOOTPRINT_FILE_EXTENSION = '.footprint.json';
+
+export function serializeFootprint(footprint: CustomFootprint): string {
+  const file = { format: FOOTPRINT_FILE_FORMAT, version: FOOTPRINT_FILE_VERSION, footprint };
+  return `${JSON.stringify(file, null, 2)}\n`;
+}
+
+/** Reads a footprint file; `null` if it is not a valid one. */
+export function parseFootprint(text: string): CustomFootprint | null {
+  if (text.length > 1_000_000) {
+    return null;
+  }
+  try {
+    const raw = JSON.parse(text) as unknown;
+    if (
+      !isObject(raw) ||
+      raw.format !== FOOTPRINT_FILE_FORMAT ||
+      raw.version !== FOOTPRINT_FILE_VERSION
+    ) {
+      return null;
+    }
+    return customFootprint(raw.footprint, 'footprint', new Set());
+  } catch {
+    return null;
   }
 }

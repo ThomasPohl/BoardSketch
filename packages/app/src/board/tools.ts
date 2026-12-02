@@ -4,7 +4,6 @@ import {
   addWire,
   type Board,
   type BoardDocument,
-  builtinLibrary,
   type ComponentInstance,
   type Cut,
   createComponent,
@@ -19,6 +18,7 @@ import {
   isOnBoard,
   isSelected,
   itemsInRect,
+  libraryOf,
   mergeSelections,
   moveItems,
   netAt,
@@ -236,10 +236,11 @@ export const selectTool: ToolHandler = {
 
 /** The component the place tool would create at `position`, or `null`. */
 export function placementGhost(
+  doc: BoardDocument,
   ui: ToolPreviewInput['ui'],
   position: GridPos | null,
 ): ComponentInstance | null {
-  const def = ui.placeFootprint ? builtinLibrary.get(ui.placeFootprint) : undefined;
+  const def = ui.placeFootprint ? libraryOf(doc).get(ui.placeFootprint) : undefined;
   if (!def || !position) {
     return null;
   }
@@ -272,7 +273,8 @@ export function blockedPins(
 export const placeTool: ToolHandler = {
   down(ctx, { point }) {
     const ui = ctx.ui.getState();
-    const def = ui.placeFootprint ? builtinLibrary.get(ui.placeFootprint) : undefined;
+    const doc = ctx.documents.getState().history.present;
+    const def = ui.placeFootprint ? libraryOf(doc).get(ui.placeFootprint) : undefined;
     if (!def) {
       return null;
     }
@@ -295,7 +297,7 @@ export const placeTool: ToolHandler = {
   cancel: nothing,
 
   preview({ doc, model, ui }) {
-    const ghost = placementGhost(ui, ui.hover);
+    const ghost = placementGhost(doc, ui, ui.hover);
     if (!ghost) {
       return { ...NO_PREVIEW, hoverMarker: false };
     }

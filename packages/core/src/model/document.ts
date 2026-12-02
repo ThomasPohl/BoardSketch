@@ -1,4 +1,4 @@
-import type { ParamValues, PinDef } from './footprint';
+import type { CustomFootprint, ParamValues, PinDef } from './footprint';
 import type { GridPos, Rotation } from './grid';
 import type { ReferenceNetlist } from './reference';
 
@@ -83,6 +83,8 @@ export interface BoardDocument {
   readonly cuts: readonly Cut[];
   /** Netlist of the schematic the board is checked against (e.g. imported from KiCad). */
   readonly reference?: ReferenceNetlist;
+  /** Footprints drawn by the user; only stored when there are any. */
+  readonly footprints?: readonly CustomFootprint[];
 }
 
 export function createEmptyDocument(board: Board): BoardDocument {

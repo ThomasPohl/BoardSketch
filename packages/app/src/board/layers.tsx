@@ -8,6 +8,7 @@ import {
   type Conflict,
   type Cut,
   colLabel,
+  type FootprintLibrary,
   type GridPos,
   gapPartner,
   holeKey,
@@ -394,8 +395,11 @@ const mirrorAnchor = (anchor: PinLabel['anchor'], mirrored: boolean): PinLabel['
  * Pin labels are shown for ICs and transistor-like packages with three or
  * more legs, where the pinout is not obvious from the body.
  */
-export function showsPinNumbers(component: ComponentInstance): boolean {
-  const category = builtinLibrary.get(component.footprint)?.category;
+export function showsPinNumbers(
+  component: ComponentInstance,
+  library: FootprintLibrary = builtinLibrary,
+): boolean {
+  const category = library.get(component.footprint)?.category;
   return category === 'ic' || (category === 'semiconductor' && component.pins.length >= 3);
 }
 
@@ -407,10 +411,12 @@ export function ComponentLabel({
   component,
   board,
   mirrored,
+  library,
 }: {
   component: ComponentInstance;
   board: Board;
   mirrored: boolean;
+  library: FootprintLibrary;
 }) {
   const pins = resolvePins(component).map((p) => p.pos);
   if (pins.length === 0) {
@@ -431,7 +437,7 @@ export function ComponentLabel({
           {component.value}
         </text>
       )}
-      {showsPinNumbers(component) &&
+      {showsPinNumbers(component, library) &&
         pinLabels(component).map(({ pinId, text, pos, anchor }) => (
           <text
             key={pinId}

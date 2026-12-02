@@ -101,10 +101,13 @@ export {
   FILE_VERSION,
   type FileError,
   type FileMeta,
+  FOOTPRINT_FILE_EXTENSION,
   MAX_BOARD_SIZE,
   type ParseResult,
   parseFile,
+  parseFootprint,
   serializeFile,
+  serializeFootprint,
   validateDocument,
 } from './file/format';
 export {
@@ -118,6 +121,22 @@ export {
   resistorAxial,
   resistorGeometry,
 } from './library/builtin';
+export {
+  CUSTOM_PREFIX,
+  customFootprintDef,
+  FOOTPRINT_CATEGORIES,
+  type FootprintProblem,
+  footprintProblems,
+  isCustomFootprint,
+  isFootprintUsed,
+  libraryOf,
+  newCustomFootprint,
+  nextPinId,
+  normalizeFootprint,
+  removeCustomFootprint,
+  saveCustomFootprint,
+  togglePin,
+} from './library/custom';
 export {
   type BoxSide,
   BUILTIN_PARTS,
@@ -165,6 +184,7 @@ export {
 export {
   type BandColor,
   type BodyShape,
+  type CustomFootprint,
   createLibrary,
   defaultParams,
   type FootprintCategory,

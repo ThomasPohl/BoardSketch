@@ -118,6 +118,8 @@ export type FootprintSymbol =
 export interface FootprintDef {
   /** Also used as translation key (`footprint.<id>.name`). Never change a published id. */
   readonly id: string;
+  /** Name of a custom footprint (user data). Built-in footprints are named by translation. */
+  readonly name?: string;
   readonly category: FootprintCategory;
   /** "R", "C", "U", … */
   readonly designatorPrefix: string;
@@ -146,6 +148,23 @@ export interface FootprintDef {
    * colour bands), drawn on top of the body. Must not change pins.
    */
   valueMarks?(params: ParamValues, value: string | undefined): readonly BodyShape[];
+}
+
+/**
+ * A footprint drawn by the user and stored in the document, so files stay
+ * self-contained. It has no parameters: pins and body are fixed.
+ */
+export interface CustomFootprint {
+  /** Always starts with `custom:`, so it never clashes with a built-in id. */
+  readonly id: string;
+  /** User data, not translated. */
+  readonly name: string;
+  readonly category: FootprintCategory;
+  /** "K", "U", … */
+  readonly designatorPrefix: string;
+  /** Pin 1 (the first pin) sits at {0,0}. */
+  readonly pins: readonly PinDef[];
+  readonly body: readonly BodyShape[];
 }
 
 /** Footprints by id. */

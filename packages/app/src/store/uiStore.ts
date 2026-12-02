@@ -51,6 +51,8 @@ export interface UiState {
   readonly autoCutIc: boolean;
   /** The keyboard shortcut overview is open. */
   readonly shortcutHelp: boolean;
+  /** The footprint editor is open: for a custom footprint id, or `null` id for a new one. */
+  readonly footprintEditor: { readonly id: string | null } | null;
 
   setHover(pos: GridPos | null): void;
   setPinned(pos: GridPos | null): void;
@@ -68,6 +70,8 @@ export interface UiState {
   setAssembly(on: boolean): void;
   setAutoCutIc(on: boolean): void;
   setShortcutHelp(open: boolean): void;
+  openFootprintEditor(id: string | null): void;
+  closeFootprintEditor(): void;
 }
 
 const same = (a: GridPos | null, b: GridPos | null) => a === b || (!!a && !!b && samePos(a, b));
@@ -90,6 +94,7 @@ export function createUiStore() {
     assembly: false,
     autoCutIc: true,
     shortcutHelp: false,
+    footprintEditor: null,
     setHover(hover) {
       if (!same(hover, get().hover)) {
         set({ hover });
@@ -151,6 +156,12 @@ export function createUiStore() {
     },
     setShortcutHelp(shortcutHelp) {
       set({ shortcutHelp });
+    },
+    openFootprintEditor(id) {
+      set({ footprintEditor: { id } });
+    },
+    closeFootprintEditor() {
+      set({ footprintEditor: null });
     },
   }));
 }

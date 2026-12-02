@@ -1,12 +1,12 @@
 import {
   type Board,
   type BoardDocument,
-  builtinLibrary,
   colLabel,
   holeLabel,
   insertLine,
   type LineAxis,
   type LineEditResult,
+  libraryOf,
   removeLine,
   rowLabel,
   type Selection,
@@ -45,8 +45,8 @@ const sameAction = (a: LineAction | null, b: LineAction) => a !== null && keyOf(
 
 function run(doc: BoardDocument, a: LineAction): LineEditResult {
   return a.kind === 'insert'
-    ? insertLine(doc, a.axis, a.index, builtinLibrary)
-    : removeLine(doc, a.axis, a.index, builtinLibrary);
+    ? insertLine(doc, a.axis, a.index, libraryOf(doc))
+    : removeLine(doc, a.axis, a.index, libraryOf(doc));
 }
 
 /** Applies the action as one undo step. Hover and pinned net refer to holes that move. */
