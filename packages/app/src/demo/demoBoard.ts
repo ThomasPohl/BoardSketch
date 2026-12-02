@@ -25,7 +25,12 @@ const pos = (col: number, row: number): GridPos => ({ col, row });
  * strips cut between its pin rows; row M is cut as well to separate C1− and R2.
  */
 export function createDemoBoard(): BoardDocument {
-  let doc = createEmptyDocument({ cols: 30, rows: 20, stripDirection: 'horizontal' });
+  let doc = createEmptyDocument({
+    cols: 30,
+    rows: 20,
+    type: 'stripboard',
+    stripDirection: 'horizontal',
+  });
 
   const part = (
     def: FootprintDef,

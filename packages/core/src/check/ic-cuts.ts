@@ -1,5 +1,5 @@
 import { builtinLibrary } from '../library/builtin';
-import { isOnBoard, nextAlongStrip } from '../model/board';
+import { nextAlongStrip } from '../model/board';
 import type { Board, BoardDocument, ComponentInstance, Cut } from '../model/document';
 import { addPos, type GridPos, holeKey, rotateOffset } from '../model/grid';
 import type { LayoutHint } from './hints';
@@ -7,6 +7,8 @@ import type { LayoutHint } from './hints';
 /*
  * DIP ICs on stripboard: the strips running across an IC must be cut between
  * its two pin rows, otherwise opposite pins (1 and 8 of a DIP-8 …) are shorted.
+ * The same holds for any copper strip that joins both rows (e.g. a breadboard
+ * column when the IC is not placed across the channel).
  */
 
 /** Whether a footprint has two parallel pin rows whose strips need cutting (DIP). */
@@ -52,20 +54,21 @@ export function oppositePins(component: ComponentInstance): OppositePins[] {
   return pairs;
 }
 
-/** Holes from `a` to `b` along one strip, or null if they are not on a common strip line. */
+/** Holes from `a` to `b` along one strip (in strip order), or null if no strip joins them. */
 function stripPath(board: Board, a: GridPos, b: GridPos): GridPos[] | null {
-  const horizontal = board.stripDirection === 'horizontal';
-  if (horizontal ? a.row !== b.row : a.col !== b.col) {
-    return null;
-  }
-  const [first, last] = (horizontal ? a.col <= b.col : a.row <= b.row) ? [a, b] : [b, a];
-  const path: GridPos[] = [first];
-  let p = first;
-  while (holeKey(p) !== holeKey(last)) {
-    p = nextAlongStrip(board, p);
-    path.push(p);
-  }
-  return path;
+  const walk = (from: GridPos, to: GridPos): GridPos[] | null => {
+    const path: GridPos[] = [from];
+    let p: GridPos | undefined = from;
+    while (holeKey(p) !== holeKey(to)) {
+      p = nextAlongStrip(board, p);
+      if (!p) {
+        return null;
+      }
+      path.push(p);
+    }
+    return path;
+  };
+  return walk(a, b) ?? walk(b, a);
 }
 
 /**
@@ -74,7 +77,7 @@ function stripPath(board: Board, a: GridPos, b: GridPos): GridPos[] | null {
  */
 export function connectedByStrip(doc: BoardDocument, a: GridPos, b: GridPos): boolean {
   const path = stripPath(doc.board, a, b);
-  if (!path?.every((p) => isOnBoard(doc.board, p))) {
+  if (!path) {
     return false;
   }
   const drilled = new Set(doc.cuts.filter((c) => c.kind === 'hole').map((c) => holeKey(c.at)));

@@ -4,6 +4,7 @@ import { derive } from '../derive/derive';
 import { resolvePins } from '../derive/pins';
 import { createComponent } from '../edit/actions';
 import { dip, resistorAxial, to220 } from '../library/builtin';
+import { BOARD_TYPES } from '../model/board';
 import type { DerivedModel } from '../model/derived';
 import {
   type Board,
@@ -23,7 +24,7 @@ import {
   redundantWires,
 } from './layout';
 
-const H: Board = { cols: 20, rows: 12, stripDirection: 'horizontal' };
+const H: Board = { cols: 20, rows: 12, type: 'stripboard', stripDirection: 'horizontal' };
 const pos = (col: number, row: number): GridPos => ({ col, row });
 
 function place(
@@ -196,6 +197,7 @@ function isRedundantWire(doc: BoardDocument, index: number) {
 const arbBoard = fc.record({
   cols: fc.integer({ min: 1, max: 7 }),
   rows: fc.integer({ min: 1, max: 7 }),
+  type: fc.constantFrom(...BOARD_TYPES),
   stripDirection: fc.constantFrom('horizontal' as const, 'vertical' as const),
 });
 // Positions may lie just off the board, as in damaged or hand-edited files.

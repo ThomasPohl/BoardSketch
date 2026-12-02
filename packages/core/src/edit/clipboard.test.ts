@@ -28,7 +28,12 @@ let n = 0;
 const ids = () => `id${++n}`;
 
 function sample(): BoardDocument {
-  let doc = createEmptyDocument({ cols: 30, rows: 20, stripDirection: 'horizontal' });
+  let doc = createEmptyDocument({
+    cols: 30,
+    rows: 20,
+    type: 'stripboard',
+    stripDirection: 'horizontal',
+  });
   doc = place(doc, resistorAxial, 'r1', pos(4, 3), '220');
   doc = place(doc, capacitorCeramic, 'c1', pos(8, 5), '100n');
   return {
@@ -126,7 +131,12 @@ describe('pasteItems', () => {
   });
 
   it('pasted copies are electrically like the originals', () => {
-    let doc = createEmptyDocument({ cols: 40, rows: 10, stripDirection: 'vertical' });
+    let doc = createEmptyDocument({
+      cols: 40,
+      rows: 10,
+      type: 'stripboard',
+      stripDirection: 'vertical',
+    });
     doc = place(doc, dip, 'u1', pos(2, 2));
     const f = copyItems(doc, selectAll(doc));
     const out = pasteItems(doc, f, pos(20, 2), ids).doc;

@@ -1,8 +1,8 @@
 import { resolvePins } from '../derive/pins';
-import { isOnBoard, nextAlongStrip } from '../model/board';
+import { gapPartner, isOnBoard, nextAlongStrip, prevAlongStrip } from '../model/board';
 import type { Board, BoardDocument, ComponentInstance, Cut, Wire } from '../model/document';
 import type { Point, Rect } from '../model/geometry';
-import type { GridPos } from '../model/grid';
+import { type GridPos, samePos } from '../model/grid';
 import type { Selection } from './actions';
 
 export type HitItem =
@@ -45,7 +45,7 @@ export function cutCenter(board: Board, cut: Cut): Point {
   if (cut.kind === 'hole') {
     return { x: cut.at.col, y: cut.at.row };
   }
-  const next = nextAlongStrip(board, cut.at);
+  const next = gapPartner(board, cut.at);
   return { x: (cut.at.col + next.col) / 2, y: (cut.at.row + next.row) / 2 };
 }
 
@@ -137,21 +137,39 @@ export function mergeSelections(a: Selection, b: Selection): Selection {
   };
 }
 
+/** Whether the strip through `pos` runs along `axis` (`col`: horizontally). */
+function runsAlong(board: Board, pos: GridPos, axis: 'col' | 'row'): boolean {
+  const n = nextAlongStrip(board, pos) ?? prevAlongStrip(board, pos);
+  return n !== undefined && (axis === 'col' ? n.row === pos.row : n.col === pos.col);
+}
+
 /**
  * Cut the cut tool would create at a point: a knife gap when the pointer is
- * between two holes along the strip, otherwise a drilled hole. `null` off the board.
+ * between two holes joined by a strip, otherwise a drilled hole. `null` off
+ * the board and between two holes along a strip that no gap can separate
+ * (e.g. past the end of the strip).
  */
 export function cutTarget(board: Board, p: Point): Pick<Cut, 'kind' | 'at'> | null {
-  const horizontal = board.stripDirection === 'horizontal';
-  const along = horizontal ? p.x : p.y;
-  const across = Math.round(horizontal ? p.y : p.x) + 0;
-  const frac = along - Math.floor(along);
-  if (frac >= 0.3 && frac <= 0.7) {
-    const base = Math.floor(along) + 0;
-    const at = horizontal ? { col: base, row: across } : { col: across, row: base };
-    if (isOnBoard(board, at) && isOnBoard(board, nextAlongStrip(board, at))) {
+  const between = (v: number) => v - Math.floor(v) >= 0.3 && v - Math.floor(v) <= 0.7;
+  const pairs: { at: GridPos; after: GridPos; axis: 'col' | 'row' }[] = [];
+  if (between(p.x)) {
+    const at = { col: Math.floor(p.x) + 0, row: Math.round(p.y) + 0 };
+    pairs.push({ at, after: { col: at.col + 1, row: at.row }, axis: 'col' });
+  }
+  if (between(p.y)) {
+    const at = { col: Math.round(p.x) + 0, row: Math.floor(p.y) + 0 };
+    pairs.push({ at, after: { col: at.col, row: at.row + 1 }, axis: 'row' });
+  }
+  for (const { at, after } of pairs) {
+    const next = nextAlongStrip(board, at);
+    if (next && samePos(next, after)) {
       return { kind: 'gap', at };
     }
+  }
+  // Between two holes along a strip direction, but not on one strip: nothing to cut.
+  if (
+    pairs.some(({ at, after, axis }) => runsAlong(board, at, axis) || runsAlong(board, after, axis))
+  ) {
     return null;
   }
   const at = snap(p);

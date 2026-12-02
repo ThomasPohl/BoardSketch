@@ -58,7 +58,12 @@ describe('autosave', () => {
   });
 
   it('knows when a document is empty', () => {
-    const empty = createEmptyDocument({ cols: 5, rows: 5, stripDirection: 'horizontal' });
+    const empty = createEmptyDocument({
+      cols: 5,
+      rows: 5,
+      type: 'stripboard',
+      stripDirection: 'horizontal',
+    });
     expect(hasContent(empty)).toBe(false);
     expect(hasContent(createDemoBoard())).toBe(true);
   });

@@ -1,5 +1,5 @@
 import { resolvePins } from '../derive/pins';
-import { nextAlongStrip } from '../model/board';
+import { gapPartner } from '../model/board';
 import type { BoardDocument, ComponentInstance, Wire } from '../model/document';
 import { type GridPos, holeLabel } from '../model/grid';
 
@@ -74,7 +74,7 @@ export function assemblySteps(doc: BoardDocument): AssemblyStep[] {
   const components = [...doc.components].sort(compareComponents);
   return [
     ...cuts.map((c): AssemblyStep => {
-      const holes = c.kind === 'hole' ? [c.at] : [c.at, nextAlongStrip(doc.board, c.at)];
+      const holes = c.kind === 'hole' ? [c.at] : [c.at, gapPartner(doc.board, c.at)];
       return { kind: 'cut', id: c.id, holes: holes.map(holeLabel) };
     }),
     ...wires.map((w): AssemblyStep => {

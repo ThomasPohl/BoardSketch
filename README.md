@@ -1,6 +1,6 @@
 # BoardSketch
 
-Web-based open-source tool for laying out stripboard (Veroboard) circuits.
+Web-based open-source tool for laying out circuits on stripboard (Veroboard), perfboard, tripad boards and breadboards.
 
 BoardSketch keeps pins in the data model, derives occupancy and nets from it and highlights connected holes live while you design. Later versions will check your layout against a netlist (e.g. from KiCad).
 
@@ -10,14 +10,14 @@ BoardSketch keeps pins in the data model, derives occupancy and nets from it and
 
 ## Features
 
-- **Board:** any size, horizontal or vertical strips, component side and mirrored copper side view
+- **Board:** any size; stripboard, perfboard (single pads), tripad (strips of three holes) or breadboard (columns of five on both sides of the channel, power rails along the edges); horizontal or vertical strips; component side and mirrored copper side view. Nets, cuts, checks and the optimizer follow the copper of the chosen board type
 - **Parts:** resistor, ceramic and electrolytic capacitor, trimmer, potentiometer, NTC, inductor (axial, radial), crystal, diode, LED, TO-92, TO-126, TO-220, DIP ICs (4–40 pins), pin header, terminal block, push button, Arduino Nano and ESP32 DevKit modules – parametric where it matters (pitch, pin count, size)
 - **Resistors:** colour bands drawn from the value (`220`, `4k7`, `4,7 kΩ`, `R47`, `1M5`), 4 or 5 bands, power rating from 1/8 to 2 W with real body sizes, standing mount at pitch 1–2, and a warning when the body does not fit the pitch
 - **Editing:** place, move, rotate, delete, rubber-band selection, strip cuts (knife or drill), wire bridges on either side, undo/redo, zoom and pan, keyboard shortcuts
 - **Checks:** live nets (hover or click a hole to highlight everything connected to it) and conflicts such as two pins in one hole or a pin on a drilled hole
 - **Schematic:** drawn automatically from the board – press S or use the switch in the header. Power nets (GND, VCC) get power symbols, other nets are wired or labelled. Hovering a net highlights it in both views. Transistors, regulators and ICs get real symbols when their type is recognised from the value (`BC547`, `NE555`, `7805`, …) or chosen in the properties. Export as SVG, KiCad netlist (`.net`) or SPICE netlist (`.cir`), or print
 - **Shopping list:** bill of materials with equal parts merged, board size and wire lengths, optional IC sockets; tick off, copy as text, download as CSV or print
-- **Files:** save and open `.boardsketch.json` (versioned, readable JSON), saving straight back to the opened file in Chromium browsers (a download elsewhere), automatic backup in the browser
+- **Files:** save and open `.boardsketch.json` (versioned, readable JSON; older versions are migrated on opening), saving straight back to the opened file in Chromium browsers (a download elsewhere), automatic backup in the browser
 
 ### Keyboard shortcuts
 

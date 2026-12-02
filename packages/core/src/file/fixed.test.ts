@@ -5,7 +5,12 @@ import { createEmptyDocument } from '../model/document';
 import { validateDocument } from './format';
 
 const base = () => {
-  const doc = createEmptyDocument({ cols: 10, rows: 10, stripDirection: 'horizontal' });
+  const doc = createEmptyDocument({
+    cols: 10,
+    rows: 10,
+    type: 'stripboard',
+    stripDirection: 'horizontal',
+  });
   const c = createComponent(doc, resistorAxial, { id: 'r1', position: { col: 2, row: 2 } });
   return { ...doc, components: [c] };
 };

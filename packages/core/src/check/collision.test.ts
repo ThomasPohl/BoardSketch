@@ -8,7 +8,12 @@ import { bodyAreas, overlappingBodies } from './collision';
 import { checkLayout } from './layout';
 
 const pos = (col: number, row: number): GridPos => ({ col, row });
-const empty = createEmptyDocument({ cols: 30, rows: 20, stripDirection: 'horizontal' });
+const empty = createEmptyDocument({
+  cols: 30,
+  rows: 20,
+  type: 'stripboard',
+  stripDirection: 'horizontal',
+});
 
 function place(
   doc: BoardDocument,

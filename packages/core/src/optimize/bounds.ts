@@ -1,5 +1,5 @@
 import { resolvePins } from '../derive/pins';
-import { isOnBoard, nextAlongStrip } from '../model/board';
+import { nextAlongStrip } from '../model/board';
 import type { BoardDocument } from '../model/document';
 import type { GridPos } from '../model/grid';
 
@@ -16,7 +16,7 @@ export function usedPositions(doc: BoardDocument): GridPos[] {
     used.push(cut.at);
     if (cut.kind === 'gap') {
       const next = nextAlongStrip(doc.board, cut.at);
-      if (isOnBoard(doc.board, next)) {
+      if (next) {
         used.push(next);
       }
     }

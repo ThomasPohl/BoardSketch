@@ -29,7 +29,12 @@ function place(
 
 /** R1 and R2 in series on strip 5, D1 from strip 5 to strip 9. Strips are horizontal. */
 function board(): BoardDocument {
-  let doc = createEmptyDocument({ cols: 20, rows: 12, stripDirection: 'horizontal' });
+  let doc = createEmptyDocument({
+    cols: 20,
+    rows: 12,
+    type: 'stripboard',
+    stripDirection: 'horizontal',
+  });
   doc = place(doc, resistorAxial, 'r1', pos(2, 1), 'R1', '4k7'); // pins at rows 1 and 5
   doc = place(doc, resistorAxial, 'r2', pos(6, 5), 'R2', '10k'); // rows 5 and 9
   return doc;
@@ -134,7 +139,12 @@ describe('compareWithReference', () => {
 
 describe('pins and values', () => {
   it('maps KiCad diode numbering to A/K', () => {
-    const empty = createEmptyDocument({ cols: 5, rows: 5, stripDirection: 'horizontal' });
+    const empty = createEmptyDocument({
+      cols: 5,
+      rows: 5,
+      type: 'stripboard',
+      stripDirection: 'horizontal',
+    });
     const d = createComponent(empty, diodeAxial, { id: 'd', position: pos(0, 0) });
     expect(matchPin(d, { ref: 'D1', pin: '1' })).toBe('K');
     expect(matchPin(d, { ref: 'D1', pin: '2' })).toBe('A');

@@ -13,7 +13,12 @@ import { BUILTIN_FOOTPRINTS, builtinLibrary } from './builtin';
  * that every module reading them treats all footprints with a trait alike.
  */
 
-const empty = createEmptyDocument({ cols: 40, rows: 40, stripDirection: 'horizontal' });
+const empty = createEmptyDocument({
+  cols: 40,
+  rows: 40,
+  type: 'stripboard',
+  stripDirection: 'horizontal',
+});
 const place = (def: FootprintDef, value?: string) =>
   createComponent(empty, def, {
     id: def.id,

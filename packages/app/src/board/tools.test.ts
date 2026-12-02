@@ -23,7 +23,12 @@ import {
   type ToolOverlay,
 } from './tools';
 
-const board = { cols: 20, rows: 12, stripDirection: 'horizontal' as const };
+const board = {
+  cols: 20,
+  rows: 12,
+  type: 'stripboard' as const,
+  stripDirection: 'horizontal' as const,
+};
 const at = (x: number, y: number, additive = false): BoardPointer => ({
   point: { x, y },
   additive,

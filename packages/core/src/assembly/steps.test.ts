@@ -13,7 +13,12 @@ function place(doc: BoardDocument, def: FootprintDef, id: string, at: GridPos, d
 }
 
 function sample(): BoardDocument {
-  let doc = createEmptyDocument({ cols: 30, rows: 20, stripDirection: 'horizontal' });
+  let doc = createEmptyDocument({
+    cols: 30,
+    rows: 20,
+    type: 'stripboard',
+    stripDirection: 'horizontal',
+  });
   doc = place(doc, pinHeader, 'j1', pos(1, 1), 'J1');
   doc = place(doc, capacitorElectrolytic, 'c1', pos(5, 1), 'C1');
   doc = place(doc, resistorAxial, 'r10', pos(10, 1), 'R10');

@@ -14,7 +14,7 @@ import { cleanupLayout } from './cleanup';
 import { pinGroups, sameCircuit } from './connectivity';
 import { routeForPlacement } from './route';
 
-const H: Board = { cols: 20, rows: 12, stripDirection: 'horizontal' };
+const H: Board = { cols: 20, rows: 12, type: 'stripboard', stripDirection: 'horizontal' };
 const pos = (col: number, row: number): GridPos => ({ col, row });
 
 function counter() {
@@ -150,6 +150,7 @@ function randomDocument(seed: number): BoardDocument {
   const board: Board = {
     cols: 8 + next(10),
     rows: 6 + next(8),
+    type: 'stripboard',
     stripDirection: next(2) === 0 ? 'horizontal' : 'vertical',
   };
   const at = (): GridPos => pos(next(board.cols), next(board.rows));

@@ -13,7 +13,12 @@ import {
   toggleInSelection,
 } from './hit';
 
-const board = { cols: 10, rows: 10, stripDirection: 'horizontal' as const };
+const board = {
+  cols: 10,
+  rows: 10,
+  type: 'stripboard' as const,
+  stripDirection: 'horizontal' as const,
+};
 const pos = (col: number, row: number) => ({ col, row });
 
 // Resistor from (2,1) to (2,5), top wire (5,1)–(5,6), bottom wire (7,1)–(7,3),
@@ -75,7 +80,7 @@ describe('cutTarget', () => {
   });
 
   it('follows the strip direction', () => {
-    const v = { ...board, stripDirection: 'vertical' as const };
+    const v = { ...board, type: 'stripboard' as const, stripDirection: 'vertical' as const };
     expect(cutTarget(v, { x: 3.1, y: 2.5 })).toEqual({ kind: 'gap', at: pos(3, 2) });
     expect(cutTarget(v, { x: 3.5, y: 2 })).toEqual({ kind: 'hole', at: pos(4, 2) });
   });

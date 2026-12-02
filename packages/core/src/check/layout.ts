@@ -2,7 +2,7 @@ import { derive } from '../derive/derive';
 import { internalLinks, resolvePins } from '../derive/pins';
 import { UnionFind } from '../derive/union-find';
 import { type PinRole, resolvePart } from '../library/parts';
-import { holeAt, holeIndex, isOnBoard } from '../model/board';
+import { copperIndex, holeAt, holeIndex, isOnBoard } from '../model/board';
 import type { DerivedModel } from '../model/derived';
 import type { Board, BoardDocument, Cut } from '../model/document';
 import { type GridPos, holeKey, samePos } from '../model/grid';
@@ -139,14 +139,11 @@ function copperOf(doc: BoardDocument): Copper {
   return { drilled, gapAfter, strips };
 }
 
-/** Index of the next (`1`) or previous (`-1`) hole along the strip, if on the board. */
+/** Index of the next (`1`) or previous (`-1`) hole along the strip, if there is one. */
 function stripNeighbour(board: Board, i: number, step: 1 | -1): number | undefined {
-  const pos = holeAt(board, i);
-  const next =
-    board.stripDirection === 'horizontal'
-      ? { col: pos.col + step, row: pos.row }
-      : { col: pos.col, row: pos.row + step };
-  return isOnBoard(board, next) ? holeIndex(board, next) : undefined;
+  const copper = copperIndex(board);
+  const n = (step === 1 ? copper.next : copper.prev)[i] ?? -1;
+  return n < 0 ? undefined : n;
 }
 
 /**

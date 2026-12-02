@@ -2,12 +2,14 @@ import {
   addPos,
   type Board,
   type BodyShape,
+  boardStrips,
   builtinLibrary,
   type ComponentInstance,
   type Conflict,
   type Cut,
   colLabel,
   type GridPos,
+  gapPartner,
   holeKey,
   type Net,
   nextAlongStrip,
@@ -15,6 +17,7 @@ import {
   resolvePins,
   rotateOffset,
   rowLabel,
+  stripHoles,
   type Wire,
 } from '@board-sketch/core';
 import { memo } from 'react';
@@ -25,6 +28,8 @@ const EMPTY: ReadonlySet<string> = new Set();
 export const MARGIN = 1.2;
 const HOLE_RADIUS = 0.17;
 const STRIP_HALF_WIDTH = 0.4;
+/** Copper ring of a single pad (perfboard). */
+const PAD_RADIUS = 0.36;
 
 /** [0, 1, …, n - 1] */
 export function range(n: number): number[] {
@@ -35,15 +40,21 @@ export function range(n: number): number[] {
 export const displayCol = (board: Board, mirrored: boolean, col: number) =>
   mirrored ? board.cols - 1 - col : col;
 
-/** Substrate, copper strips and holes. Only re-renders when the board changes. */
+/** Substrate, copper (strips and single pads) and holes. Only re-renders when the board changes. */
 export const StaticLayer = memo(function StaticLayer({ board }: { board: Board }) {
-  const { cols, rows, stripDirection } = board;
+  const { cols, rows } = board;
+  const strips = boardStrips(board);
+  const onStrip = new Set(strips.flatMap((s) => stripHoles(s).map(holeKey)));
   const holes = [];
+  const pads = [];
   for (let row = 0; row < rows; row++) {
     for (let col = 0; col < cols; col++) {
-      holes.push(
-        <circle key={holeKey({ col, row })} className="hole" cx={col} cy={row} r={HOLE_RADIUS} />,
-      );
+      const key = holeKey({ col, row });
+      // Breadboards have no copper outside their strips; other boards have a pad on every hole.
+      if (board.type !== 'breadboard' && !onStrip.has(key)) {
+        pads.push(<circle key={key} className="strip" cx={col} cy={row} r={PAD_RADIUS} />);
+      }
+      holes.push(<circle key={key} className="hole" cx={col} cy={row} r={HOLE_RADIUS} />);
     }
   }
   return (
@@ -56,27 +67,21 @@ export const StaticLayer = memo(function StaticLayer({ board }: { board: Board }
         height={rows - 1 + 2 * MARGIN - 1}
       />
       <g className="strips">
-        {stripDirection === 'horizontal'
-          ? range(rows).map((row) => (
-              <rect
-                key={row}
-                className="strip"
-                x={-STRIP_HALF_WIDTH}
-                y={row - STRIP_HALF_WIDTH}
-                width={cols - 1 + 2 * STRIP_HALF_WIDTH}
-                height={2 * STRIP_HALF_WIDTH}
-              />
-            ))
-          : range(cols).map((col) => (
-              <rect
-                key={col}
-                className="strip"
-                x={col - STRIP_HALF_WIDTH}
-                y={-STRIP_HALF_WIDTH}
-                width={2 * STRIP_HALF_WIDTH}
-                height={rows - 1 + 2 * STRIP_HALF_WIDTH}
-              />
-            ))}
+        {strips.map((s) => {
+          const minCol = Math.min(s.from.col, s.to.col);
+          const minRow = Math.min(s.from.row, s.to.row);
+          return (
+            <rect
+              key={`${holeKey(s.from)}-${holeKey(s.to)}`}
+              className="strip"
+              x={minCol - STRIP_HALF_WIDTH}
+              y={minRow - STRIP_HALF_WIDTH}
+              width={Math.abs(s.to.col - s.from.col) + 2 * STRIP_HALF_WIDTH}
+              height={Math.abs(s.to.row - s.from.row) + 2 * STRIP_HALF_WIDTH}
+            />
+          );
+        })}
+        {pads}
       </g>
       <g className="holes">{holes}</g>
     </g>
@@ -119,7 +124,6 @@ export const CutLayer = memo(function CutLayer({
   selected?: ReadonlySet<string>;
   className?: string;
 }) {
-  const horizontal = board.stripDirection === 'horizontal';
   return (
     <g className={className}>
       {cuts.map((cut) => {
@@ -135,7 +139,8 @@ export const CutLayer = memo(function CutLayer({
             />
           );
         }
-        const next = nextAlongStrip(board, cut.at);
+        const next = gapPartner(board, cut.at);
+        const horizontal = next.row === cut.at.row;
         const cx = (cut.at.col + next.col) / 2;
         const cy = (cut.at.row + next.row) / 2;
         const long = 2 * STRIP_HALF_WIDTH + 0.08;
@@ -174,6 +179,9 @@ export function NetLayer({
   const blocked = new Set(cuts.map((c) => `${c.kind}:${holeKey(c.at)}`));
   const segments = net.holes.flatMap((h) => {
     const n = nextAlongStrip(board, h);
+    if (!n) {
+      return [];
+    }
     const connected =
       inNet.has(holeKey(n)) &&
       !blocked.has(`gap:${holeKey(h)}`) &&

@@ -1,6 +1,8 @@
 import {
   type BandColor,
+  BOARD_TYPES,
   type Board,
+  type BoardType,
   builtinLibrary,
   type ComponentInstance,
   colorCode,
@@ -187,6 +189,17 @@ function BoardSection({ board }: { board: Board }) {
           onCommit={(rows) => update({ rows })}
         />
       </div>
+      <label className="field">
+        <span>{t('board.type.label')}</span>
+        <select value={board.type} onChange={(e) => update({ type: e.target.value as BoardType })}>
+          {BOARD_TYPES.map((type) => (
+            <option key={type} value={type}>
+              {t(`board.type.${type}`)}
+            </option>
+          ))}
+        </select>
+      </label>
+      <p className="hint">{t(`board.typeHint.${board.type}`)}</p>
       <label className="field">
         <span>{t('board.stripDirection.label')}</span>
         <select

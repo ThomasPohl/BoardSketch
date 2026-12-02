@@ -23,7 +23,13 @@ import { LANGUAGES } from './i18n';
 import { Inspector } from './panels/Inspector';
 import { PartPicker } from './panels/PartPicker';
 import { SchematicView } from './schematic/SchematicView';
-import { DEFAULT_BOARD, documentStore, useCanRedo, useCanUndo } from './store/documentStore';
+import {
+  DEFAULT_BOARD,
+  documentStore,
+  useCanRedo,
+  useCanUndo,
+  useDocumentStore,
+} from './store/documentStore';
 import { uiStore, useUiStore } from './store/uiStore';
 
 export function App() {
@@ -39,6 +45,7 @@ export function App() {
   useClipboard();
 
   const { undo, redo } = documentStore.getState();
+  const boardType = useDocumentStore((s) => s.history.present.board.type);
 
   const replaceWith = (doc: BoardDocument) => replaceDocument(doc, files.confirmDiscard);
   const saveAs: MenuItem = {
@@ -159,7 +166,7 @@ export function App() {
       <main className="canvas">
         {mainView === 'board' ? (
           <>
-            <BoardView title={t('board.title')} />
+            <BoardView title={t(`board.type.${boardType}`)} />
             {assembly && <AssemblyPanel />}
             <ReferenceCheckPanel />
             <LayoutHints />

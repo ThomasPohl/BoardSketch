@@ -26,7 +26,12 @@ import {
   updateComponentLabels,
 } from './actions';
 
-const board = { cols: 20, rows: 10, stripDirection: 'horizontal' as const };
+const board = {
+  cols: 20,
+  rows: 10,
+  type: 'stripboard' as const,
+  stripDirection: 'horizontal' as const,
+};
 const empty = createEmptyDocument(board);
 const pos = (col: number, row: number) => ({ col, row });
 

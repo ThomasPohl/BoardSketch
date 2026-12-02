@@ -60,7 +60,7 @@ function rowsOf(t: TFunction, bom: Bom, language: string): Row[] {
     {
       key: 'board',
       quantity: '1',
-      part: t('bom.board'),
+      part: t(`board.type.${bom.board.type}`),
       value: '',
       details: t('bom.boardSize', {
         cols: bom.board.cols,

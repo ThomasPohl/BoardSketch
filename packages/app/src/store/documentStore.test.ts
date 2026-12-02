@@ -10,7 +10,12 @@ import {
 import { describe, expect, it } from 'vitest';
 import { createDocumentStore } from './documentStore';
 
-const board = { cols: 10, rows: 10, stripDirection: 'horizontal' as const };
+const board = {
+  cols: 10,
+  rows: 10,
+  type: 'stripboard' as const,
+  stripDirection: 'horizontal' as const,
+};
 const pos = (col: number, row: number) => ({ col, row });
 
 function setup() {

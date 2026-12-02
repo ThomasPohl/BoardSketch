@@ -1,5 +1,5 @@
 import { parseResistance } from '../library/resistor-code';
-import type { BoardDocument } from '../model/document';
+import type { BoardDocument, BoardType } from '../model/document';
 import type {
   FootprintCategory,
   FootprintDef,
@@ -39,6 +39,7 @@ export interface Bom {
   readonly lines: readonly BomLine[];
   /** Board size in holes and millimetres (outer hole distance plus one pitch). */
   readonly board: {
+    readonly type: BoardType;
     readonly cols: number;
     readonly rows: number;
     readonly widthMm: number;
@@ -163,10 +164,10 @@ export function buildBom(
         natural(a.designators[0] ?? '', b.designators[0] ?? ''),
     );
 
-  const { cols, rows } = doc.board;
+  const { type, cols, rows } = doc.board;
   return {
     lines,
-    board: { cols, rows, widthMm: cols * GRID_PITCH_MM, heightMm: rows * GRID_PITCH_MM },
+    board: { type, cols, rows, widthMm: cols * GRID_PITCH_MM, heightMm: rows * GRID_PITCH_MM },
     topWires: wireNeed(doc, 'top'),
     bottomWires: wireNeed(doc, 'bottom'),
     missingValues: doc.components

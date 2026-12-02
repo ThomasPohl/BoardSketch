@@ -11,7 +11,12 @@ import { arduinoNano, builtinLibrary, esp32DevKit, pushButton, to126 } from './b
 import { resolvePart } from './parts';
 
 const pos = (col: number, row: number): GridPos => ({ col, row });
-const empty = createEmptyDocument({ cols: 12, rows: 8, stripDirection: 'vertical' });
+const empty = createEmptyDocument({
+  cols: 12,
+  rows: 8,
+  type: 'stripboard',
+  stripDirection: 'vertical',
+});
 
 function withButton(doc: BoardDocument = empty): BoardDocument {
   return addComponent(doc, createComponent(doc, pushButton, { id: 'sw', position: pos(2, 2) }));
@@ -28,7 +33,12 @@ describe('push button', () => {
   });
 
   it('keeps the pairs apart across horizontal strips', () => {
-    const board = { cols: 12, rows: 8, stripDirection: 'horizontal' as const };
+    const board = {
+      cols: 12,
+      rows: 8,
+      type: 'stripboard' as const,
+      stripDirection: 'horizontal' as const,
+    };
     const model = derive(withButton(createEmptyDocument(board)));
     expect(netAt(model, pos(2, 2))?.id).not.toBe(netAt(model, pos(2, 4))?.id);
     const pins = netAt(model, pos(2, 2))?.pins ?? [];
@@ -66,7 +76,12 @@ describe('TO-126', () => {
 });
 
 describe('modules', () => {
-  const board = createEmptyDocument({ cols: 20, rows: 24, stripDirection: 'horizontal' });
+  const board = createEmptyDocument({
+    cols: 20,
+    rows: 24,
+    type: 'stripboard',
+    stripDirection: 'horizontal',
+  });
   const nano = createComponent(board, arduinoNano, { id: 'a1', position: pos(2, 2) });
   const withNano = addComponent(board, nano);
 

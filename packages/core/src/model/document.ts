@@ -5,10 +5,30 @@ import type { ReferenceNetlist } from './reference';
 export type Side = 'top' | 'bottom';
 export type StripDirection = 'horizontal' | 'vertical';
 
+/**
+ * Copper pattern on the bottom side:
+ * - `stripboard`: one strip per row (or column), cut where needed
+ * - `perfboard`: single pads, connected by solder bridges and wires
+ * - `tripad`: strips of three holes
+ * - `breadboard`: columns of five holes on both sides of a channel, plus power rails
+ */
+export type BoardType = 'stripboard' | 'perfboard' | 'tripad' | 'breadboard';
+
+/** A straight piece of copper that joins all holes from `from` to `to` (inclusive). */
+export interface CopperStrip {
+  readonly from: GridPos;
+  readonly to: GridPos;
+}
+
 export interface Board {
   readonly cols: number;
   readonly rows: number;
-  /** Applies to the whole board. */
+  /** The copper strips follow from the type, size and direction (see `boardStrips`). */
+  readonly type: BoardType;
+  /**
+   * Direction of the strips (stripboard, tripad) or of the power rails
+   * (breadboard). Also the preferred orientation for new parts.
+   */
   readonly stripDirection: StripDirection;
 }
 
@@ -44,7 +64,7 @@ export interface ComponentInstance {
 export type Cut =
   /** Drilled: copper around the hole removed. */
   | { readonly id: string; readonly kind: 'hole'; readonly at: GridPos }
-  /** Knife cut between `at` and the next hole in strip direction. */
+  /** Knife cut between `at` and the next hole along its strip. */
   | { readonly id: string; readonly kind: 'gap'; readonly at: GridPos };
 
 export interface Wire {

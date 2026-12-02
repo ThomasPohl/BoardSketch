@@ -1,4 +1,4 @@
-import { holeAt, holeIndex, isOnBoard, nextAlongStrip } from '../model/board';
+import { copperIndex, holeAt, holeIndex, isOnBoard } from '../model/board';
 import type { Conflict, DerivedModel, Net, Occupant } from '../model/derived';
 import type { BoardDocument } from '../model/document';
 import { type FootprintLibrary, samePins } from '../model/footprint';
@@ -106,16 +106,13 @@ export function derive(doc: BoardDocument, library?: FootprintLibrary): DerivedM
 
   // --- Connectivity -----------------------------------------------------
   const uf = new UnionFind(holeCount);
+  const { next } = copperIndex(board);
   for (let i = 0; i < holeCount; i++) {
     if (drilled[i] || gapAfter[i]) {
       continue;
     }
-    const next = nextAlongStrip(board, holeAt(board, i));
-    if (!isOnBoard(board, next)) {
-      continue;
-    }
-    const j = holeIndex(board, next);
-    if (!drilled[j]) {
+    const j = next[i] ?? -1;
+    if (j >= 0 && !drilled[j]) {
       uf.union(i, j);
     }
   }

@@ -32,7 +32,12 @@ function instance(
   extra: Partial<ComponentInstance> = {},
   params: ParamValues = {},
 ) {
-  const doc = createEmptyDocument({ cols: 10, rows: 10, stripDirection: 'horizontal' });
+  const doc = createEmptyDocument({
+    cols: 10,
+    rows: 10,
+    type: 'stripboard',
+    stripDirection: 'horizontal',
+  });
   return { ...createComponent(doc, def, { id: 'x', position: pos(1, 1), params }), ...extra };
 }
 
@@ -41,7 +46,12 @@ function instance(
  * R1 and the LED D1 hang between them, the transistor Q1 switches the LED.
  */
 function sampleBoard(): BoardDocument {
-  let doc = createEmptyDocument({ cols: 20, rows: 8, stripDirection: 'horizontal' });
+  let doc = createEmptyDocument({
+    cols: 20,
+    rows: 8,
+    type: 'stripboard',
+    stripDirection: 'horizontal',
+  });
   const part = (
     def: FootprintDef,
     id: string,
@@ -71,7 +81,12 @@ function sampleBoard(): BoardDocument {
  * be drawn on top of each other there.
  */
 function facingLabelsBoard(): BoardDocument {
-  let doc = createEmptyDocument({ cols: 13, rows: 5, stripDirection: 'horizontal' });
+  let doc = createEmptyDocument({
+    cols: 13,
+    rows: 5,
+    type: 'stripboard',
+    stripDirection: 'horizontal',
+  });
   const parts: [FootprintDef, string, number, number, Rotation, ParamValues, string?][] = [
     [dip, 'u1', 9, 1, 0, { pins: 8, rowSpacing: 3 }, 'LM393'],
     [resistorAxial, 'r1', 3, 3, 0, { pitch: 1 }, '27k'],
@@ -268,7 +283,12 @@ describe('netlist', () => {
 
   it('names power nets from part pins and reports split rails and shorts', () => {
     // Every hole isolated: only wires connect.
-    const board = { cols: 20, rows: 10, stripDirection: 'horizontal' as const };
+    const board = {
+      cols: 20,
+      rows: 10,
+      type: 'stripboard' as const,
+      stripDirection: 'horizontal' as const,
+    };
     let doc = createEmptyDocument(board);
     for (let col = 0; col < board.cols; col++) {
       for (let row = 0; row < board.rows; row++) {
@@ -310,7 +330,12 @@ describe('netlist', () => {
   });
 
   it('reports unconnected pins, generic symbols and pins off the board', () => {
-    let doc = createEmptyDocument({ cols: 6, rows: 4, stripDirection: 'horizontal' });
+    let doc = createEmptyDocument({
+      cols: 6,
+      rows: 4,
+      type: 'stripboard',
+      stripDirection: 'horizontal',
+    });
     doc = addComponent(doc, createComponent(doc, to92, { id: 'q', position: pos(0, 2) })); // pin 3 off board
     const nl = extractNetlist(doc, derive(doc));
     expect(nl.unconnected.map((n) => n.pinId)).toEqual(['1', '2', '3']);
@@ -349,7 +374,12 @@ describe('exports', () => {
   });
 
   it('writes a SPICE netlist with ground as node 0', () => {
-    let doc = createEmptyDocument({ cols: 20, rows: 12, stripDirection: 'horizontal' });
+    let doc = createEmptyDocument({
+      cols: 20,
+      rows: 12,
+      type: 'stripboard',
+      stripDirection: 'horizontal',
+    });
     doc = addComponent(
       doc,
       createComponent(doc, dip, { id: 'u1', position: pos(2, 2), value: 'NE555' }),
@@ -404,7 +434,12 @@ describe('layout', () => {
   });
 
   it('marks unconnected pins', () => {
-    let doc = createEmptyDocument({ cols: 6, rows: 4, stripDirection: 'horizontal' });
+    let doc = createEmptyDocument({
+      cols: 6,
+      rows: 4,
+      type: 'stripboard',
+      stripDirection: 'horizontal',
+    });
     doc = addComponent(doc, createComponent(doc, led, { id: 'd', position: pos(0, 0) }));
     const layout = layoutOf(doc);
     expect(layout.noConnects).toHaveLength(2);
@@ -417,7 +452,9 @@ describe('layout', () => {
   });
 
   it('copes with an empty board', () => {
-    const layout = layoutOf(createEmptyDocument({ cols: 5, rows: 5, stripDirection: 'vertical' }));
+    const layout = layoutOf(
+      createEmptyDocument({ cols: 5, rows: 5, type: 'stripboard', stripDirection: 'vertical' }),
+    );
     expect(layout.symbols).toEqual([]);
     expect(layout.bounds.w).toBeGreaterThan(0);
   });
@@ -451,6 +488,7 @@ const arbBoardDoc = fc
   .record({
     cols: fc.integer({ min: 4, max: 24 }),
     rows: fc.integer({ min: 4, max: 16 }),
+    type: fc.constant('stripboard' as const),
     stripDirection: fc.constantFrom('horizontal' as const, 'vertical' as const),
   })
   .chain((board) =>
