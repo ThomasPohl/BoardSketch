@@ -1,5 +1,5 @@
 import { resolvePins } from '../derive/pins';
-import { isOnBoard, nextAlongStrip, sameBoard } from '../model/board';
+import { isOnBoard, nextAlongStrip, sameBoard, takesSolderBlobs } from '../model/board';
 import type { Board, BoardDocument, ComponentInstance, Cut, Side, Wire } from '../model/document';
 import {
   defaultParams,
@@ -10,6 +10,7 @@ import {
 import {
   addPos,
   type GridPos,
+  isAdjacent,
   type Rotation,
   rotateClockwise,
   rotateOffset,
@@ -216,6 +217,39 @@ export function addWire(doc: BoardDocument, wire: Wire): BoardDocument {
   return { ...doc, wires: [...doc.wires, wire] };
 }
 
+/** Whether a wire is a solder blob between two holes (both orders). */
+function blobBetween(w: Wire, a: GridPos, b: GridPos): boolean {
+  return (
+    w.blob === true &&
+    ((samePos(w.from, a) && samePos(w.to, b)) || (samePos(w.from, b) && samePos(w.to, a)))
+  );
+}
+
+/**
+ * Adds a solder blob between two adjacent holes, or removes the one already there.
+ * Ignored for holes that are not adjacent, off the board, or on a board that is
+ * not soldered (breadboard). A blob is always on the copper side.
+ */
+export function toggleBlob(
+  doc: BoardDocument,
+  blob: { readonly id: string; readonly from: GridPos; readonly to: GridPos },
+): BoardDocument {
+  const existing = doc.wires.find((w) => blobBetween(w, blob.from, blob.to));
+  if (existing) {
+    return { ...doc, wires: doc.wires.filter((w) => w !== existing) };
+  }
+  if (
+    !takesSolderBlobs(doc.board) ||
+    !isAdjacent(blob.from, blob.to) ||
+    !isOnBoard(doc.board, blob.from) ||
+    !isOnBoard(doc.board, blob.to)
+  ) {
+    return doc;
+  }
+  const wire: Wire = { id: blob.id, from: blob.from, to: blob.to, side: 'bottom', blob: true };
+  return { ...doc, wires: [...doc.wires, wire] };
+}
+
 /**
  * Adds a cut, or removes it if the same kind of cut already exists there.
  * Gap cuts at the end of a strip (no next hole) and cuts off the board are ignored.
@@ -234,13 +268,14 @@ export function toggleCut(doc: BoardDocument, cut: Cut): BoardDocument {
   return { ...doc, cuts: [...doc.cuts, cut] };
 }
 
-/** Moves wires to the other board side. */
+/** Moves wires to the other board side. Solder blobs stay on the copper side. */
 export function setWireSide(doc: BoardDocument, ids: readonly string[], side: Side): BoardDocument {
   const set = new Set(ids);
-  if (!doc.wires.some((w) => set.has(w.id) && w.side !== side)) {
+  const moves = (w: Wire) => set.has(w.id) && w.side !== side && !w.blob;
+  if (!doc.wires.some(moves)) {
     return doc;
   }
-  return { ...doc, wires: doc.wires.map((w) => (set.has(w.id) ? { ...w, side } : w)) };
+  return { ...doc, wires: doc.wires.map((w) => (moves(w) ? { ...w, side } : w)) };
 }
 
 // --- Selection-wide actions ----------------------------------------------

@@ -19,6 +19,7 @@ const BOARD_CLASSES = [
   'labels',
   'cut-(gap|hole)',
   'wires?(-top|-bottom)?',
+  'blob',
   'layer-',
   'net-',
   'component',
@@ -33,7 +34,7 @@ const BOARD_CLASS = new RegExp(`\\.(${BOARD_CLASSES.join('|')})`);
 
 /** Interaction states that must not end up in a picture. */
 const INTERACTIVE =
-  /\.(selected|problem|ghost|band|conflict|fixed-mark|(cut|wire)-preview|hole-(hover|pinned))(?![\w-])|:hover/;
+  /\.(selected|problem|ghost|band|conflict|fixed-mark|(cut|wire|blob)-preview|hole-(hover|pinned))(?![\w-])|:hover/;
 
 /** Custom properties (`--name: value`) of the light `:root` rule. */
 export function lightVariables(rules: readonly CssRule[]): Map<string, string> {

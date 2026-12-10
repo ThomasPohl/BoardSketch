@@ -1,7 +1,7 @@
 import { type Fragment, type GridPos, type Rotation, type Side, samePos } from '@board-sketch/core';
 import { createStore, useStore } from 'zustand';
 
-export type Tool = 'select' | 'place' | 'paste' | 'cut' | 'wire';
+export type Tool = 'select' | 'place' | 'paste' | 'cut' | 'wire' | 'blob';
 
 /** What the main area shows. */
 export type MainView = 'board' | 'schematic';

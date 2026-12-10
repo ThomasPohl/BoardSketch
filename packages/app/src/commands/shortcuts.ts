@@ -8,6 +8,7 @@ import {
   rotateFragment,
   rotateItems,
   selectAll,
+  takesSolderBlobs,
 } from '@board-sketch/core';
 import type { DocumentState } from '../store/documentStore';
 import type { UiState } from '../store/uiStore';
@@ -79,7 +80,7 @@ export interface Shortcut {
 
 const HELP = {
   view: { id: 'view', keys: 'S', action: 'Switch between board and schematic' },
-  tools: { id: 'tools', keys: 'V / C / W', action: 'Select / cut / wire tool' },
+  tools: { id: 'tools', keys: 'V / C / W / B', action: 'Select / cut / wire / solder blob tool' },
   rotate: { id: 'rotate', keys: 'R', action: 'Rotate selection (or the part being placed)' },
   edit: { id: 'edit', keys: 'Del, arrow keys', action: 'Delete, move selection' },
   selectAll: { id: 'selectAll', keys: 'Ctrl+A', action: 'Select all' },
@@ -154,6 +155,10 @@ const switchView = ({ ui }: ShortcutContext): boolean =>
 function pickTool(tool: 'select' | 'cut' | 'wire') {
   return ({ ui }: ShortcutContext) => done(() => ui.setTool(tool));
 }
+
+/** Solder blob tool; breadboards are not soldered, so there the key does nothing. */
+const pickBlobTool = ({ doc, ui }: ShortcutContext): boolean =>
+  takesSolderBlobs(doc.history.present.board) && done(() => ui.setTool('blob'));
 
 /** All keyboard shortcuts; the first one that matches a key press runs. */
 export const SHORTCUTS: readonly Shortcut[] = [
@@ -240,6 +245,7 @@ export const SHORTCUTS: readonly Shortcut[] = [
   { keys: ['v'], boardOnly: true, help: HELP.tools, keepDefault: true, run: pickTool('select') },
   { keys: ['c'], boardOnly: true, help: HELP.tools, keepDefault: true, run: pickTool('cut') },
   { keys: ['w'], boardOnly: true, help: HELP.tools, keepDefault: true, run: pickTool('wire') },
+  { keys: ['b'], boardOnly: true, help: HELP.tools, keepDefault: true, run: pickBlobTool },
   {
     keys: ['+', '='],
     boardOnly: true,

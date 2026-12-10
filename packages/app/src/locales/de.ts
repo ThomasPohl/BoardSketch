@@ -141,6 +141,9 @@ export const de = {
     cutHint: 'Streifen trennen oder Löcher bohren (C)',
     wire: 'Brücke',
     wireHint: 'Drahtbrücken ziehen (W); in der Lötseitenansicht: Lötbrücken',
+    blob: 'Zinnbrücke',
+    blobHint: 'Zwei benachbarte Löcher mit Lötzinn verbinden (B): zwischen die Löcher klicken',
+    blobUnavailable: 'Zinnbrücken: nicht auf dem Breadboard, dort wird nicht gelötet',
     place: 'Platzieren',
     paste: 'Einfügen',
     pasteHint: 'Klick legt ab, R dreht, Esc bricht ab',
@@ -244,6 +247,8 @@ export const de = {
       wiresTop_other: '{{count}} Drahtbrücken oben',
       wiresBottom_one: '{{count}} Brücke auf der Kupferseite',
       wiresBottom_other: '{{count}} Brücken auf der Kupferseite',
+      blobs_one: '{{count}} Zinnbrücke',
+      blobs_other: '{{count}} Zinnbrücken',
       pins: 'Pins und Netze',
       unconnected: 'nicht verbunden',
     },
@@ -292,7 +297,7 @@ export const de = {
   },
   assembly: {
     buttonHint:
-      'Platine Schritt für Schritt aufbauen: Schnitte, Brücken, dann Bauteile von niedrig nach hoch',
+      'Platine Schritt für Schritt aufbauen: Schnitte, Brücken, Bauteile von niedrig nach hoch, dann Zinnbrücken',
     title: 'Bestücken',
     empty: 'Noch nichts aufzubauen.',
     progress: 'Schritt {{step}} von {{steps}} · {{done}} erledigt',
@@ -302,6 +307,9 @@ export const de = {
     bridge: 'Lötbrücke auf der Kupferseite von {{a}} nach {{b}}',
     bridgeHint: 'Blanker verzinnter Draht, flach auf die Streifen gelötet.',
     wire: 'Drahtbrücke von {{a}} nach {{b}}',
+    blob: 'Zinnbrücke zwischen {{a}} und {{b}}',
+    blobHint:
+      'Auf der Kupferseite Lötzinn über beide Lötaugen fließen lassen, bis sie verbunden sind.',
     pins: 'Pins: {{holes}}',
     previous: 'Zurück',
     next: 'Weiter',
@@ -520,7 +528,10 @@ export const de = {
       edit: { keys: 'Entf, Pfeiltasten', action: 'Auswahl löschen, verschieben' },
       rotate: { keys: 'R', action: 'Auswahl drehen (oder das Bauteil beim Platzieren)' },
       view: { keys: 'S', action: 'Zwischen Platine und Schaltplan wechseln' },
-      tools: { keys: 'V / C / W', action: 'Werkzeug Auswählen / Trennen / Brücke' },
+      tools: {
+        keys: 'V / C / W / B',
+        action: 'Werkzeug Auswählen / Trennen / Brücke / Zinnbrücke',
+      },
       zoom: { keys: '+ / − / 0', action: 'Vergrößern, verkleinern, ganze Platine' },
       escape: {
         keys: 'Esc',

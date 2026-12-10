@@ -28,7 +28,7 @@ function storage(): Storage | null {
 function focusStep(step: AssemblyStep | undefined) {
   documentStore.getState().select({
     components: step?.kind === 'component' ? [step.id] : [],
-    wires: step?.kind === 'wire' ? [step.id] : [],
+    wires: step?.kind === 'wire' || step?.kind === 'blob' ? [step.id] : [],
     cuts: step?.kind === 'cut' ? [step.id] : [],
   });
 }
@@ -53,6 +53,8 @@ function instruction(
         ? { title: t('assembly.bridge', { a: first, b: second }), detail: t('assembly.bridgeHint') }
         : { title: t('assembly.wire', { a: first, b: second }), detail: '' };
     }
+    case 'blob':
+      return { title: t('assembly.blob', { a: first, b: second }), detail: t('assembly.blobHint') };
     case 'component': {
       const c = doc.components.find((x) => x.id === step.id);
       if (!c) {

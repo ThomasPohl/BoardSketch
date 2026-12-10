@@ -3,6 +3,7 @@ import {
   addPos,
   addWire,
   type Board,
+  blobTarget,
   type BoardDocument,
   type ComponentInstance,
   type Cut,
@@ -29,6 +30,7 @@ import {
   samePos,
   selectionOf,
   snap,
+  toggleBlob,
   toggleCut,
   toggleInSelection,
   type Wire,
@@ -97,6 +99,8 @@ export interface ToolPreview {
   readonly cut: Cut | null;
   /** The wire a release would create. */
   readonly wire: { readonly from: GridPos; readonly to: GridPos; readonly side: Side } | null;
+  /** The solder blob a click would toggle. */
+  readonly blob: { readonly from: GridPos; readonly to: GridPos } | null;
   /** Mark the hole under the pointer. */
   readonly hoverMarker: boolean;
 }
@@ -106,6 +110,7 @@ export const NO_PREVIEW: ToolPreview = {
   blocked: [],
   cut: null,
   wire: null,
+  blob: null,
   hoverMarker: true,
 };
 
@@ -380,6 +385,27 @@ export const cutTool: ToolHandler = {
   },
 };
 
+// --- Solder blob -------------------------------------------------------------
+
+/** Click between two adjacent holes to add a solder blob there, or to remove it. */
+export const blobTool: ToolHandler = {
+  down(ctx, { point }) {
+    const store = ctx.documents.getState();
+    const target = blobTarget(store.history.present.board, point);
+    if (target) {
+      store.apply((doc) => toggleBlob(doc, { id: ctx.newId(), ...target }));
+    }
+    return null;
+  },
+  move: noDrag,
+  up: nothing,
+  cancel: nothing,
+
+  preview({ doc, pointer }) {
+    return { ...NO_PREVIEW, blob: pointer ? blobTarget(doc.board, pointer) : null };
+  },
+};
+
 // --- Wire --------------------------------------------------------------------
 
 /**
@@ -430,6 +456,7 @@ export const TOOLS: Readonly<Record<Tool, ToolHandler>> = {
   paste: pasteTool,
   cut: cutTool,
   wire: wireTool,
+  blob: blobTool,
 };
 
 /**

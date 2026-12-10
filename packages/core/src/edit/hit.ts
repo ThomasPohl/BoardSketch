@@ -1,5 +1,11 @@
 import { resolvePins } from '../derive/pins';
-import { gapPartner, isOnBoard, nextAlongStrip, prevAlongStrip } from '../model/board';
+import {
+  gapPartner,
+  isOnBoard,
+  nextAlongStrip,
+  prevAlongStrip,
+  takesSolderBlobs,
+} from '../model/board';
 import type { Board, BoardDocument, ComponentInstance, Cut, Wire } from '../model/document';
 import type { Point, Rect } from '../model/geometry';
 import { type GridPos, samePos } from '../model/grid';
@@ -174,4 +180,29 @@ export function cutTarget(board: Board, p: Point): Pick<Cut, 'kind' | 'at'> | nu
   }
   const at = snap(p);
   return isOnBoard(board, at) ? { kind: 'hole', at } : null;
+}
+
+/**
+ * The two holes a solder blob at a point would join: the pointer must be between
+ * two horizontally or vertically adjacent holes (30–70 % of the way) and level
+ * with them. `null` off the board, near a hole, diagonally between four holes,
+ * and on boards that are not soldered.
+ */
+export function blobTarget(
+  board: Board,
+  p: Point,
+): { readonly from: GridPos; readonly to: GridPos } | null {
+  if (!takesSolderBlobs(board)) {
+    return null;
+  }
+  const between = (v: number) => v - Math.floor(v) >= 0.3 && v - Math.floor(v) <= 0.7;
+  const betweenX = between(p.x);
+  if (betweenX === between(p.y)) {
+    return null;
+  }
+  const from = betweenX
+    ? { col: Math.floor(p.x) + 0, row: Math.round(p.y) + 0 }
+    : { col: Math.round(p.x) + 0, row: Math.floor(p.y) + 0 };
+  const to = betweenX ? { col: from.col + 1, row: from.row } : { col: from.col, row: from.row + 1 };
+  return isOnBoard(board, from) && isOnBoard(board, to) ? { from, to } : null;
 }

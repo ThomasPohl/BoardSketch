@@ -7,6 +7,11 @@ export function isOnBoard(board: Board, pos: GridPos): boolean {
   return pos.col >= 0 && pos.col < board.cols && pos.row >= 0 && pos.row < board.rows;
 }
 
+/** Whether holes can be joined by solder blobs: every board type that is soldered. */
+export function takesSolderBlobs(board: Board): boolean {
+  return board.type !== 'breadboard';
+}
+
 /** Linear index of a hole; only valid for positions on the board. */
 export function holeIndex(board: Board, pos: GridPos): number {
   return pos.row * board.cols + pos.col;

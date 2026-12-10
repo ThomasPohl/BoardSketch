@@ -206,6 +206,33 @@ export function NetLayer({
   );
 }
 
+/** Half the width of a solder blob, in grid units: a bit more than a pad. */
+const BLOB_RADIUS = 0.3;
+
+/** A solder blob: a rounded bar of solder over two adjacent holes. */
+export function BlobShape({
+  from,
+  to,
+  className,
+}: {
+  from: GridPos;
+  to: GridPos;
+  className?: string;
+}) {
+  const x = Math.min(from.col, to.col) - BLOB_RADIUS;
+  const y = Math.min(from.row, to.row) - BLOB_RADIUS;
+  return (
+    <rect
+      className={className}
+      x={x}
+      y={y}
+      width={Math.abs(to.col - from.col) + 2 * BLOB_RADIUS}
+      height={Math.abs(to.row - from.row) + 2 * BLOB_RADIUS}
+      rx={BLOB_RADIUS}
+    />
+  );
+}
+
 export function WireLayer({
   wires,
   side,
@@ -224,13 +251,23 @@ export function WireLayer({
         .map((w) => (
           <g
             key={w.id}
-            className={['wire', highlighted.has(w.id) && 'in-net', selected.has(w.id) && 'selected']
+            className={[
+              w.blob ? 'blob' : 'wire',
+              highlighted.has(w.id) && 'in-net',
+              selected.has(w.id) && 'selected',
+            ]
               .filter(Boolean)
               .join(' ')}
           >
-            <line x1={w.from.col} y1={w.from.row} x2={w.to.col} y2={w.to.row} />
-            <circle cx={w.from.col} cy={w.from.row} r={0.16} />
-            <circle cx={w.to.col} cy={w.to.row} r={0.16} />
+            {w.blob ? (
+              <BlobShape from={w.from} to={w.to} />
+            ) : (
+              <>
+                <line x1={w.from.col} y1={w.from.row} x2={w.to.col} y2={w.to.row} />
+                <circle cx={w.from.col} cy={w.from.row} r={0.16} />
+                <circle cx={w.to.col} cy={w.to.row} r={0.16} />
+              </>
+            )}
           </g>
         ))}
     </g>

@@ -1,5 +1,6 @@
-import { isDualInline } from '@board-sketch/core';
+import { isDualInline, takesSolderBlobs } from '@board-sketch/core';
 import {
+  Droplet,
   FlipHorizontal2,
   type LucideIcon,
   MousePointer2,
@@ -7,12 +8,13 @@ import {
   Spline,
   WandSparkles,
 } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { OptimizeDialog } from '../board/OptimizeDialog';
 import { fitView, zoomBy } from '../commands/zoom';
 import { zoomSchematic } from '../schematic/schematicCamera';
 import { useSchematic } from '../store/derived';
+import { useDocumentStore } from '../store/documentStore';
 import { LABEL_FROM_PINS, type Tool, uiStore, useUiStore } from '../store/uiStore';
 import { ZoomControls } from './ZoomControls';
 
@@ -22,6 +24,7 @@ const TOOLS: readonly { readonly id: RailTool; readonly Icon: LucideIcon }[] = [
   { id: 'select', Icon: MousePointer2 },
   { id: 'cut', Icon: Scissors },
   { id: 'wire', Icon: Spline },
+  { id: 'blob', Icon: Droplet },
 ];
 
 /**
@@ -37,6 +40,13 @@ export function BoardRail() {
   const ui = uiStore.getState();
   const [optimizing, setOptimizing] = useState(false);
   const bottom = view === 'bottom';
+  // Breadboards are not soldered: no solder blobs there.
+  const blobs = useDocumentStore((s) => takesSolderBlobs(s.history.present.board));
+  useEffect(() => {
+    if (!blobs && tool === 'blob') {
+      uiStore.getState().setTool('select');
+    }
+  }, [blobs, tool]);
   return (
     <div
       className="tool-rail"
@@ -54,7 +64,8 @@ export function BoardRail() {
                 className={tool === id ? 'icon active' : 'icon'}
                 aria-pressed={tool === id}
                 aria-label={t(`tool.${id}`)}
-                title={t(`tool.${id}Hint`)}
+                title={t(id === 'blob' && !blobs ? 'tool.blobUnavailable' : `tool.${id}Hint`)}
+                disabled={id === 'blob' && !blobs}
                 onClick={() => ui.setTool(id)}
               >
                 <Icon aria-hidden="true" />

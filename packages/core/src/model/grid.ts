@@ -30,6 +30,11 @@ export function samePos(a: GridPos, b: GridPos): boolean {
   return a.col === b.col && a.row === b.row;
 }
 
+/** Whether two holes are next to each other horizontally or vertically (not diagonally). */
+export function isAdjacent(a: GridPos, b: GridPos): boolean {
+  return Math.abs(a.col - b.col) + Math.abs(a.row - b.row) === 1;
+}
+
 /**
  * Rotates an offset clockwise around the origin.
  * `0 - x` instead of `-x` avoids producing `-0`.

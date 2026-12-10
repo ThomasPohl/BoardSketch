@@ -17,7 +17,7 @@ import type {
   ShapeColor,
   ShapeStyle,
 } from '../model/footprint';
-import { type GridPos, ROTATIONS, type Rotation } from '../model/grid';
+import { type GridPos, isAdjacent, ROTATIONS, type Rotation } from '../model/grid';
 import type {
   ReferenceComponent,
   ReferenceNet,
@@ -266,13 +266,21 @@ function component(v: unknown, path: string, ids: Set<string>): ComponentInstanc
 
 function wire(v: unknown, path: string, ids: Set<string>): Wire {
   const o = obj(v, path);
-  return {
+  const w: Wire = {
     id: uniqueId(o.id, `${path}.id`, ids),
     from: pos(o.from, `${path}.from`),
     to: pos(o.to, `${path}.to`),
     side: oneOf(o.side, ['top', 'bottom'] as const, `${path}.side`),
     ...opt('color', optStr(o.color, `${path}.color`)),
   };
+  if (!flag(o.blob, `${path}.blob`)) {
+    return w;
+  }
+  // A solder blob joins two adjacent holes on the copper side.
+  if (w.side !== 'bottom' || !isAdjacent(w.from, w.to)) {
+    throw new Invalid(`${path}.blob`);
+  }
+  return { ...w, blob: true };
 }
 
 function cut(v: unknown, path: string, ids: Set<string>): Cut {

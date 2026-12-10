@@ -9,7 +9,7 @@ import {
   type ParamDef,
   samePins,
 } from '../model/footprint';
-import { type GridPos, rotateOffset, samePos } from '../model/grid';
+import { type GridPos, isAdjacent, rotateOffset, samePos } from '../model/grid';
 import { EMPTY_SELECTION, type Selection } from './actions';
 
 /*
@@ -149,7 +149,15 @@ function mapComponents(
 const mapWire = (axis: LineAxis, w: Wire, f: (v: number) => number): Wire => {
   const from = mapPos(axis, w.from, f);
   const to = mapPos(axis, w.to, f);
-  return from === w.from && to === w.to ? w : { ...w, from, to };
+  if (from === w.from && to === w.to) {
+    return w;
+  }
+  // A solder blob stretched across a new line becomes a bare wire, so the circuit stays.
+  if (w.blob && !isAdjacent(from, to)) {
+    const { blob: _, ...wire } = w;
+    return { ...wire, from, to };
+  }
+  return { ...w, from, to };
 };
 
 /**

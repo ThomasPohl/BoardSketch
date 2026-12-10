@@ -76,6 +76,11 @@ export interface Wire {
   /** top = jumper wire (occupies holes), bottom = solder bridge on the copper side (does not). */
   readonly side: Side;
   readonly color?: string;
+  /**
+   * Solder blob: a drop of solder joining two orthogonally adjacent holes on the
+   * copper side, no wire. Only with `side: 'bottom'` and adjacent ends (see `toggleBlob`).
+   */
+  readonly blob?: true;
 }
 
 export interface BoardDocument {
