@@ -47,7 +47,7 @@ export interface Bom {
   };
   /** Insulated jumper wire on the component side. */
   readonly topWires: WireNeed;
-  /** Bare (tinned) wire for bridges on the copper side. */
+  /** Bare (tinned) wire for bridges on the copper side; solder blobs need no wire. */
   readonly bottomWires: WireNeed;
   /** Designators of parts without a value (cannot be bought like this). */
   readonly missingValues: readonly string[];
@@ -88,7 +88,7 @@ function valueKey(def: FootprintDef | undefined, value: string): string {
 }
 
 function wireNeed(doc: BoardDocument, side: 'top' | 'bottom'): WireNeed {
-  const wires = doc.wires.filter((w) => w.side === side);
+  const wires = doc.wires.filter((w) => w.side === side && !w.blob);
   const lengthMm = wires.reduce((sum, w) => {
     const holes = Math.hypot(w.to.col - w.from.col, w.to.row - w.from.row);
     return sum + holes * GRID_PITCH_MM + 2 * WIRE_END_MM;

@@ -6,12 +6,14 @@ import { type GridPos, holeLabel } from '../model/grid';
 /*
  * Assembly order: turns a layout into a build instruction. Cuts first (the
  * board is still flat), then wire bridges, then parts from the lowest to the
- * highest, so every part can be pressed flat against the board.
+ * highest, so every part can be pressed flat against the board. Solder blobs
+ * come last: they often join the legs of parts that are soldered by then.
  */
 
 export type AssemblyStep =
   | { readonly kind: 'cut'; readonly id: string; readonly holes: readonly string[] }
   | { readonly kind: 'wire'; readonly id: string; readonly holes: readonly string[] }
+  | { readonly kind: 'blob'; readonly id: string; readonly holes: readonly string[] }
   | { readonly kind: 'component'; readonly id: string; readonly holes: readonly string[] };
 
 /** Stable key of a step, e.g. for remembering which steps are done. */
@@ -66,11 +68,13 @@ const pinHoles = (c: ComponentInstance) => resolvePins(c).map((p) => p.pos);
 
 /**
  * All build steps in a sensible order: cuts (row by row), copper-side
- * bridges, top-side wires, then components by mounting height and designator.
+ * bridges, top-side wires, components by mounting height and designator,
+ * then solder blobs (row by row).
  */
 export function assemblySteps(doc: BoardDocument): AssemblyStep[] {
   const cuts = [...doc.cuts].sort((a, b) => compareHole(a.at, b.at));
-  const wires = [...doc.wires].sort(compareWires);
+  const wires = doc.wires.filter((w) => !w.blob).sort(compareWires);
+  const blobs = doc.wires.filter((w) => w.blob).sort(compareWires);
   const components = [...doc.components].sort(compareComponents);
   return [
     ...cuts.map((c): AssemblyStep => {
@@ -82,6 +86,9 @@ export function assemblySteps(doc: BoardDocument): AssemblyStep[] {
     }),
     ...components.map((c): AssemblyStep => {
       return { kind: 'component', id: c.id, holes: pinHoles(c).map(holeLabel) };
+    }),
+    ...blobs.map((w): AssemblyStep => {
+      return { kind: 'blob', id: w.id, holes: [w.from, w.to].map(holeLabel) };
     }),
   ];
 }

@@ -258,6 +258,37 @@ describe('cut tool', () => {
   });
 });
 
+describe('solder blob tool', () => {
+  it('toggles a blob between the two holes around the pointer and previews it', () => {
+    const t = setup();
+    t.setTool('blob');
+    const preview = TOOLS.blob.preview({
+      doc: t.doc(),
+      model: t.ctx.derived(t.doc()),
+      ui: t.ui.getState(),
+      pointer: { x: 4, y: 2.5 },
+      overlay: EMPTY_OVERLAY,
+    });
+    expect(preview.blob).toEqual({ from: { col: 4, row: 2 }, to: { col: 4, row: 3 } });
+
+    t.gestures.down(at(4, 2.5));
+    t.gestures.up(at(4, 2.5));
+    expect(t.doc().wires).toMatchObject([
+      { from: { col: 4, row: 2 }, to: { col: 4, row: 3 }, side: 'bottom', blob: true },
+    ]);
+
+    t.gestures.down(at(4, 2.5));
+    expect(t.doc().wires).toEqual([]);
+  });
+
+  it('does nothing on a breadboard', () => {
+    const t = setup(createEmptyDocument({ ...board, cols: 30, rows: 17, type: 'breadboard' }));
+    t.setTool('blob');
+    t.gestures.down(at(4, 2.5));
+    expect(t.doc().wires).toEqual([]);
+  });
+});
+
 describe('wire tool', () => {
   it('creates a wire by dragging from hole to hole, on the side being viewed', () => {
     const t = setup();

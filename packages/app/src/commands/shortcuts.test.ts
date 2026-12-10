@@ -52,7 +52,7 @@ describe('keyboard shortcuts', () => {
   });
 
   it('leaves board tools and zoom keys to the schematic', () => {
-    for (const key of ['v', 'c', 'w', '+', '=', '-', '0']) {
+    for (const key of ['v', 'c', 'w', 'b', '+', '=', '-', '0']) {
       expect(helpFor(press(key), 'schematic')).toBeUndefined();
       expect(helpFor(press(key), 'board')).toBeDefined();
     }

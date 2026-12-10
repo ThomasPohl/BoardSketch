@@ -45,6 +45,7 @@ export {
   setComponentPart,
   setComponentsFixed,
   setWireSide,
+  toggleBlob,
   toggleCut,
   updateComponentLabels,
 } from './edit/actions';
@@ -72,6 +73,7 @@ export {
   undo,
 } from './edit/history';
 export {
+  blobTarget,
   cutTarget,
   type HitItem,
   hitTest,
@@ -170,6 +172,7 @@ export {
   presetStrips,
   sameBoard,
   stripHoles,
+  takesSolderBlobs,
 } from './model/board';
 export type { Conflict, ConflictKind, DerivedModel, Net, Occupant } from './model/derived';
 export {
@@ -210,6 +213,7 @@ export {
   type HoleKey,
   holeKey,
   holeLabel,
+  isAdjacent,
   ROTATIONS,
   type Rotation,
   rotateOffset,

@@ -12,6 +12,7 @@ import { uiStore, useUiStore } from '../store/uiStore';
 import { panBy, viewBoxFor, zoomAt } from './camera';
 import { LineControls, LineRemoveDialog, type PendingRemoval } from './LineControls';
 import {
+  BlobShape,
   ComponentGraphic,
   ComponentLabel,
   ConflictLayer,
@@ -334,6 +335,9 @@ export function BoardView({ title }: Props) {
                   <circle key={holeKey(h)} className="ghost-bad" cx={h.col} cy={h.row} r={0.35} />
                 ))}
               </g>
+            )}
+            {preview.blob && (
+              <BlobShape from={preview.blob.from} to={preview.blob.to} className="blob-preview" />
             )}
             {preview.wire && (
               <line

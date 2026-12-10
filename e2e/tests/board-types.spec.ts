@@ -30,3 +30,32 @@ test('the board type switches the copper pattern', async ({ page }) => {
   await expect(board.locator('rect')).toHaveCount(2 * 5 + 17 * 5 + 2);
   await expect(board.locator('circle')).toHaveCount(4);
 });
+
+test('solder blobs join adjacent holes, but not on a breadboard', async ({ page }) => {
+  await page.goto('/');
+  const type = page.getByLabel('Board type');
+  await type.selectOption('perfboard');
+
+  // Pads are drawn row by row: the 6th and 7th pad of row D (30 columns per row)
+  const pads = page.locator('svg.board .layer-static .strips circle');
+  const a = await pads.nth(3 * 30 + 5).boundingBox();
+  const b = await pads.nth(3 * 30 + 6).boundingBox();
+  if (!a || !b) {
+    throw new Error('pads not found');
+  }
+  const between = {
+    x: (a.x + a.width / 2 + b.x + b.width / 2) / 2,
+    y: (a.y + a.height / 2 + b.y + b.height / 2) / 2,
+  };
+  const tool = page.getByRole('button', { name: 'Solder blob' });
+  await tool.click();
+  await page.mouse.click(between.x, between.y);
+  await expect(page.locator('svg.board .layer-wires .blob')).toHaveCount(1);
+
+  // Clicking the same spot again removes the blob
+  await page.mouse.click(between.x, between.y);
+  await expect(page.locator('svg.board .layer-wires .blob')).toHaveCount(0);
+
+  await type.selectOption('breadboard');
+  await expect(tool).toBeDisabled();
+});

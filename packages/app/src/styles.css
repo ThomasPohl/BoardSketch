@@ -25,6 +25,7 @@
   --pad: #b9b9b0;
   --wire: #c0392b;
   --wire-bottom: #8e6b2e;
+  --solder: #9ea3a8;
   --conflict: #e0245e;
   --selection: #2b7bd9;
   --sch-line: #1d1d1b;
@@ -59,6 +60,7 @@
     --pad: #d0d0c8;
     --wire: #ff6b5a;
     --wire-bottom: #d1a95c;
+    --solder: #c4c9ce;
     --conflict: #ff4f86;
     --selection: #5aa2ff;
     --sch-line: #e4e4de;
@@ -322,6 +324,7 @@ select.language {
 
 .board.tool-cut,
 .board.tool-wire,
+.board.tool-blob,
 .board.tool-place,
 .board.tool-paste {
   cursor: crosshair;
@@ -742,6 +745,31 @@ button.icon > svg.lucide {
 .wire-preview-bottom {
   stroke: var(--wire-bottom);
   stroke-dasharray: 0.3 0.15;
+}
+
+/* Solder blobs */
+.blob rect {
+  fill: var(--solder);
+  stroke: var(--wire-bottom);
+  stroke-width: 0.04;
+}
+
+.blob.in-net rect {
+  stroke: var(--net);
+  stroke-width: 0.1;
+}
+
+.blob.selected rect {
+  stroke: var(--selection);
+  stroke-width: 0.1;
+}
+
+.blob-preview {
+  fill: var(--solder);
+  fill-opacity: 0.6;
+  stroke: var(--hover);
+  stroke-width: 0.04;
+  pointer-events: none;
 }
 
 /* Net highlight */

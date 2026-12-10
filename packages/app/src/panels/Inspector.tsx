@@ -292,8 +292,10 @@ function NetSection({ hole }: { hole: GridPos }) {
     })
     .sort((a, b) => compareText(a.label, b.label));
   const wires = new Set(net.wires);
-  const top = doc.wires.filter((w) => wires.has(w.id) && w.side === 'top').length;
-  const bottom = doc.wires.filter((w) => wires.has(w.id) && w.side === 'bottom').length;
+  const inNet = doc.wires.filter((w) => wires.has(w.id));
+  const top = inNet.filter((w) => w.side === 'top').length;
+  const blobs = inNet.filter((w) => w.blob).length;
+  const bottom = inNet.length - top - blobs;
 
   return (
     <section className="net-info">
@@ -317,6 +319,7 @@ function NetSection({ hole }: { hole: GridPos }) {
           t('inspector.net.holes', { count: net.holes.length }),
           t('inspector.net.wiresTop', { count: top }),
           t('inspector.net.wiresBottom', { count: bottom }),
+          ...(blobs > 0 ? [t('inspector.net.blobs', { count: blobs })] : []),
         ].join(' · ')}
       </p>
     </section>
@@ -483,7 +486,8 @@ export function Inspector() {
     selection.components.length === 1 && selection.wires.length === 0 && selection.cuts.length === 0
       ? doc.components.find((c) => c.id === selection.components[0])
       : undefined;
-  const wires = doc.wires.filter((w) => selection.wires.includes(w.id));
+  // Solder blobs are always on the copper side: no side to choose.
+  const wires = doc.wires.filter((w) => selection.wires.includes(w.id) && !w.blob);
   const wireSide: Side | 'mixed' | null =
     wires.length === 0
       ? null
