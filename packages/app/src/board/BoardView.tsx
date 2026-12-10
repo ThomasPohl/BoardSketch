@@ -77,7 +77,6 @@ export function BoardView({ title }: Props) {
   const placeFootprint = useUiStore((s) => s.placeFootprint);
   const placeRotation = useUiStore((s) => s.placeRotation);
   const pasteFragment = useUiStore((s) => s.pasteFragment);
-  const wireSide = useUiStore((s) => s.wireSide);
   const camera = useUiStore((s) => s.camera);
   const assembly = useUiStore((s) => s.assembly);
 
@@ -115,22 +114,11 @@ export function BoardView({ title }: Props) {
       TOOLS[tool].preview({
         doc,
         model,
-        ui: { placeFootprint, placeRotation, pasteFragment, wireSide, hover },
+        ui: { placeFootprint, placeRotation, pasteFragment, view, hover },
         pointer,
         overlay,
       }),
-    [
-      tool,
-      doc,
-      model,
-      placeFootprint,
-      placeRotation,
-      pasteFragment,
-      wireSide,
-      hover,
-      pointer,
-      overlay,
-    ],
+    [tool, doc, model, placeFootprint, placeRotation, pasteFragment, view, hover, pointer, overlay],
   );
 
   // --- Coordinates ---------------------------------------------------------

@@ -114,7 +114,7 @@ export interface ToolPreviewInput {
   readonly model: DerivedModel;
   readonly ui: Pick<
     UiState,
-    'placeFootprint' | 'placeRotation' | 'pasteFragment' | 'wireSide' | 'hover'
+    'placeFootprint' | 'placeRotation' | 'pasteFragment' | 'view' | 'hover'
   >;
   /** Pointer in grid units, `null` outside the board view. */
   readonly pointer: Point | null;
@@ -407,7 +407,8 @@ export const wireTool: ToolHandler = {
     if (!from || !hole || samePos(hole, from)) {
       return;
     }
-    const side = ctx.ui.getState().wireSide;
+    // The side being looked at: copper-side view draws solder bridges.
+    const side = ctx.ui.getState().view;
     store.apply((doc) => addWire(doc, { id: ctx.newId(), from, to: hole, side }));
     ctx.setOverlay({ ...ctx.getOverlay(), wireStart: null });
   },
@@ -419,7 +420,7 @@ export const wireTool: ToolHandler = {
   preview({ ui, overlay }) {
     const from = overlay.wireStart;
     const to = ui.hover;
-    return { ...NO_PREVIEW, wire: from && to ? { from, to, side: ui.wireSide } : null };
+    return { ...NO_PREVIEW, wire: from && to ? { from, to, side: ui.view } : null };
   },
 };
 

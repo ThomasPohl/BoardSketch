@@ -140,7 +140,7 @@ export const en = {
     cut: 'Cut',
     cutHint: 'Cut strips or drill holes (C)',
     wire: 'Wire',
-    wireHint: 'Draw wire bridges (W)',
+    wireHint: 'Draw wire bridges (W); in the copper-side view: solder bridges',
     place: 'Place',
     paste: 'Paste',
     pasteHint: 'click to drop, R rotates, Esc cancels',

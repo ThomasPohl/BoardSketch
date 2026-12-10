@@ -37,7 +37,6 @@ export interface UiState {
   readonly placeRotation: Rotation;
   /** Items following the pointer for the paste tool, origin at the pointer. */
   readonly pasteFragment: Fragment | null;
-  readonly wireSide: Side;
   /** `null` = fit the whole board. */
   readonly camera: Camera | null;
   readonly mainView: MainView;
@@ -62,7 +61,6 @@ export interface UiState {
   setPlaceRotation(rotation: Rotation): void;
   /** Starts the paste tool with a fragment (also used to rotate the preview). */
   startPasting(fragment: Fragment): void;
-  setWireSide(side: Side): void;
   setCamera(camera: Camera | null): void;
   setMainView(view: MainView): void;
   setSchematicCamera(camera: Camera | null): void;
@@ -86,7 +84,6 @@ export function createUiStore() {
     placeFootprint: null,
     placeRotation: 0,
     pasteFragment: null,
-    wireSide: 'top',
     camera: null,
     mainView: 'board',
     schematicCamera: null,
@@ -123,9 +120,6 @@ export function createUiStore() {
     },
     startPasting(pasteFragment) {
       set({ tool: 'paste', placeFootprint: null, pasteFragment });
-    },
-    setWireSide(wireSide) {
-      set({ wireSide });
     },
     setCamera(camera) {
       set({ camera });
