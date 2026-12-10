@@ -21,4 +21,12 @@ test('the board type switches the copper pattern', async ({ page }) => {
 
   await type.selectOption('tripad');
   await expect(board.locator('rect')).toHaveCount(20 * 10);
+
+  // The bus board brings its size: 17 × 19 holes, 2 × 5 short strips in the edge rows,
+  // 17 × 5 blocks of three, two buses, and a large pad in every corner
+  await type.selectOption('busboard');
+  await expect(page.getByLabel('Columns', { exact: true })).toHaveValue('17');
+  await expect(page.getByLabel('Rows', { exact: true })).toHaveValue('19');
+  await expect(board.locator('rect')).toHaveCount(2 * 5 + 17 * 5 + 2);
+  await expect(board.locator('circle')).toHaveCount(4);
 });

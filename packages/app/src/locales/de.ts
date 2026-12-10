@@ -16,6 +16,7 @@ export const de = {
       perfboard: 'Lochrasterplatine',
       tripad: 'Dreierpunktraster',
       breadboard: 'Steckbrett',
+      busboard: 'Busplatine 17 × 19',
     },
     typeHint: {
       stripboard:
@@ -25,6 +26,8 @@ export const de = {
       tripad: 'Kupferstreifen aus je drei Löchern.',
       breadboard:
         'Spalten aus fünf Löchern beiderseits der Mittelrinne, Versorgungsschienen an den Rändern (in Streifenrichtung).',
+      busboard:
+        'Für 17 × 19 Löcher: Dreierblöcke, an beiden Seiten ein Bus über 15 Löcher, große Lötpunkte in den Ecken.',
     },
     stripDirection: {
       label: 'Streifenrichtung',

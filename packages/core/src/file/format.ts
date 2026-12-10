@@ -32,8 +32,10 @@ export const FILE_FORMAT = 'boardsketch';
  * 2. `board.type` for other copper patterns (perfboard, tripad, breadboard).
  * 3. Optional `document.footprints` (custom footprints). Older apps would drop
  *    them silently and lose the user's drawings, so they must refuse the file.
+ * 4. Board type `busboard`. Older apps would report the file as invalid instead
+ *    of asking for an update.
  */
-export const FILE_VERSION = 3;
+export const FILE_VERSION = 4;
 export const FILE_EXTENSION = '.boardsketch.json';
 
 /** Largest board side accepted when loading. */
@@ -118,6 +120,8 @@ export const MIGRATIONS: Readonly<Record<number, Migration>> = {
   },
   // Version 3 only adds an optional field.
   2: (raw) => raw,
+  // Version 4 only adds a board type.
+  3: (raw) => raw,
 };
 
 class Invalid extends Error {

@@ -21,7 +21,13 @@ export const BOARD_TYPES: readonly BoardType[] = [
   'perfboard',
   'tripad',
   'breadboard',
+  'busboard',
 ];
+
+/** Board size a type is made for, applied when the type is chosen; other types keep their size. */
+export const BOARD_TYPE_SIZES: Partial<Record<BoardType, Pick<Board, 'cols' | 'rows'>>> = {
+  busboard: { cols: 17, rows: 19 },
+};
 
 // --- Copper presets ----------------------------------------------------------
 
@@ -34,6 +40,41 @@ const BREADBOARD_TERMINALS = [
 ];
 /** Power rail rows within the pattern; each rail is one strip along the board. */
 const BREADBOARD_RAILS = [0, 1, 15, 16];
+
+/**
+ * Busboard, written for horizontal blocks (`a` = column, `b` = row on a 17 × 19 board):
+ * - first and last line: large pad in the corner, one bare hole, two joined holes,
+ *   blocks of three, two joined holes, one bare hole, large pad
+ * - all other lines: blocks of three between the outer positions
+ * - outer positions of the third to third-last line: one bus each, across the lines
+ * - outer positions of the second and second-last line: bare holes
+ */
+function busboardStrips(
+  along: number,
+  across: number,
+  add: (b: number, a0: number, a1: number) => void,
+  addAcross: (a: number, b0: number, b1: number) => void,
+) {
+  const edgeLines = across > 1 ? [0, across - 1] : [0];
+  const last = along - 3; // last hole between the bare holes of an edge line
+  for (const b of edgeLines) {
+    add(b, 2, Math.min(3, last));
+    for (let a = 4; a + 2 <= last - 2; a += 3) {
+      add(b, a, a + 2);
+    }
+    if (last - 1 > 3) {
+      add(b, last - 1, last);
+    }
+  }
+  for (let b = 1; b < across - 1; b++) {
+    for (let a = 1; a < along - 1; a += 3) {
+      add(b, a, Math.min(a + 2, along - 2));
+    }
+  }
+  for (const a of along > 1 ? [0, along - 1] : [0]) {
+    addAcross(a, 2, across - 3);
+  }
+}
 
 /**
  * Builds strips in "horizontal" coordinates (`a` along, `b` across) and maps them
@@ -101,8 +142,53 @@ export function presetStrips(
         }
       }
       break;
+    case 'busboard':
+      busboardStrips(along, across, add, addAcross);
+      break;
   }
   return strips;
+}
+
+/**
+ * Copper of a hole that is on no strip: a normal `pad`, a `large` pad, or
+ * `none` (a bare hole). Holes on a strip are not described here.
+ */
+export type PadKind = 'pad' | 'large' | 'none';
+
+/**
+ * Copper of every hole that is on no strip, indexed by `holeIndex`
+ * (`none` for holes on a strip, which are drawn with their strip).
+ */
+export function padKinds(board: Board): readonly PadKind[] {
+  const index = copperIndex(board);
+  const kinds: PadKind[] = Array.from(index.strip, (s) =>
+    s >= 0 || board.type === 'breadboard' ? 'none' : 'pad',
+  );
+  if (board.type === 'busboard') {
+    const along = board.stripDirection === 'horizontal' ? board.cols : board.rows;
+    const across = board.stripDirection === 'horizontal' ? board.rows : board.cols;
+    const at = (a: number, b: number): GridPos =>
+      board.stripDirection === 'horizontal' ? { col: a, row: b } : { col: b, row: a };
+    const set = (a: number, b: number, kind: PadKind) => {
+      const p = at(a, b);
+      if (isOnBoard(board, p) && index.strip[holeIndex(board, p)] === -1) {
+        kinds[holeIndex(board, p)] = kind;
+      }
+    };
+    for (const b of [0, across - 1]) {
+      set(1, b, 'none');
+      set(along - 2, b, 'none');
+    }
+    for (const b of [1, across - 2]) {
+      set(0, b, 'none');
+      set(along - 1, b, 'none');
+    }
+    for (const b of [0, across - 1]) {
+      set(0, b, 'large');
+      set(along - 1, b, 'large');
+    }
+  }
+  return kinds;
 }
 
 /** The copper strips of a board. */

@@ -19,6 +19,7 @@ export const en = {
       perfboard: 'Perfboard',
       tripad: 'Tripad board',
       breadboard: 'Breadboard',
+      busboard: 'Bus board 17 × 19',
     },
     typeHint: {
       stripboard: 'One copper strip per row or column; cut it where pins must not connect.',
@@ -27,6 +28,8 @@ export const en = {
       tripad: 'Copper strips of three holes each.',
       breadboard:
         'Columns of five holes on both sides of the centre channel, power rails along the edges (in strip direction).',
+      busboard:
+        'Made for 17 × 19 holes: blocks of three, a bus of 15 holes along both sides, large pads in the corners.',
     },
     stripDirection: {
       label: 'Strip direction',

@@ -14,11 +14,11 @@ import {
   holeKey,
   type Net,
   nextAlongStrip,
+  padKinds,
   resolvePart,
   resolvePins,
   rotateOffset,
   rowLabel,
-  stripHoles,
   type Wire,
 } from '@board-sketch/core';
 import { memo } from 'react';
@@ -31,6 +31,8 @@ const HOLE_RADIUS = 0.17;
 const STRIP_HALF_WIDTH = 0.4;
 /** Copper ring of a single pad (perfboard). */
 const PAD_RADIUS = 0.36;
+/** Copper of a large pad (busboard corners); the neighbouring holes are bare. */
+const LARGE_PAD_RADIUS = 0.7;
 
 /** [0, 1, …, n - 1] */
 export function range(n: number): number[] {
@@ -45,15 +47,17 @@ export const displayCol = (board: Board, mirrored: boolean, col: number) =>
 export const StaticLayer = memo(function StaticLayer({ board }: { board: Board }) {
   const { cols, rows } = board;
   const strips = boardStrips(board);
-  const onStrip = new Set(strips.flatMap((s) => stripHoles(s).map(holeKey)));
+  const kinds = padKinds(board);
   const holes = [];
   const pads = [];
   for (let row = 0; row < rows; row++) {
     for (let col = 0; col < cols; col++) {
       const key = holeKey({ col, row });
-      // Breadboards have no copper outside their strips; other boards have a pad on every hole.
-      if (board.type !== 'breadboard' && !onStrip.has(key)) {
-        pads.push(<circle key={key} className="strip" cx={col} cy={row} r={PAD_RADIUS} />);
+      // Holes on no strip: a pad, a large pad, or bare (e.g. outside the breadboard strips)
+      const kind = kinds[row * cols + col];
+      if (kind !== 'none') {
+        const r = kind === 'large' ? LARGE_PAD_RADIUS : PAD_RADIUS;
+        pads.push(<circle key={key} className="strip" cx={col} cy={row} r={r} />);
       }
       holes.push(<circle key={key} className="hole" cx={col} cy={row} r={HOLE_RADIUS} />);
     }
