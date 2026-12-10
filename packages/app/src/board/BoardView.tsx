@@ -118,18 +118,7 @@ export function BoardView({ title }: Props) {
         pointer,
         overlay,
       }),
-    [
-      tool,
-      doc,
-      model,
-      placeFootprint,
-      placeRotation,
-      pasteFragment,
-      view,
-      hover,
-      pointer,
-      overlay,
-    ],
+    [tool, doc, model, placeFootprint, placeRotation, pasteFragment, view, hover, pointer, overlay],
   );
 
   // --- Coordinates ---------------------------------------------------------
