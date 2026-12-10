@@ -140,7 +140,7 @@ export const de = {
     cut: 'Trennen',
     cutHint: 'Streifen trennen oder Löcher bohren (C)',
     wire: 'Brücke',
-    wireHint: 'Drahtbrücken ziehen (W)',
+    wireHint: 'Drahtbrücken ziehen (W); in der Lötseitenansicht: Lötbrücken',
     place: 'Platzieren',
     paste: 'Einfügen',
     pasteHint: 'Klick legt ab, R dreht, Esc bricht ab',

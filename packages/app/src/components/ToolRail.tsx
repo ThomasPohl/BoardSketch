@@ -1,4 +1,4 @@
-import { isDualInline, type Side } from '@board-sketch/core';
+import { isDualInline } from '@board-sketch/core';
 import {
   FlipHorizontal2,
   type LucideIcon,
@@ -120,7 +120,6 @@ export function CanvasOptions() {
   const { t } = useTranslation();
   const mainView = useUiStore((s) => s.mainView);
   const tool = useUiStore((s) => s.tool);
-  const wireSide = useUiStore((s) => s.wireSide);
   const placeFootprint = useUiStore((s) => s.placeFootprint);
   const autoCutIc = useUiStore((s) => s.autoCutIc);
   const labelFromPins = useUiStore((s) => s.labelFromPins);
@@ -140,19 +139,6 @@ export function CanvasOptions() {
                 {Number.isFinite(n) ? t('schematic.labelsFrom', { n }) : t('schematic.labelsNever')}
               </option>
             ))}
-          </select>
-        </label>
-      </div>
-    );
-  }
-  if (tool === 'wire') {
-    return (
-      <div className="canvas-options">
-        <label>
-          {t('inspector.wireSide')}{' '}
-          <select value={wireSide} onChange={(e) => ui.setWireSide(e.target.value as Side)}>
-            <option value="top">{t('wire.top')}</option>
-            <option value="bottom">{t('wire.bottom')}</option>
           </select>
         </label>
       </div>

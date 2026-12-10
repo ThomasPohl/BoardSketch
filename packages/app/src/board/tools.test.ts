@@ -259,10 +259,10 @@ describe('cut tool', () => {
 });
 
 describe('wire tool', () => {
-  it('creates a wire by dragging from hole to hole, on the chosen side', () => {
+  it('creates a wire by dragging from hole to hole, on the side being viewed', () => {
     const t = setup();
     t.setTool('wire');
-    t.ui.getState().setWireSide('bottom');
+    t.ui.getState().setView('bottom');
     t.drag(at(1, 1), at(2.6, 1.2), at(4.2, 3.1));
     expect(t.doc().wires).toMatchObject([
       { from: { col: 1, row: 1 }, to: { col: 4, row: 3 }, side: 'bottom' },
