@@ -1,6 +1,6 @@
 # BoardSketch
 
-Web-based open-source tool for laying out circuits on stripboard (Veroboard), perfboard, tripad boards and breadboards.
+Web-based open-source tool for laying out circuits on stripboard (Veroboard), perfboard, tripad boards, bus boards and breadboards.
 
 BoardSketch keeps pins in the data model, derives occupancy and nets from it and highlights connected holes live while you design. Later versions will check your layout against a netlist (e.g. from KiCad).
 
@@ -10,7 +10,7 @@ BoardSketch keeps pins in the data model, derives occupancy and nets from it and
 
 ## Features
 
-- **Board:** any size; stripboard, perfboard (single pads), tripad (strips of three holes) or breadboard (columns of five on both sides of the channel, power rails along the edges); horizontal or vertical strips; component side and mirrored copper side view. Nets, cuts, checks and the optimizer follow the copper of the chosen board type
+- **Board:** any size; stripboard, perfboard (single pads), tripad (strips of three holes) or breadboard (columns of five on both sides of the channel, power rails along the edges) or a 17 × 19 bus board (blocks of three, a bus along each side, large corner pads); horizontal or vertical strips; component side and mirrored copper side view. Nets, cuts, checks and the optimizer follow the copper of the chosen board type
 - **Parts:** resistor, ceramic and electrolytic capacitor, trimmer, potentiometer, NTC, inductor (axial, radial), crystal, diode, LED, TO-92, TO-126, TO-220, DIP ICs (4–40 pins), pin header, terminal block, push button, Arduino Nano and ESP32 DevKit modules – parametric where it matters (pitch, pin count, size)
 - **Own footprints:** draw parts that are missing (relays, jacks, modules …) in a small editor – pins on the grid with numbers and names, a body from rectangles, circles and lines, category and designator. They are stored in the layout file, travel along when copying parts into another layout, update placed parts when changed, and can be exported and imported as `.footprint.json`
 - **Resistors:** colour bands drawn from the value (`220`, `4k7`, `4,7 kΩ`, `R47`, `1M5`), 4 or 5 bands, power rating from 1/8 to 2 W with real body sizes, standing mount at pitch 1–2, and a warning when the body does not fit the pitch

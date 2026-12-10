@@ -2,6 +2,7 @@ import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { addComponent, addWire, createComponent, toggleCut } from '../edit/actions';
 import { dip, resistorAxial } from '../library/builtin';
+import { BOARD_TYPES } from '../model/board';
 import { type BoardDocument, createEmptyDocument } from '../model/document';
 import {
   createFile,
@@ -127,16 +128,18 @@ describe('file format', () => {
   });
 
   it('round-trips every board type', () => {
-    for (const type of ['stripboard', 'perfboard', 'tripad', 'breadboard'] as const) {
+    for (const type of BOARD_TYPES) {
       const doc = { ...sampleDocument(), board: { ...sampleDocument().board, type } };
       const result = parseFile(serializeFile(createFile(doc, meta)));
       expect(result.ok && result.file.document.board).toEqual(doc.board);
     }
   });
 
-  it('opens version 2 files unchanged', () => {
-    const result = parseRaw({ ...raw(), version: 2 });
-    expect(result.ok && result.file.document).toEqual(sampleDocument());
+  it('opens version 2 and 3 files unchanged', () => {
+    for (const version of [2, 3]) {
+      const result = parseRaw({ ...raw(), version });
+      expect(result.ok && result.file.document).toEqual(sampleDocument());
+    }
   });
 
   it('migrates version 1 files to stripboard', () => {

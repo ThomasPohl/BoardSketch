@@ -11,8 +11,10 @@ export type StripDirection = 'horizontal' | 'vertical';
  * - `perfboard`: single pads, connected by solder bridges and wires
  * - `tripad`: strips of three holes
  * - `breadboard`: columns of five holes on both sides of a channel, plus power rails
+ * - `busboard`: blocks of three holes with a bus along each side and large pads in
+ *   the corners (made for 17 × 19 holes, see `BOARD_TYPE_SIZES`)
  */
-export type BoardType = 'stripboard' | 'perfboard' | 'tripad' | 'breadboard';
+export type BoardType = 'stripboard' | 'perfboard' | 'tripad' | 'breadboard' | 'busboard';
 
 /** A straight piece of copper that joins all holes from `from` to `to` (inclusive). */
 export interface CopperStrip {
@@ -26,8 +28,8 @@ export interface Board {
   /** The copper strips follow from the type, size and direction (see `boardStrips`). */
   readonly type: BoardType;
   /**
-   * Direction of the strips (stripboard, tripad) or of the power rails
-   * (breadboard). Also the preferred orientation for new parts.
+   * Direction of the strips (stripboard, tripad, the blocks of a busboard) or of
+   * the power rails (breadboard). Also the preferred orientation for new parts.
    */
   readonly stripDirection: StripDirection;
 }

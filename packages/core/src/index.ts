@@ -159,11 +159,14 @@ export {
   parseResistance,
 } from './library/resistor-code';
 export {
+  BOARD_TYPE_SIZES,
   BOARD_TYPES,
   boardStrips,
   gapPartner,
   isOnBoard,
   nextAlongStrip,
+  type PadKind,
+  padKinds,
   presetStrips,
   sameBoard,
   stripHoles,

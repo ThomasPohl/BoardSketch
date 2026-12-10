@@ -1,5 +1,6 @@
 import {
   type BandColor,
+  BOARD_TYPE_SIZES,
   BOARD_TYPES,
   type Board,
   type BoardType,
@@ -175,6 +176,8 @@ function BoardSection({ board }: { board: Board }) {
   const { t } = useTranslation();
   const { apply } = documentStore.getState();
   const update = (patch: Partial<Board>) => apply((d) => setBoard(d, { ...d.board, ...patch }));
+  // Types made for one size (busboard) bring it along, in the same undo step
+  const changeType = (type: BoardType) => update({ type, ...BOARD_TYPE_SIZES[type] });
   return (
     <section>
       <h2>{t('inspector.board')}</h2>
@@ -192,7 +195,7 @@ function BoardSection({ board }: { board: Board }) {
       </div>
       <label className="field">
         <span>{t('board.type.label')}</span>
-        <select value={board.type} onChange={(e) => update({ type: e.target.value as BoardType })}>
+        <select value={board.type} onChange={(e) => changeType(e.target.value as BoardType)}>
           {BOARD_TYPES.map((type) => (
             <option key={type} value={type}>
               {t(`board.type.${type}`)}

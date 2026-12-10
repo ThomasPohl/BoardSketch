@@ -9,10 +9,12 @@ import { dip, resistorAxial } from '../library/builtin';
 import { partitionKey, pinGroups } from '../optimize/connectivity';
 import { routeForPlacement } from '../optimize/route';
 import {
+  BOARD_TYPE_SIZES,
   BOARD_TYPES,
   boardStrips,
   holeIndex,
   nextAlongStrip,
+  padKinds,
   presetStrips,
   prevAlongStrip,
   sameBoard,
@@ -97,6 +99,62 @@ describe('copper presets', () => {
     expect(joined(b, pos(0, 17), pos(9, 17))).toBe(true);
     expect(joined(b, pos(2, 20), pos(2, 24))).toBe(true);
     expect(joined(b, pos(0, 33), pos(9, 33))).toBe(true);
+  });
+
+  it('busboard: corner pads, pairs and blocks of three, buses along both sides', () => {
+    const b = board('busboard', 17, 19);
+    const kinds = padKinds(b);
+    const kind = (col: number, row: number) => kinds[holeIndex(b, pos(col, row))];
+    /** Groups of joined holes along a row, e.g. "0 1-3 4-6". */
+    const groups = (row: number) => {
+      const m = derive(createEmptyDocument(b));
+      const out: string[] = [];
+      let col = 0;
+      while (col < 17) {
+        let end = col;
+        while (end + 1 < 17 && netAt(m, pos(end + 1, row))?.id === netAt(m, pos(col, row))?.id) {
+          end++;
+        }
+        out.push(end === col ? `${col}` : `${col}-${end}`);
+        col = end + 1;
+      }
+      return out.join(' ');
+    };
+    // Rows 1 and 19: large pad, bare hole, 2, 3 × 3, 2, bare hole, large pad
+    for (const row of [0, 18]) {
+      expect(groups(row)).toBe('0 1 2-3 4-6 7-9 10-12 13-14 15 16');
+      expect([kind(0, row), kind(1, row), kind(15, row), kind(16, row)]).toEqual([
+        'large',
+        'none',
+        'none',
+        'large',
+      ]);
+    }
+    // Rows 2 to 18: 5 × 3 in the middle; rows 2 and 18 have bare holes outside
+    for (let row = 1; row < 18; row++) {
+      expect(groups(row)).toBe('0 1-3 4-6 7-9 10-12 13-15 16');
+    }
+    for (const row of [1, 17]) {
+      expect([kind(0, row), kind(16, row)]).toEqual(['none', 'none']);
+    }
+    // Rows 3 to 17: a bus of 15 holes on each side
+    for (const col of [0, 16]) {
+      expect(joined(b, pos(col, 2), pos(col, 16))).toBe(true);
+      expect(joined(b, pos(col, 1), pos(col, 2))).toBe(false);
+      expect(joined(b, pos(col, 16), pos(col, 17))).toBe(false);
+    }
+    expect(boardStrips(b)).toHaveLength(2 * 5 + 17 * 5 + 2);
+    expect(derive(createEmptyDocument(b)).nets).toHaveLength(2 * 9 + 17 * 5 + 2 + 4);
+    expect(BOARD_TYPE_SIZES.busboard).toEqual({ cols: 17, rows: 19 });
+  });
+
+  it('turns the busboard with the strip direction', () => {
+    const b = board('busboard', 19, 17, false);
+    expect(joined(b, pos(2, 0), pos(16, 0))).toBe(true);
+    expect(joined(b, pos(5, 1), pos(5, 3))).toBe(true);
+    expect(joined(b, pos(0, 2), pos(0, 3))).toBe(true);
+    expect(padKinds(b)[holeIndex(b, pos(18, 16))]).toBe('large');
+    expect(padKinds(b)[holeIndex(b, pos(0, 1))]).toBe('none');
   });
 
   it('puts every hole on at most one strip, all on the board', () => {
