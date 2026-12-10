@@ -233,6 +233,18 @@ export function BlobShape({
   );
 }
 
+/** CSS classes of a wire or solder blob. */
+function wireClass(w: Wire, highlighted: ReadonlySet<string>, selected: ReadonlySet<string>) {
+  const classes = [w.blob ? 'blob' : 'wire'];
+  if (highlighted.has(w.id)) {
+    classes.push('in-net');
+  }
+  if (selected.has(w.id)) {
+    classes.push('selected');
+  }
+  return classes.join(' ');
+}
+
 export function WireLayer({
   wires,
   side,
@@ -249,16 +261,7 @@ export function WireLayer({
       {wires
         .filter((w) => w.side === side)
         .map((w) => (
-          <g
-            key={w.id}
-            className={[
-              w.blob ? 'blob' : 'wire',
-              highlighted.has(w.id) && 'in-net',
-              selected.has(w.id) && 'selected',
-            ]
-              .filter(Boolean)
-              .join(' ')}
-          >
+          <g key={w.id} className={wireClass(w, highlighted, selected)}>
             {w.blob ? (
               <BlobShape from={w.from} to={w.to} />
             ) : (
