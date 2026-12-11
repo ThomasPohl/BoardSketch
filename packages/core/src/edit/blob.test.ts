@@ -37,11 +37,19 @@ describe('toggleBlob', () => {
     expect(toggleBlob(doc, { id: 'x', from: pos(3, 2), to: pos(2, 2) }).wires).toEqual([]);
   });
 
-  it('keeps a bare wire between the same holes when removing the blob', () => {
-    const wired = addWire(empty, { id: 'w', from: pos(2, 2), to: pos(3, 2), side: 'bottom' });
-    const doc = withBlob(wired);
-    expect(doc.wires).toHaveLength(2);
-    expect(toggleBlob(doc, { id: 'x', from: pos(2, 2), to: pos(3, 2) }).wires).toEqual(wired.wires);
+  it('replaces wires between the same two holes, on either side', () => {
+    let doc = addWire(empty, { id: 'w', from: pos(3, 2), to: pos(2, 2), side: 'bottom' });
+    doc = addWire(doc, { id: 't', from: pos(2, 2), to: pos(3, 2), side: 'top' });
+    doc = addWire(doc, { id: 'o', from: pos(2, 2), to: pos(2, 5), side: 'bottom' });
+    expect(withBlob(doc).wires.map((w) => w.id)).toEqual(['o', 'b']);
+  });
+
+  it('keeps wires out from under a blob', () => {
+    const doc = withBlob();
+    expect(addWire(doc, { id: 'w', from: pos(3, 2), to: pos(2, 2), side: 'bottom' })).toBe(doc);
+    expect(addWire(doc, { id: 't', from: pos(2, 2), to: pos(3, 2), side: 'top' })).toBe(doc);
+    const other = addWire(doc, { id: 'o', from: pos(2, 2), to: pos(2, 5), side: 'top' });
+    expect(other.wires).toHaveLength(2);
   });
 
   it('ignores holes that are not horizontally or vertically adjacent', () => {

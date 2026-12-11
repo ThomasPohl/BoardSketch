@@ -260,6 +260,8 @@ export function WireLayer({
     <g className={`layer-wires wires-${side}`}>
       {wires
         .filter((w) => w.side === side)
+        // Blobs first: a wire over a blob (older layouts) stays visible on top of it.
+        .sort((a, b) => Number(b.blob === true) - Number(a.blob === true))
         .map((w) => (
           <g key={w.id} className={wireClass(w, highlighted, selected)}>
             {w.blob ? (
