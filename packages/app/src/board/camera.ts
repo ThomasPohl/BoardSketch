@@ -1,4 +1,4 @@
-import type { Board } from '@board-sketch/core';
+import type { Board, Rect } from '@board-sketch/core';
 import { type Camera, MAX_ZOOM, MIN_ZOOM } from '../store/uiStore';
 import { MARGIN } from './layers';
 
@@ -54,4 +54,37 @@ export function zoomAt(
 export function panBy(board: Board, camera: Camera | null, dx: number, dy: number): Camera {
   const c = cameraOf(board, camera);
   return { ...c, cx: c.cx - dx, cy: c.cy - dy };
+}
+
+/**
+ * Camera that shows an area of the board (grid units): unchanged if the area is
+ * already completely visible, otherwise centred on it at the same zoom, or zoomed
+ * out just enough if it does not fit. In the copper-side view the board is
+ * mirrored left–right, so the area is mirrored too.
+ */
+export function revealRect(
+  board: Board,
+  camera: Camera | null,
+  rect: Rect,
+  mirrored: boolean,
+): Camera | null {
+  const minX = mirrored ? board.cols - 1 - rect.maxX : rect.minX;
+  const maxX = mirrored ? board.cols - 1 - rect.minX : rect.maxX;
+  const view = viewBoxFor(board, camera);
+  if (
+    minX >= view.x &&
+    maxX <= view.x + view.w &&
+    rect.minY >= view.y &&
+    rect.maxY <= view.y + view.h
+  ) {
+    return camera;
+  }
+  const c = cameraOf(board, camera);
+  const fit = fitViewBox(board);
+  // Largest zoom (≤ the current one) at which the area fits.
+  const zoom = Math.max(
+    MIN_ZOOM,
+    Math.min(c.zoom, fit.w / (maxX - minX), fit.h / (rect.maxY - rect.minY)),
+  );
+  return { zoom, cx: (minX + maxX) / 2, cy: (rect.minY + rect.maxY) / 2 };
 }

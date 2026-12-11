@@ -1,4 +1,11 @@
-import { type Fragment, type GridPos, type Rotation, type Side, samePos } from '@board-sketch/core';
+import {
+  type Fragment,
+  type GridPos,
+  type Rect,
+  type Rotation,
+  type Side,
+  samePos,
+} from '@board-sketch/core';
 import { createStore, useStore } from 'zustand';
 
 export type Tool = 'select' | 'place' | 'paste' | 'cut' | 'wire' | 'blob';
@@ -39,6 +46,11 @@ export interface UiState {
   readonly pasteFragment: Fragment | null;
   /** `null` = fit the whole board. */
   readonly camera: Camera | null;
+  /**
+   * Area to point out briefly on the board (e.g. the item of a layout hint), in
+   * grid units; `seq` changes on every call so the marker starts again.
+   */
+  readonly focus: { readonly rect: Rect; readonly seq: number } | null;
   readonly mainView: MainView;
   /** Camera of the schematic in schematic units; `null` = fit the whole schematic. */
   readonly schematicCamera: Camera | null;
@@ -62,6 +74,8 @@ export interface UiState {
   /** Starts the paste tool with a fragment (also used to rotate the preview). */
   startPasting(fragment: Fragment): void;
   setCamera(camera: Camera | null): void;
+  /** Points out an area on the board for a moment. */
+  showFocus(rect: Rect): void;
   setMainView(view: MainView): void;
   setSchematicCamera(camera: Camera | null): void;
   setLabelFromPins(pins: number): void;
@@ -85,6 +99,7 @@ export function createUiStore() {
     placeRotation: 0,
     pasteFragment: null,
     camera: null,
+    focus: null,
     mainView: 'board',
     schematicCamera: null,
     labelFromPins: DEFAULT_LABEL_FROM_PINS,
@@ -123,6 +138,9 @@ export function createUiStore() {
     },
     setCamera(camera) {
       set({ camera });
+    },
+    showFocus(rect) {
+      set({ focus: { rect, seq: (get().focus?.seq ?? 0) + 1 } });
     },
     setMainView(mainView) {
       // Board tools do not apply to the schematic.
