@@ -214,15 +214,16 @@ export function addWire(doc: BoardDocument, wire: Wire): BoardDocument {
   if (samePos(wire.from, wire.to)) {
     return doc;
   }
+  // A solder blob already joins these holes: the wire would only hide under it.
+  if (doc.wires.some((w) => w.blob && joinsHoles(w, wire.from, wire.to))) {
+    return doc;
+  }
   return { ...doc, wires: [...doc.wires, wire] };
 }
 
-/** Whether a wire is a solder blob between two holes (both orders). */
-function blobBetween(w: Wire, a: GridPos, b: GridPos): boolean {
-  return (
-    w.blob === true &&
-    ((samePos(w.from, a) && samePos(w.to, b)) || (samePos(w.from, b) && samePos(w.to, a)))
-  );
+/** Whether a wire or solder blob runs between exactly these two holes (both orders). */
+function joinsHoles(w: Wire, a: GridPos, b: GridPos): boolean {
+  return (samePos(w.from, a) && samePos(w.to, b)) || (samePos(w.from, b) && samePos(w.to, a));
 }
 
 /** Whether a copper strip already joins two holes directly, without a knife cut between them. */
@@ -239,13 +240,15 @@ export function joinedByStrip(doc: BoardDocument, a: GridPos, b: GridPos): boole
  * Adds a solder blob between two adjacent holes, or removes the one already there.
  * Ignored for holes that are not adjacent, off the board, already joined by a
  * copper strip (the blob would do nothing), or on a board that is not soldered
- * (breadboard). A blob is always on the copper side.
+ * (breadboard). A blob is always on the copper side. It replaces wires between
+ * the same two holes (one undo step): they would join nothing new and could not
+ * be seen next to the blob.
  */
 export function toggleBlob(
   doc: BoardDocument,
   blob: { readonly id: string; readonly from: GridPos; readonly to: GridPos },
 ): BoardDocument {
-  const existing = doc.wires.find((w) => blobBetween(w, blob.from, blob.to));
+  const existing = doc.wires.find((w) => w.blob && joinsHoles(w, blob.from, blob.to));
   if (existing) {
     return { ...doc, wires: doc.wires.filter((w) => w !== existing) };
   }
@@ -259,7 +262,8 @@ export function toggleBlob(
     return doc;
   }
   const wire: Wire = { id: blob.id, from: blob.from, to: blob.to, side: 'bottom', blob: true };
-  return { ...doc, wires: [...doc.wires, wire] };
+  const others = doc.wires.filter((w) => !joinsHoles(w, blob.from, blob.to));
+  return { ...doc, wires: [...others, wire] };
 }
 
 /**
