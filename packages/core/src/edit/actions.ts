@@ -225,10 +225,21 @@ function blobBetween(w: Wire, a: GridPos, b: GridPos): boolean {
   );
 }
 
+/** Whether a copper strip already joins two holes directly, without a knife cut between them. */
+export function joinedByStrip(doc: BoardDocument, a: GridPos, b: GridPos): boolean {
+  const gapAt = (p: GridPos) => doc.cuts.some((c) => c.kind === 'gap' && samePos(c.at, p));
+  const joins = (from: GridPos, to: GridPos) => {
+    const next = nextAlongStrip(doc.board, from);
+    return next !== undefined && samePos(next, to) && !gapAt(from);
+  };
+  return joins(a, b) || joins(b, a);
+}
+
 /**
  * Adds a solder blob between two adjacent holes, or removes the one already there.
- * Ignored for holes that are not adjacent, off the board, or on a board that is
- * not soldered (breadboard). A blob is always on the copper side.
+ * Ignored for holes that are not adjacent, off the board, already joined by a
+ * copper strip (the blob would do nothing), or on a board that is not soldered
+ * (breadboard). A blob is always on the copper side.
  */
 export function toggleBlob(
   doc: BoardDocument,
@@ -242,7 +253,8 @@ export function toggleBlob(
     !takesSolderBlobs(doc.board) ||
     !isAdjacent(blob.from, blob.to) ||
     !isOnBoard(doc.board, blob.from) ||
-    !isOnBoard(doc.board, blob.to)
+    !isOnBoard(doc.board, blob.to) ||
+    joinedByStrip(doc, blob.from, blob.to)
   ) {
     return doc;
   }

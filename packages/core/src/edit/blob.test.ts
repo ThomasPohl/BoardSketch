@@ -6,8 +6,8 @@ import { createFile, parseFile, serializeFile } from '../file/format';
 import { builtinLibrary } from '../library/builtin';
 import { type Board, type BoardDocument, createEmptyDocument } from '../model/document';
 import { holeKey } from '../model/grid';
-import { addWire, setBoard, setWireSide, toggleBlob } from './actions';
-import { blobTarget, hitTest } from './hit';
+import { addWire, joinedByStrip, setBoard, setWireSide, toggleBlob, toggleCut } from './actions';
+import { blobTarget, hitTest, selectionBounds } from './hit';
 import { insertLine, removeLine } from './lines';
 
 const perfboard: Board = { cols: 10, rows: 8, type: 'perfboard', stripDirection: 'horizontal' };
@@ -64,11 +64,29 @@ describe('toggleBlob', () => {
     expect(withBlob(breadboard)).toBe(breadboard);
   });
 
-  it('works on every soldered board type', () => {
+  it('works on every soldered board type, where no strip joins the holes yet', () => {
     for (const type of ['stripboard', 'perfboard', 'tripad', 'busboard'] as const) {
       const doc = createEmptyDocument({ ...perfboard, cols: 20, rows: 20, type });
-      expect(withBlob(doc).wires).toHaveLength(1);
+      expect(withBlob(doc, pos(2, 2), pos(2, 3)).wires).toHaveLength(
+        joinedByStrip(doc, pos(2, 2), pos(2, 3)) ? 0 : 1,
+      );
     }
+  });
+
+  it('is not added between holes a strip already joins', () => {
+    const stripboard = createEmptyDocument({ ...perfboard, type: 'stripboard' });
+    expect(joinedByStrip(stripboard, pos(2, 2), pos(3, 2))).toBe(true);
+    expect(withBlob(stripboard, pos(2, 2), pos(3, 2))).toBe(stripboard);
+    expect(withBlob(stripboard, pos(3, 2), pos(2, 2))).toBe(stripboard);
+    // Across two strips it joins them.
+    expect(withBlob(stripboard, pos(2, 2), pos(2, 3)).wires).toHaveLength(1);
+  });
+
+  it('can bridge a knife cut in a strip', () => {
+    const stripboard = createEmptyDocument({ ...perfboard, type: 'stripboard' });
+    const cut = toggleCut(stripboard, { id: 'g', kind: 'gap', at: pos(2, 2) });
+    expect(joinedByStrip(cut, pos(3, 2), pos(2, 2))).toBe(false);
+    expect(withBlob(cut, pos(2, 2), pos(3, 2)).wires).toHaveLength(1);
   });
 });
 
@@ -173,5 +191,27 @@ describe('solder blobs when building', () => {
   it('are the last assembly steps', () => {
     const doc = addWire(withBlob(), { id: 'w', from: pos(5, 5), to: pos(5, 7), side: 'bottom' });
     expect(assemblySteps(doc).map((s) => `${s.kind}:${s.id}`)).toEqual(['wire:w', 'blob:b']);
+  });
+});
+
+describe('selectionBounds', () => {
+  it('is the box around the selected items with half a hole of padding', () => {
+    const doc = toggleCut(withBlob(), { id: 'c', kind: 'hole', at: pos(6, 5) });
+    expect(selectionBounds(doc, { components: [], wires: ['b'], cuts: [] })).toEqual({
+      minX: 1.55,
+      minY: 1.55,
+      maxX: 3.45,
+      maxY: 2.45,
+    });
+    expect(selectionBounds(doc, { components: [], wires: ['b'], cuts: ['c'] })).toEqual({
+      minX: 1.55,
+      minY: 1.55,
+      maxX: 6.45,
+      maxY: 5.45,
+    });
+  });
+
+  it('is null when nothing selected exists', () => {
+    expect(selectionBounds(empty, { components: ['x'], wires: ['y'], cuts: [] })).toBeNull();
   });
 });

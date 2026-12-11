@@ -772,6 +772,44 @@ button.icon > svg.lucide {
   pointer-events: none;
 }
 
+/* Marker for the item of a layout hint: pulses, then fades out */
+.focus-mark {
+  fill: none;
+  stroke: var(--selection);
+  stroke-width: 0.15;
+  pointer-events: none;
+  animation: focus-mark 2.4s ease-out forwards;
+}
+
+@keyframes focus-mark {
+  0%,
+  50% {
+    stroke-width: 0.15;
+    opacity: 1;
+  }
+  25%,
+  75% {
+    stroke-width: 0.35;
+    opacity: 1;
+  }
+  100% {
+    stroke-width: 0.15;
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .focus-mark {
+    animation: focus-mark-fade 2.4s step-end forwards;
+  }
+}
+
+@keyframes focus-mark-fade {
+  100% {
+    opacity: 0;
+  }
+}
+
 /* Net highlight */
 .layer-net {
   pointer-events: none;

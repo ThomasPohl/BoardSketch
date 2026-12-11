@@ -84,6 +84,52 @@ export function hitTest(doc: BoardDocument, p: Point): HitItem | null {
   return cut ? { kind: 'cut', id: cut.id } : null;
 }
 
+/**
+ * Box around the selected items in grid units (half a hole of padding), e.g. to
+ * show where a layout hint is. `null` if nothing selected exists.
+ */
+export function selectionBounds(doc: BoardDocument, selection: Selection): Rect | null {
+  const pad = 0.45;
+  const boxes: Rect[] = [];
+  const around = (points: readonly GridPos[]) => {
+    const cols = points.map((p) => p.col);
+    const rows = points.map((p) => p.row);
+    boxes.push({
+      minX: Math.min(...cols) - pad,
+      minY: Math.min(...rows) - pad,
+      maxX: Math.max(...cols) + pad,
+      maxY: Math.max(...rows) + pad,
+    });
+  };
+  const components = new Set(selection.components);
+  const wires = new Set(selection.wires);
+  const cuts = new Set(selection.cuts);
+  for (const c of doc.components) {
+    if (components.has(c.id)) {
+      boxes.push(componentBounds(c, pad));
+    }
+  }
+  for (const w of doc.wires) {
+    if (wires.has(w.id)) {
+      around([w.from, w.to]);
+    }
+  }
+  for (const cut of doc.cuts) {
+    if (cuts.has(cut.id)) {
+      around(cut.kind === 'gap' ? [cut.at, gapPartner(doc.board, cut.at)] : [cut.at]);
+    }
+  }
+  if (boxes.length === 0) {
+    return null;
+  }
+  return {
+    minX: Math.min(...boxes.map((b) => b.minX)),
+    minY: Math.min(...boxes.map((b) => b.minY)),
+    maxX: Math.max(...boxes.map((b) => b.maxX)),
+    maxY: Math.max(...boxes.map((b) => b.maxY)),
+  };
+}
+
 /** Items lying completely inside a rectangle (rubber-band selection). */
 export function itemsInRect(doc: BoardDocument, r: Rect): Selection {
   return {

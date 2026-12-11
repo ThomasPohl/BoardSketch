@@ -75,6 +75,7 @@ export function BoardView({ title }: Props) {
   const hover = useUiStore((s) => s.hover);
   const pinned = useUiStore((s) => s.pinned);
   const tool = useUiStore((s) => s.tool);
+  const focus = useUiStore((s) => s.focus);
   const placeFootprint = useUiStore((s) => s.placeFootprint);
   const placeRotation = useUiStore((s) => s.placeRotation);
   const pasteFragment = useUiStore((s) => s.pasteFragment);
@@ -314,6 +315,17 @@ export function BoardView({ title }: Props) {
             </g>
           )}
           <g className="layer-overlay">
+            {focus && (
+              <rect
+                key={focus.seq}
+                className="focus-mark"
+                x={focus.rect.minX - 0.25}
+                y={focus.rect.minY - 0.25}
+                width={focus.rect.maxX - focus.rect.minX + 0.5}
+                height={focus.rect.maxY - focus.rect.minY + 0.5}
+                rx={0.4}
+              />
+            )}
             {preview.cut && <CutLayer board={board} cuts={[preview.cut]} className="cut-preview" />}
             {ghost && (
               <g className="ghost">

@@ -402,7 +402,10 @@ export const blobTool: ToolHandler = {
   cancel: nothing,
 
   preview({ doc, pointer }) {
-    return { ...NO_PREVIEW, blob: pointer ? blobTarget(doc.board, pointer) : null };
+    const target = pointer ? blobTarget(doc.board, pointer) : null;
+    // Only where a click changes something (not between holes a strip already joins).
+    const changes = target !== null && toggleBlob(doc, { id: '', ...target }) !== doc;
+    return { ...NO_PREVIEW, blob: changes ? target : null };
   },
 };
 

@@ -647,8 +647,11 @@ export const de = {
       '{{component}}: Versorgungspin {{pins}} ist mit der anderen Versorgung oder einem Ausgang verbunden. Ist das Bauteil verdreht?',
     'bodies-overlap':
       '{{component}} und {{other}} überlappen sich. Sie passen dort nicht hin; verschiebe eines davon.',
-    'redundant-cut': 'Dieser Schnitt trennt keine Pins und kann entfallen.',
-    'redundant-wire': 'Diese Brücke verbindet bereits verbundene Löcher und kann entfallen.',
+    'redundant-cut': 'Der Schnitt bei {{holes}} trennt keine Pins und kann entfallen.',
+    'redundant-wire':
+      'Die Brücke {{holes}} verbindet bereits verbundene Löcher und kann entfallen.',
+    'redundant-blob':
+      'Die Zinnbrücke {{holes}} verbindet bereits verbundene Löcher und kann entfallen.',
     cutUnderIc: 'Streifen unter IC trennen',
     autoCut: 'Streifen unter ICs trennen',
     autoCutHint: 'Beim Platzieren eines ICs die Streifen zwischen den Pinreihen trennen',

@@ -629,8 +629,11 @@ export const en = {
       '{{component}}: power pin {{pins}} is connected to the other supply or an output. Is the part rotated?',
     'bodies-overlap':
       '{{component}} and {{other}} overlap. They will not fit there; move one of them.',
-    'redundant-cut': 'This cut does not separate any pins and can be left out.',
-    'redundant-wire': 'This wire connects holes that are already connected and can be left out.',
+    'redundant-cut': 'The cut at {{holes}} does not separate any pins and can be left out.',
+    'redundant-wire':
+      'The wire {{holes}} connects holes that are already connected and can be left out.',
+    'redundant-blob':
+      'The solder blob {{holes}} joins holes that are already connected and can be left out.',
     cutUnderIc: 'Cut strips under IC',
     autoCut: 'Cut strips under ICs',
     autoCutHint: 'Cut the strips between the pin rows when placing an IC',
