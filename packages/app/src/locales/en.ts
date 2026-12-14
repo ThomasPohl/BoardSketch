@@ -296,7 +296,7 @@ export const en = {
   },
   assembly: {
     buttonHint:
-      'Build the board step by step: cuts, wires, parts from low to high, then solder blobs',
+      'Build the board step by step: copper side first, then wires and parts from low to high, then the remaining solder blobs',
     title: 'Assembly',
     empty: 'Nothing to build yet.',
     progress: 'Step {{step}} of {{steps}} · {{done}} done',
@@ -308,6 +308,10 @@ export const en = {
     wire: 'Wire from {{a}} to {{b}}',
     blob: 'Solder blob between {{a}} and {{b}}',
     blobHint: 'On the copper side: let solder flow across both pads until they are joined.',
+    flipToTop: 'Turn the board over: component side up',
+    flipToTopHint: 'The view now shows the component side.',
+    flipToBottom: 'Turn the board over: copper side up',
+    flipToBottomHint: 'The view now shows the copper side, mirrored.',
     pins: 'Pins: {{holes}}',
     previous: 'Back',
     next: 'Next',
