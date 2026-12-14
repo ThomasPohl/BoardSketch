@@ -19,6 +19,7 @@ import {
   resolvePins,
   rotateOffset,
   rowLabel,
+  type Side,
   type Wire,
 } from '@board-sketch/core';
 import { memo } from 'react';
@@ -43,11 +44,24 @@ export function range(n: number): number[] {
 export const displayCol = (board: Board, mirrored: boolean, col: number) =>
   mirrored ? board.cols - 1 - col : col;
 
-/** Substrate, copper (strips and single pads) and holes. Only re-renders when the board changes. */
-export const StaticLayer = memo(function StaticLayer({ board }: { board: Board }) {
+/**
+ * Substrate, copper (strips and single pads) and holes. Only re-renders when the
+ * board or the side changes.
+ *
+ * Tripad boards are plated through: from the component side only the copper
+ * ring of every hole shows, so there the groups of three are only outlined.
+ */
+export const StaticLayer = memo(function StaticLayer({
+  board,
+  side = 'top',
+}: {
+  board: Board;
+  side?: Side;
+}) {
   const { cols, rows } = board;
   const strips = boardStrips(board);
   const kinds = padKinds(board);
+  const platedTop = board.type === 'tripad' && side === 'top';
   const holes = [];
   const pads = [];
   for (let row = 0; row < rows; row++) {
@@ -58,6 +72,9 @@ export const StaticLayer = memo(function StaticLayer({ board }: { board: Board }
       if (kind !== 'none') {
         const r = kind === 'large' ? LARGE_PAD_RADIUS : PAD_RADIUS;
         pads.push(<circle key={key} className="strip" cx={col} cy={row} r={r} />);
+      } else if (platedTop) {
+        // Plated-through ring of a hole on a group of three.
+        pads.push(<circle key={key} className="strip" cx={col} cy={row} r={PAD_RADIUS} />);
       }
       holes.push(<circle key={key} className="hole" cx={col} cy={row} r={HOLE_RADIUS} />);
     }
@@ -78,7 +95,7 @@ export const StaticLayer = memo(function StaticLayer({ board }: { board: Board }
           return (
             <rect
               key={`${holeKey(s.from)}-${holeKey(s.to)}`}
-              className="strip"
+              className={platedTop ? 'strip-outline' : 'strip'}
               x={minCol - STRIP_HALF_WIDTH}
               y={minRow - STRIP_HALF_WIDTH}
               width={Math.abs(s.to.col - s.from.col) + 2 * STRIP_HALF_WIDTH}

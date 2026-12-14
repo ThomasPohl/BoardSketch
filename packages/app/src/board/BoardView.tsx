@@ -273,7 +273,7 @@ export function BoardView({ title }: Props) {
       >
         <title>{title}</title>
         <g transform={mirror}>
-          <StaticLayer board={board} />
+          <StaticLayer board={board} side={view} />
           <CutLayer board={board} cuts={doc.cuts} selected={selectedCuts} />
           {secondaryNet && (
             <NetLayer board={board} net={secondaryNet} cuts={doc.cuts} className="net-secondary" />

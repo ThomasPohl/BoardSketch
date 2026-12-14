@@ -19,8 +19,17 @@ test('the board type switches the copper pattern', async ({ page }) => {
   await expect(board.locator('circle')).toHaveCount(0);
   await expect(board.locator('rect')).toHaveCount(6 + 2 * 30);
 
+  // Tripad is plated through: from the component side a copper ring on every hole and
+  // only the outline of each group of three; from the copper side the groups themselves
   await type.selectOption('tripad');
   await expect(board.locator('rect')).toHaveCount(20 * 10);
+  await expect(board.locator('rect.strip-outline')).toHaveCount(20 * 10);
+  await expect(board.locator('circle.strip')).toHaveCount(30 * 20);
+  const copperSide = page.getByRole('button', { name: 'Copper side (mirrored)' });
+  await copperSide.click();
+  await expect(board.locator('rect.strip')).toHaveCount(20 * 10);
+  await expect(board.locator('circle')).toHaveCount(0);
+  await copperSide.click();
 
   // The bus board brings its size: 17 × 19 holes, 2 × 5 short strips in the edge rows,
   // 17 × 5 blocks of three, two buses, and a large pad in every corner
