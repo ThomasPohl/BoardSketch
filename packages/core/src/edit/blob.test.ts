@@ -196,7 +196,7 @@ describe('solder blobs when building', () => {
     expect(bom.bottomWires.count).toBe(1);
   });
 
-  it('are the last assembly steps', () => {
+  it('on free holes are built right after the copper-side bridges', () => {
     const doc = addWire(withBlob(), { id: 'w', from: pos(5, 5), to: pos(5, 7), side: 'bottom' });
     expect(assemblySteps(doc).map((s) => `${s.kind}:${s.id}`)).toEqual(['wire:w', 'blob:b']);
   });

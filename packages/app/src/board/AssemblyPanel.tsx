@@ -24,8 +24,14 @@ function storage(): Storage | null {
   }
 }
 
-/** Selects the item of a step, so the board highlights it and dims the rest. */
+/**
+ * Selects the item of a step, so the board highlights it and dims the rest, and
+ * shows the side of the board the step is done on.
+ */
 function focusStep(step: AssemblyStep | undefined) {
+  if (step) {
+    uiStore.getState().setView(step.side);
+  }
   documentStore.getState().select({
     components: step?.kind === 'component' ? [step.id] : [],
     wires: step?.kind === 'wire' || step?.kind === 'blob' ? [step.id] : [],
@@ -43,6 +49,10 @@ function instruction(
 ): { title: string; detail: string } {
   const [first = '', second = ''] = step.holes;
   switch (step.kind) {
+    case 'flip':
+      return step.side === 'top'
+        ? { title: t('assembly.flipToTop'), detail: t('assembly.flipToTopHint') }
+        : { title: t('assembly.flipToBottom'), detail: t('assembly.flipToBottomHint') };
     case 'cut':
       return step.holes.length === 1
         ? { title: t('assembly.drill', { hole: first }), detail: t('assembly.cutHint') }
@@ -98,6 +108,10 @@ export function AssemblyPanel() {
   useEffect(() => {
     focusStep(current);
   }, [current]);
+
+  // Each step turns the view to its side; leaving the assembly view restores the side shown before.
+  const [viewBefore] = useState(() => uiStore.getState().view);
+  useEffect(() => () => uiStore.getState().setView(viewBefore), [viewBefore]);
 
   const toggle = (step: AssemblyStep | undefined, advance: boolean) => {
     if (!step) {

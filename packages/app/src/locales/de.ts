@@ -297,7 +297,7 @@ export const de = {
   },
   assembly: {
     buttonHint:
-      'Platine Schritt für Schritt aufbauen: Schnitte, Brücken, Bauteile von niedrig nach hoch, dann Zinnbrücken',
+      'Platine Schritt für Schritt aufbauen: erst die Kupferseite, dann Drähte und Bauteile von niedrig nach hoch, dann die übrigen Zinnbrücken',
     title: 'Bestücken',
     empty: 'Noch nichts aufzubauen.',
     progress: 'Schritt {{step}} von {{steps}} · {{done}} erledigt',
@@ -310,6 +310,10 @@ export const de = {
     blob: 'Zinnbrücke zwischen {{a}} und {{b}}',
     blobHint:
       'Auf der Kupferseite Lötzinn über beide Lötaugen fließen lassen, bis sie verbunden sind.',
+    flipToTop: 'Platine umdrehen: Bauteilseite nach oben',
+    flipToTopHint: 'Die Ansicht zeigt jetzt die Bauteilseite.',
+    flipToBottom: 'Platine umdrehen: Kupferseite nach oben',
+    flipToBottomHint: 'Die Ansicht zeigt jetzt die Kupferseite, gespiegelt.',
     pins: 'Pins: {{holes}}',
     previous: 'Zurück',
     next: 'Weiter',

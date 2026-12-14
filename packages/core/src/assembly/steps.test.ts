@@ -43,6 +43,7 @@ describe('assemblySteps', () => {
       'cut:k1',
       'cut:k2',
       'wire:bottom',
+      'flip:1',
       'wire:top',
       'component:r2',
       'component:r10',
@@ -56,8 +57,71 @@ describe('assemblySteps', () => {
     const steps = assemblySteps(sample());
     expect(steps[0]?.holes).toEqual(['C8']);
     expect(steps[1]?.holes).toEqual(['E4', 'E5']);
-    expect(steps[3]?.holes).toEqual(['I3', 'M3']);
+    expect(steps[4]?.holes).toEqual(['I3', 'M3']);
     expect(steps.find((s) => s.id === 'r2')?.holes[0]).toBe('B13');
+  });
+
+  it('names the side of every step and flips the board where it changes', () => {
+    const steps = assemblySteps(sample());
+    expect(steps.map((s) => s.side)).toEqual([
+      'bottom',
+      'bottom',
+      'bottom',
+      'top',
+      'top',
+      'top',
+      'top',
+      'top',
+      'top',
+      'top',
+    ]);
+    expect(steps.find((s) => s.kind === 'flip')).toEqual({
+      kind: 'flip',
+      id: '1',
+      holes: [],
+      side: 'top',
+    });
+  });
+
+  it('puts solder blobs on free holes first and blobs on legs or wire ends last', () => {
+    const doc = sample();
+    const withBlobs: BoardDocument = {
+      ...doc,
+      wires: [
+        ...doc.wires,
+        // On the first leg of R2 (B13).
+        { id: 'on-leg', from: pos(12, 1), to: pos(12, 2), side: 'bottom', blob: true },
+        // On the end of the top-side wire (I3).
+        { id: 'on-wire', from: pos(2, 8), to: pos(3, 8), side: 'bottom', blob: true },
+        { id: 'free', from: pos(20, 15), to: pos(21, 15), side: 'bottom', blob: true },
+      ],
+    };
+    expect(assemblySteps(withBlobs).map(stepKey)).toEqual([
+      'cut:k1',
+      'cut:k2',
+      'wire:bottom',
+      'blob:free',
+      'flip:1',
+      'wire:top',
+      'component:r2',
+      'component:r10',
+      'component:u1',
+      'component:c1',
+      'component:j1',
+      'flip:2',
+      'blob:on-leg',
+      'blob:on-wire',
+    ]);
+  });
+
+  it('needs no flip when everything is on one side', () => {
+    const doc = { ...sample(), components: [], wires: [], cuts: [] };
+    const blobOnly: BoardDocument = {
+      ...doc,
+      wires: [{ id: 'b', from: pos(1, 1), to: pos(2, 1), side: 'bottom', blob: true }],
+    };
+    expect(assemblySteps(blobOnly).map(stepKey)).toEqual(['blob:b']);
+    expect(assemblySteps(blobOnly)[0]?.side).toBe('bottom');
   });
 
   it('ranks unknown footprints last', () => {
