@@ -94,7 +94,7 @@ function BoardImage({
       <title>{options.title ?? 'BoardSketch'}</title>
       <style>{css}</style>
       <g transform={mirror}>
-        <StaticLayer board={board} />
+        <StaticLayer board={board} side={options.side} />
         {copper && <CutLayer board={board} cuts={doc.cuts} />}
         {net && <NetLayer board={board} net={net} cuts={doc.cuts} className="net-active" />}
         {copper && <WireLayer wires={doc.wires} side="bottom" highlighted={netWires} />}

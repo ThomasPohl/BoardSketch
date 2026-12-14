@@ -448,6 +448,16 @@ button.icon > svg.lucide {
   fill: var(--hole);
 }
 
+/* Tripad from the component side: plated-through rings, the groups of three only outlined */
+.strip-outline {
+  fill: none;
+  stroke: var(--strip);
+  stroke-width: 0.05;
+  stroke-dasharray: 0.15 0.1;
+  opacity: 0.5;
+  rx: 0.4;
+}
+
 /* Insert and delete columns and rows at the labels (board/LineControls.tsx) */
 .line-zone {
   fill: transparent;
