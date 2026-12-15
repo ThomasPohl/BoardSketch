@@ -448,7 +448,7 @@ button.icon > svg.lucide {
   fill: var(--hole);
 }
 
-/* Tripad from the component side: plated-through rings, the groups of three only outlined */
+/* Tripad and bus board from the component side: plated-through rings, strips only outlined */
 .strip-outline {
   fill: none;
   stroke: var(--strip);
