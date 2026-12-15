@@ -41,8 +41,10 @@ test('the board type switches the copper pattern', async ({ page }) => {
   await expect(board.locator('rect.strip-outline')).toHaveCount(2 * 5 + 17 * 5 + 2);
   await expect(board.locator('circle')).toHaveCount(311 + 4);
   await page.getByRole('button', { name: 'Copper side (mirrored)' }).click();
+  // From the copper side: a ring on every strip hole, joined by narrower traces
   await expect(board.locator('rect.strip')).toHaveCount(2 * 5 + 17 * 5 + 2);
-  await expect(board.locator('circle')).toHaveCount(4);
+  await expect(board.locator('circle')).toHaveCount(311 + 4);
+  await expect(board.locator('rect.strip').first()).toHaveAttribute('height', '0.504');
   await page.getByRole('button', { name: 'Copper side (mirrored)' }).click();
 });
 

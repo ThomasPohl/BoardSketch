@@ -38,6 +38,13 @@ const LARGE_PAD_RADIUS = 0.7;
 
 /** Board types with plated-through holes: copper rings on the component side too. */
 const PLATED_THROUGH: ReadonlySet<Board['type']> = new Set(['tripad', 'busboard']);
+/**
+ * Board types whose copper side has a ring on every hole of a strip, joined by
+ * straight traces narrower than the rings.
+ */
+const RINGED_STRIPS: ReadonlySet<Board['type']> = new Set(['busboard']);
+/** Half the width of a trace between rings: about 70 % of the ring diameter. */
+const TRACE_HALF_WIDTH = 0.7 * PAD_RADIUS;
 
 /** [0, 1, …, n - 1] */
 export function range(n: number): number[] {
@@ -53,7 +60,8 @@ export const displayCol = (board: Board, mirrored: boolean, col: number) =>
  * board or the side changes.
  *
  * Tripad and bus boards are plated through: from the component side only the
- * copper ring of every hole shows, so there the strips are only outlined.
+ * copper ring of every hole shows, so there the strips are only outlined. On
+ * the copper side of a bus board the strips are rings joined by narrower traces.
  */
 export const StaticLayer = memo(function StaticLayer({
   board,
@@ -66,8 +74,11 @@ export const StaticLayer = memo(function StaticLayer({
   const strips = boardStrips(board);
   const kinds = padKinds(board);
   const platedTop = PLATED_THROUGH.has(board.type) && side === 'top';
+  const ringedBottom = RINGED_STRIPS.has(board.type) && side === 'bottom';
+  const rings = platedTop || ringedBottom;
+  const stripHalfWidth = ringedBottom ? TRACE_HALF_WIDTH : STRIP_HALF_WIDTH;
   // Holes on a strip; bare holes (e.g. next to the large pads of a bus board) get no ring.
-  const stripHoleKeys = new Set(platedTop ? strips.flatMap((s) => stripHoles(s).map(holeKey)) : []);
+  const stripHoleKeys = new Set(rings ? strips.flatMap((s) => stripHoles(s).map(holeKey)) : []);
   const holes = [];
   const pads = [];
   for (let row = 0; row < rows; row++) {
@@ -79,7 +90,7 @@ export const StaticLayer = memo(function StaticLayer({
         const r = kind === 'large' ? LARGE_PAD_RADIUS : PAD_RADIUS;
         pads.push(<circle key={key} className="strip" cx={col} cy={row} r={r} />);
       } else if (stripHoleKeys.has(key)) {
-        // Plated-through ring of a hole on a strip.
+        // Copper ring of a hole on a strip.
         pads.push(<circle key={key} className="strip" cx={col} cy={row} r={PAD_RADIUS} />);
       }
       holes.push(<circle key={key} className="hole" cx={col} cy={row} r={HOLE_RADIUS} />);
@@ -102,10 +113,10 @@ export const StaticLayer = memo(function StaticLayer({
             <rect
               key={`${holeKey(s.from)}-${holeKey(s.to)}`}
               className={platedTop ? 'strip-outline' : 'strip'}
-              x={minCol - STRIP_HALF_WIDTH}
-              y={minRow - STRIP_HALF_WIDTH}
-              width={Math.abs(s.to.col - s.from.col) + 2 * STRIP_HALF_WIDTH}
-              height={Math.abs(s.to.row - s.from.row) + 2 * STRIP_HALF_WIDTH}
+              x={minCol - stripHalfWidth}
+              y={minRow - stripHalfWidth}
+              width={Math.abs(s.to.col - s.from.col) + 2 * stripHalfWidth}
+              height={Math.abs(s.to.row - s.from.row) + 2 * stripHalfWidth}
             />
           );
         })}
