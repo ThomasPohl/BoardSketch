@@ -35,6 +35,9 @@ const PAD_RADIUS = 0.36;
 /** Copper of a large pad (busboard corners); the neighbouring holes are bare. */
 const LARGE_PAD_RADIUS = 0.7;
 
+/** Board types with plated-through holes: copper rings on the component side too. */
+const PLATED_THROUGH: ReadonlySet<Board['type']> = new Set(['tripad', 'busboard']);
+
 /** [0, 1, …, n - 1] */
 export function range(n: number): number[] {
   return Array.from({ length: n }, (_, i) => i);
@@ -48,8 +51,8 @@ export const displayCol = (board: Board, mirrored: boolean, col: number) =>
  * Substrate, copper (strips and single pads) and holes. Only re-renders when the
  * board or the side changes.
  *
- * Tripad boards are plated through: from the component side only the copper
- * ring of every hole shows, so there the groups of three are only outlined.
+ * Tripad and bus boards are plated through: from the component side only the
+ * copper ring of every hole shows, so there the strips are only outlined.
  */
 export const StaticLayer = memo(function StaticLayer({
   board,
@@ -61,7 +64,7 @@ export const StaticLayer = memo(function StaticLayer({
   const { cols, rows } = board;
   const strips = boardStrips(board);
   const kinds = padKinds(board);
-  const platedTop = board.type === 'tripad' && side === 'top';
+  const platedTop = PLATED_THROUGH.has(board.type) && side === 'top';
   const holes = [];
   const pads = [];
   for (let row = 0; row < rows; row++) {
@@ -73,7 +76,7 @@ export const StaticLayer = memo(function StaticLayer({
         const r = kind === 'large' ? LARGE_PAD_RADIUS : PAD_RADIUS;
         pads.push(<circle key={key} className="strip" cx={col} cy={row} r={r} />);
       } else if (platedTop) {
-        // Plated-through ring of a hole on a group of three.
+        // Plated-through ring of a hole on a strip.
         pads.push(<circle key={key} className="strip" cx={col} cy={row} r={PAD_RADIUS} />);
       }
       holes.push(<circle key={key} className="hole" cx={col} cy={row} r={HOLE_RADIUS} />);

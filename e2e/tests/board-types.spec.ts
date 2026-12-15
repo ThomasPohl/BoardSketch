@@ -36,8 +36,14 @@ test('the board type switches the copper pattern', async ({ page }) => {
   await type.selectOption('busboard');
   await expect(page.getByLabel('Columns', { exact: true })).toHaveValue('17');
   await expect(page.getByLabel('Rows', { exact: true })).toHaveValue('19');
-  await expect(board.locator('rect')).toHaveCount(2 * 5 + 17 * 5 + 2);
+  // It is plated through as well: from the component side the strips are only outlined,
+  // with a ring on each of their 311 holes next to the four large pads
+  await expect(board.locator('rect.strip-outline')).toHaveCount(2 * 5 + 17 * 5 + 2);
+  await expect(board.locator('circle')).toHaveCount(311 + 4);
+  await page.getByRole('button', { name: 'Copper side (mirrored)' }).click();
+  await expect(board.locator('rect.strip')).toHaveCount(2 * 5 + 17 * 5 + 2);
   await expect(board.locator('circle')).toHaveCount(4);
+  await page.getByRole('button', { name: 'Copper side (mirrored)' }).click();
 });
 
 test('solder blobs join adjacent holes, but not on a breadboard', async ({ page }) => {
