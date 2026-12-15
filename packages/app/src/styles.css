@@ -454,7 +454,7 @@ button.icon > svg.lucide {
   stroke: var(--strip);
   stroke-width: 0.03;
   stroke-dasharray: 0.06 0.14;
-  opacity: 0.2;
+  opacity: 0.5;
   rx: 0.4;
 }
 
