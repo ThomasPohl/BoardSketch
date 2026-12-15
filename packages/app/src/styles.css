@@ -452,9 +452,9 @@ button.icon > svg.lucide {
 .strip-outline {
   fill: none;
   stroke: var(--strip);
-  stroke-width: 0.05;
-  stroke-dasharray: 0.15 0.1;
-  opacity: 0.5;
+  stroke-width: 0.03;
+  stroke-dasharray: 0.06 0.14;
+  opacity: 0.2;
   rx: 0.4;
 }
 
