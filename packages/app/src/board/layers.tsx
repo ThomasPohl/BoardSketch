@@ -20,6 +20,7 @@ import {
   rotateOffset,
   rowLabel,
   type Side,
+  stripHoles,
   type Wire,
 } from '@board-sketch/core';
 import { memo } from 'react';
@@ -65,6 +66,8 @@ export const StaticLayer = memo(function StaticLayer({
   const strips = boardStrips(board);
   const kinds = padKinds(board);
   const platedTop = PLATED_THROUGH.has(board.type) && side === 'top';
+  // Holes on a strip; bare holes (e.g. next to the large pads of a bus board) get no ring.
+  const stripHoleKeys = new Set(platedTop ? strips.flatMap((s) => stripHoles(s).map(holeKey)) : []);
   const holes = [];
   const pads = [];
   for (let row = 0; row < rows; row++) {
@@ -75,7 +78,7 @@ export const StaticLayer = memo(function StaticLayer({
       if (kind !== 'none') {
         const r = kind === 'large' ? LARGE_PAD_RADIUS : PAD_RADIUS;
         pads.push(<circle key={key} className="strip" cx={col} cy={row} r={r} />);
-      } else if (platedTop) {
+      } else if (stripHoleKeys.has(key)) {
         // Plated-through ring of a hole on a strip.
         pads.push(<circle key={key} className="strip" cx={col} cy={row} r={PAD_RADIUS} />);
       }
