@@ -325,13 +325,21 @@ export const de = {
   reference: {
     import: 'KiCad-Netzliste importieren…',
     importHint: 'KiCad-Netzliste (.net) importieren und die Platine damit vergleichen',
+    capture: 'Schaltung als Referenz festhalten',
+    captureHint:
+      'Aktuelle Schaltung merken und anzeigen, ob die Platine noch dazu passt, z. B. beim Umrouten',
+    confirmReplace: 'Die bisherige Referenz durch die Schaltung auf der Platine ersetzen?',
+    capturedClean: '✓ Gleiche Schaltung wie am {{date}}',
+    capturedProblems_one: '{{count}} Änderung seit {{date}}',
+    capturedProblems_other: '{{count}} Änderungen seit {{date}}',
+    removeCaptured: 'Referenz entfernen',
     netlist: 'Netzliste',
     clean: 'Platine stimmt mit {{source}} überein',
     problems_one: '{{count}} Abweichung von {{source}}',
     problems_other: '{{count}} Abweichungen von {{source}}',
-    missing: '{{designator}} steht in der Netzliste, fehlt aber auf der Platine.',
-    extra: '{{designator}} ist auf der Platine, aber nicht in der Netzliste.',
-    value: '{{designator}}: Wert {{actual}}, laut Netzliste {{expected}}.',
+    missing: '{{designator}} steht in der Referenz, fehlt aber auf der Platine.',
+    extra: '{{designator}} ist auf der Platine, aber nicht in der Referenz.',
+    value: '{{designator}}: Wert {{actual}}, laut Referenz {{expected}}.',
     unknownPin: '{{designator}} hat keinen Pin {{pin}} (andere Pin-Nummerierung?).',
     short: 'Kurzschluss: Netze {{nets}} sind verbunden ({{pins}}).',
     open: 'Netz {{net}} ist nicht verbunden: {{groups}}.',
@@ -405,7 +413,7 @@ export const de = {
     splitHint:
       'Die Teile bekommen den Bezeichner plus einen Buchstaben (J1a, J1b …) und zählen ihre Pins wieder ab 1.',
     splitUnavailable:
-      'Nicht verfügbar, solange eine Netzliste geladen ist, ihre Bezeichner würden nicht mehr passen.',
+      'Nicht verfügbar, solange eine Referenz gesetzt ist, ihre Bezeichner würden nicht mehr passen.',
     fixedNote:
       'Als fixiert markierte Bauteile werden nie verschoben und bleiben auf denselben Löchern.',
     previewAlt: 'Vorschau der Platine',

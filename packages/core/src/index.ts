@@ -266,6 +266,7 @@ export {
   searchPlacements,
 } from './optimize/placement';
 export { type RouteOptions, type RouteResult, routeForPlacement } from './optimize/route';
+export { referenceFromBoard } from './reference/capture';
 export {
   type Airwire,
   compareWithReference,
