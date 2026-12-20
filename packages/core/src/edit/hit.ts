@@ -84,6 +84,26 @@ export function hitTest(doc: BoardDocument, p: Point): HitItem | null {
   return cut ? { kind: 'cut', id: cut.id } : null;
 }
 
+/** How close (grid units) to the hole of a wire end a press grabs that end. */
+const WIRE_END_RADIUS = 0.3;
+
+/**
+ * The end of a wire under a point (`from` or `to`), or `null` if the point is not near
+ * either end. On short wires the nearer end wins. Solder blobs have no grabbable ends.
+ */
+export function wireEndAt(doc: BoardDocument, wireId: string, p: Point): 'from' | 'to' | null {
+  const wire = doc.wires.find((w) => w.id === wireId);
+  if (!wire || wire.blob) {
+    return null;
+  }
+  const dFrom = Math.hypot(p.x - wire.from.col, p.y - wire.from.row);
+  const dTo = Math.hypot(p.x - wire.to.col, p.y - wire.to.row);
+  if (Math.min(dFrom, dTo) > WIRE_END_RADIUS) {
+    return null;
+  }
+  return dFrom <= dTo ? 'from' : 'to';
+}
+
 /**
  * Box around the selected items in grid units (half a hole of padding), e.g. to
  * show where a layout hint is. `null` if nothing selected exists.

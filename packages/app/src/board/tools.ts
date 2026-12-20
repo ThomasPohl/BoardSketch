@@ -22,6 +22,7 @@ import {
   libraryOf,
   mergeSelections,
   moveItems,
+  moveWireEnd,
   netAt,
   type Point,
   pasteItems,
@@ -34,6 +35,7 @@ import {
   toggleCut,
   toggleInSelection,
   type Wire,
+  wireEndAt,
 } from '@board-sketch/core';
 import type { DocumentStore } from '../store/documentStore';
 import type { Tool, UiState, UiStore } from '../store/uiStore';
@@ -71,6 +73,7 @@ export const EMPTY_OVERLAY: ToolOverlay = { band: null, wireStart: null };
 export type ToolDrag =
   | { readonly kind: 'move'; readonly start: GridPos; readonly moved: boolean }
   | { readonly kind: 'band'; readonly start: Point; readonly additive: boolean }
+  | { readonly kind: 'wire-end'; readonly wireId: string; readonly end: 'from' | 'to' }
   | { readonly kind: 'wire' };
 
 /** What the tools act on. */
@@ -160,6 +163,14 @@ export const selectTool: ToolHandler = {
       ctx.setOverlay({ ...ctx.getOverlay(), band: { a: point, b: point } });
       return { kind: 'band', start: point, additive };
     }
+    // Pressing on a wire end drags only that end; the other end stays in its hole.
+    const end =
+      !additive && hit.kind === 'wire' ? wireEndAt(store.history.present, hit.id, point) : null;
+    if (hit.kind === 'wire' && end) {
+      store.select(selectionOf(hit));
+      store.beginGesture();
+      return { kind: 'wire-end', wireId: hit.id, end };
+    }
     if (additive) {
       store.select(toggleInSelection(store.selection, hit));
     } else if (!isSelected(store.selection, hit)) {
@@ -175,6 +186,17 @@ export const selectTool: ToolHandler = {
   move(ctx, drag, { point }) {
     if (drag.kind === 'band') {
       ctx.setOverlay({ ...ctx.getOverlay(), band: { a: drag.start, b: point } });
+      return drag;
+    }
+    if (drag.kind === 'wire-end') {
+      const store = ctx.documents.getState();
+      const hole = holeAt(store.history.present.board, point);
+      if (hole) {
+        const { wireId, end } = drag;
+        // Applied to the state at gesture start: a hole the end cannot use (the other end)
+        // leaves it where it started.
+        store.updateGesture((doc) => moveWireEnd(doc, wireId, end, hole));
+      }
       return drag;
     }
     if (drag.kind !== 'move') {
@@ -193,7 +215,7 @@ export const selectTool: ToolHandler = {
 
   up(ctx, drag, { point }) {
     const store = ctx.documents.getState();
-    if (drag.kind === 'move') {
+    if (drag.kind === 'move' || drag.kind === 'wire-end') {
       store.endGesture();
       return;
     }
@@ -228,7 +250,7 @@ export const selectTool: ToolHandler = {
   },
 
   cancel(ctx, drag) {
-    if (drag?.kind === 'move') {
+    if (drag?.kind === 'move' || drag?.kind === 'wire-end') {
       ctx.documents.getState().cancelGesture();
     }
     ctx.setOverlay({ ...ctx.getOverlay(), band: null });

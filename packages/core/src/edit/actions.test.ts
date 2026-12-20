@@ -11,6 +11,7 @@ import {
   createComponent,
   EMPTY_SELECTION,
   moveItems,
+  moveWireEnd,
   nextDesignator,
   pruneSelection,
   refreshComponentPins,
@@ -134,6 +135,27 @@ describe('wires and cuts', () => {
     const doc = addWire(empty, { id: 'w', from: pos(1, 1), to: pos(1, 3), side: 'top' });
     expect(setWireSide(doc, ['w'], 'bottom').wires[0]?.side).toBe('bottom');
     expect(setWireSide(doc, ['w'], 'top')).toBe(doc);
+  });
+
+  it('moves one wire end and keeps the other', () => {
+    const doc = addWire(empty, { id: 'w', from: pos(1, 1), to: pos(1, 3), side: 'top' });
+    const to = moveWireEnd(doc, 'w', 'to', pos(4, 5));
+    expect(to.wires[0]).toMatchObject({ from: pos(1, 1), to: pos(4, 5), side: 'top' });
+    const from = moveWireEnd(doc, 'w', 'from', pos(0, 0));
+    expect(from.wires[0]).toMatchObject({ from: pos(0, 0), to: pos(1, 3) });
+  });
+
+  it('ignores wire end moves that would change nothing or break the wire', () => {
+    let doc = addWire(empty, { id: 'w', from: pos(1, 1), to: pos(1, 3), side: 'top' });
+    expect(moveWireEnd(doc, 'w', 'to', pos(1, 3))).toBe(doc);
+    expect(moveWireEnd(doc, 'w', 'to', pos(1, 1))).toBe(doc);
+    expect(moveWireEnd(doc, 'w', 'to', pos(25, 1))).toBe(doc);
+    expect(moveWireEnd(doc, 'unknown', 'to', pos(2, 2))).toBe(doc);
+    doc = {
+      ...doc,
+      wires: [{ id: 'b', from: pos(5, 5), to: pos(5, 6), side: 'bottom', blob: true }],
+    };
+    expect(moveWireEnd(doc, 'b', 'to', pos(5, 8))).toBe(doc);
   });
 
   it('rejects gaps at the strip end and cuts off the board', () => {
