@@ -221,6 +221,32 @@ export function addWire(doc: BoardDocument, wire: Wire): BoardDocument {
   return { ...doc, wires: [...doc.wires, wire] };
 }
 
+/**
+ * Moves one end of a wire to another hole; the other end stays where it is.
+ * Ignored for unknown wires, solder blobs (they always join two adjacent holes),
+ * a hole off the board, the hole the end is already on, and the hole of the other
+ * end (the wire would have no length).
+ */
+export function moveWireEnd(
+  doc: BoardDocument,
+  id: string,
+  end: 'from' | 'to',
+  to: GridPos,
+): BoardDocument {
+  const wire = doc.wires.find((w) => w.id === id);
+  if (!wire || wire.blob || !isOnBoard(doc.board, to)) {
+    return doc;
+  }
+  const other = end === 'from' ? wire.to : wire.from;
+  if (samePos(wire[end], to) || samePos(other, to)) {
+    return doc;
+  }
+  return {
+    ...doc,
+    wires: doc.wires.map((w) => (w === wire ? { ...w, [end]: { ...to } } : w)),
+  };
+}
+
 /** Whether a wire or solder blob runs between exactly these two holes (both orders). */
 function joinsHoles(w: Wire, a: GridPos, b: GridPos): boolean {
   return (samePos(w.from, a) && samePos(w.to, b)) || (samePos(w.from, b) && samePos(w.to, a));

@@ -153,6 +153,65 @@ describe('select tool', () => {
   });
 });
 
+describe('select tool – wire ends', () => {
+  const withWire = () =>
+    addWire(createEmptyDocument(board), {
+      id: 'w',
+      from: { col: 2, row: 2 },
+      to: { col: 6, row: 2 },
+      side: 'top',
+    });
+
+  it('dragging a wire end moves only that end, as one undo step', () => {
+    const t = setup(withWire());
+    t.drag(at(6.1, 2), at(7, 3), at(8, 5));
+    expect(t.doc().wires[0]).toMatchObject({ from: { col: 2, row: 2 }, to: { col: 8, row: 5 } });
+    expect(t.selection().wires).toEqual(['w']);
+    t.documents.getState().undo();
+    expect(t.doc().wires[0]).toMatchObject({ from: { col: 2, row: 2 }, to: { col: 6, row: 2 } });
+    expect(canUndo(t.documents.getState().history)).toBe(false);
+  });
+
+  it('dragging the start end keeps the other end', () => {
+    const t = setup(withWire());
+    t.drag(at(2, 2), at(2, 7));
+    expect(t.doc().wires[0]).toMatchObject({ from: { col: 2, row: 7 }, to: { col: 6, row: 2 } });
+  });
+
+  it('dragging the middle of a wire still moves the whole wire', () => {
+    const t = setup(withWire());
+    t.drag(at(4, 2), at(4, 4));
+    expect(t.doc().wires[0]).toMatchObject({ from: { col: 2, row: 4 }, to: { col: 6, row: 4 } });
+  });
+
+  it('an end dragged onto the other end or off the board stays at the last valid hole', () => {
+    const t = setup(withWire());
+    t.gestures.down(at(6, 2));
+    t.gestures.move(at(2, 2));
+    expect(t.doc().wires[0]?.to).toEqual({ col: 6, row: 2 });
+    t.gestures.move(at(4, 3));
+    t.gestures.move(at(40, 3));
+    expect(t.doc().wires[0]?.to).toEqual({ col: 4, row: 3 });
+    t.gestures.up(at(40, 3));
+  });
+
+  it('Escape while dragging a wire end restores the wire without a history entry', () => {
+    const t = setup(withWire());
+    t.gestures.down(at(6, 2));
+    t.gestures.move(at(9, 9));
+    t.gestures.cancel();
+    expect(t.doc().wires[0]?.to).toEqual({ col: 6, row: 2 });
+    expect(canUndo(t.documents.getState().history)).toBe(false);
+  });
+
+  it('a click on a wire end selects the wire without changing it', () => {
+    const t = setup(withWire());
+    t.drag(at(6, 2));
+    expect(t.selection().wires).toEqual(['w']);
+    expect(canUndo(t.documents.getState().history)).toBe(false);
+  });
+});
+
 describe('place tool', () => {
   it('places the chosen footprint at the snapped position', () => {
     const t = setup();

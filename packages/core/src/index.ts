@@ -35,6 +35,7 @@ export {
   isSelectionEmpty,
   joinedByStrip,
   moveItems,
+  moveWireEnd,
   type NewComponent,
   pruneSelection,
   refreshComponentPins,
@@ -86,6 +87,7 @@ export {
   selectionOf,
   snap,
   toggleInSelection,
+  wireEndAt,
 } from './edit/hit';
 export {
   insertLine,

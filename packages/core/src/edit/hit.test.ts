@@ -11,6 +11,7 @@ import {
   selectAll,
   snap,
   toggleInSelection,
+  wireEndAt,
 } from './hit';
 
 const board = {
@@ -50,6 +51,30 @@ describe('hitTest', () => {
   it('prefers top wires over components over bottom wires', () => {
     const stacked = addWire(doc, { id: 'over', from: pos(1, 3), to: pos(3, 3), side: 'top' });
     expect(hitTest(stacked, { x: 2, y: 3 })).toEqual({ kind: 'wire', id: 'over' });
+  });
+});
+
+describe('wireEndAt', () => {
+  it('finds the end of a wire near its hole', () => {
+    expect(wireEndAt(doc, 'top', { x: 5.1, y: 1.1 })).toBe('from');
+    expect(wireEndAt(doc, 'top', { x: 5, y: 6.2 })).toBe('to');
+    expect(wireEndAt(doc, 'top', { x: 5, y: 3.5 })).toBeNull();
+    expect(wireEndAt(doc, 'unknown', { x: 5, y: 1 })).toBeNull();
+  });
+
+  it('picks the nearer end on a short wire', () => {
+    const short = addWire(doc, { id: 's', from: pos(0, 0), to: pos(1, 0), side: 'top' });
+    expect(wireEndAt(short, 's', { x: 0.25, y: 0 })).toBe('from');
+    expect(wireEndAt(short, 's', { x: 0.75, y: 0 })).toBe('to');
+    expect(wireEndAt(short, 's', { x: 0.5, y: 0 })).toBeNull();
+  });
+
+  it('ignores solder blobs', () => {
+    const withBlob: BoardDocument = {
+      ...doc,
+      wires: [{ id: 'b', from: pos(0, 0), to: pos(0, 1), side: 'bottom', blob: true }],
+    };
+    expect(wireEndAt(withBlob, 'b', { x: 0, y: 0 })).toBeNull();
   });
 });
 
