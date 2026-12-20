@@ -1683,6 +1683,29 @@ button.icon > svg.lucide {
   color: var(--conflict);
 }
 
+.reference-check summary.ok {
+  color: var(--change-better);
+  font-weight: 600;
+  animation: reference-ok 0.6s ease-out;
+}
+
+.reference-check summary.changed {
+  color: var(--muted);
+}
+
+/* Short flash when the board matches its reference again. */
+@keyframes reference-ok {
+  from {
+    background: color-mix(in srgb, var(--change-better) 30%, transparent);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reference-check summary.ok {
+    animation: none;
+  }
+}
+
 .reference-check ul {
   margin: 0.25rem 0;
   padding-left: 1.25rem;

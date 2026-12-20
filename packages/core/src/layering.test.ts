@@ -12,7 +12,8 @@ const ALLOWED: Readonly<Record<string, readonly string[]>> = {
   file: ['model'],
   edit: ['model', 'library', 'derive', 'file'],
   check: ['model', 'library', 'derive'],
-  reference: ['model', 'library', 'derive'],
+  // The reference captured from the board takes its net names from the schematic netlist.
+  reference: ['model', 'library', 'derive', 'schematic'],
   schematic: ['model', 'library', 'derive'],
   bom: ['model', 'library'],
   assembly: ['model', 'library', 'derive'],

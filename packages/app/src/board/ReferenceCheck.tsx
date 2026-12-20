@@ -4,12 +4,13 @@ import {
   type PinRef,
   parseKicadNetlist,
   type ReferenceCheck,
+  referenceFromBoard,
   setReference,
 } from '@board-sketch/core';
 import { useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { fileStore } from '../file/fileStore';
-import { useReferenceCheck } from '../store/derived';
+import { derivedOf, useReferenceCheck } from '../store/derived';
 import { documentStore, useDocument } from '../store/documentStore';
 
 /** Reads a KiCad netlist file and stores it in the document (one undo step). */
@@ -29,6 +30,21 @@ async function importNetlist(file: File) {
   }
   documentStore.getState().apply((d) => setReference(d, result.netlist));
   setNotice({ kind: 'netlist-imported', name: file.name });
+}
+
+/**
+ * Keeps the current circuit as the reference (one undo step), to rework the
+ * routing of a finished board and see whether it is still the same circuit.
+ * Asks before replacing an existing reference.
+ */
+export function captureReference(confirmReplace: () => boolean) {
+  const store = documentStore.getState();
+  const doc = store.history.present;
+  if (doc.reference && !confirmReplace()) {
+    return;
+  }
+  const reference = referenceFromBoard(doc, derivedOf(doc), new Date().toISOString());
+  store.apply((d) => setReference(d, reference));
 }
 
 /**
@@ -117,22 +133,37 @@ function findings(
   ];
 }
 
-/** Result of the check against the imported netlist; a click selects the parts involved. */
+/** Result of the check against the reference; a click selects the parts involved. */
 export function ReferenceCheckPanel() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const doc = useDocument();
   const check = useReferenceCheck();
   if (!check || !doc.reference) {
     return null;
   }
   const list = findings(check, doc, t);
+  const clean = isCheckClean(check);
+  const { capturedAt } = doc.reference;
+  // A captured reference is the board's own circuit: while reworking it, differences
+  // are expected along the way, so they are shown neutrally and the panel stays closed.
+  const date = capturedAt
+    ? new Intl.DateTimeFormat(i18n.language, { dateStyle: 'medium', timeStyle: 'short' }).format(
+        new Date(capturedAt),
+      )
+    : '';
   const source = doc.reference.source ?? t('reference.netlist');
+  const summary = capturedAt
+    ? clean
+      ? t('reference.capturedClean', { date })
+      : t('reference.capturedProblems', { count: list.length, date })
+    : clean
+      ? t('reference.clean', { source })
+      : t('reference.problems', { count: list.length, source });
+  const tone = clean ? 'ok' : capturedAt ? 'changed' : 'problem';
   return (
-    <details className="reference-check" open={!isCheckClean(check)}>
-      <summary className={isCheckClean(check) ? 'ok' : 'problem'}>
-        {isCheckClean(check)
-          ? t('reference.clean', { source })
-          : t('reference.problems', { count: list.length, source })}
+    <details className="reference-check" {...(capturedAt ? {} : { open: !clean })}>
+      <summary className={tone} data-testid="reference-summary">
+        {summary}
       </summary>
       <ul>
         {list.map((f) => (
@@ -152,7 +183,7 @@ export function ReferenceCheckPanel() {
         type="button"
         onClick={() => documentStore.getState().apply((d) => setReference(d, undefined))}
       >
-        {t('reference.remove')}
+        {t(capturedAt ? 'reference.removeCaptured' : 'reference.remove')}
       </button>
     </details>
   );

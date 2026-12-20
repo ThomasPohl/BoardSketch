@@ -9,7 +9,8 @@ import type { ReferenceNetlist, ReferenceNode } from '../model/reference';
 /*
  * Design rule check against a reference netlist: are the parts of the
  * schematic on the board, and are their pins connected as in the schematic?
- * Components are matched by designator.
+ * Components are matched by board id (references captured from the board),
+ * else by designator.
  */
 
 export interface PinRef {
@@ -117,14 +118,15 @@ export function compareWithReference(
   model: DerivedModel,
   reference: ReferenceNetlist,
 ): ReferenceCheck {
-  const byDesignator = new Map(doc.components.map((c) => [c.designator, c]));
   const refDesignators = new Set([
     ...reference.components.map((c) => c.ref),
     ...reference.nets.flatMap((n) => n.nodes.map((x) => x.ref)),
   ]);
+  const byDesignator = matchComponents(doc, reference, refDesignators);
+  const matched = new Set([...byDesignator.values()].map((c) => c.id));
 
   const missing = [...refDesignators].filter((d) => !byDesignator.has(d)).sort(compareText);
-  const extra = doc.components.filter((c) => !refDesignators.has(c.designator)).map((c) => c.id);
+  const extra = doc.components.filter((c) => !matched.has(c.id)).map((c) => c.id);
 
   const valueMismatches: ValueMismatch[] = [];
   for (const rc of reference.components) {
@@ -207,6 +209,35 @@ export function compareWithReference(
   }
 
   return { missing, extra, valueMismatches, unknownPins, shorts, opens, airwires };
+}
+
+/**
+ * Board component for every designator of the reference: by id first (a
+ * reference captured from the board survives renaming), then by designator
+ * among the components not matched yet.
+ */
+function matchComponents(
+  doc: BoardDocument,
+  reference: ReferenceNetlist,
+  designators: ReadonlySet<string>,
+): Map<string, ComponentInstance> {
+  const byId = new Map(doc.components.map((c) => [c.id, c]));
+  const result = new Map<string, ComponentInstance>();
+  const used = new Set<string>();
+  for (const rc of reference.components) {
+    const c = rc.id === undefined ? undefined : byId.get(rc.id);
+    if (c && !used.has(c.id) && !result.has(rc.ref)) {
+      result.set(rc.ref, c);
+      used.add(c.id);
+    }
+  }
+  for (const c of doc.components) {
+    if (!used.has(c.id) && designators.has(c.designator) && !result.has(c.designator)) {
+      result.set(c.designator, c);
+      used.add(c.id);
+    }
+  }
+  return result;
 }
 
 const dist2 = (a: GridPos, b: GridPos) => (a.col - b.col) ** 2 + (a.row - b.row) ** 2;

@@ -323,13 +323,21 @@ export const en = {
   reference: {
     import: 'Import KiCad netlist…',
     importHint: 'Import a KiCad netlist (.net) and check the board against it',
+    capture: 'Keep circuit as reference',
+    captureHint:
+      'Remember the current circuit and show whether the board still matches it, e.g. while rerouting',
+    confirmReplace: 'Replace the current reference with the circuit on the board?',
+    capturedClean: '✓ Same circuit as on {{date}}',
+    capturedProblems_one: '{{count}} change since {{date}}',
+    capturedProblems_other: '{{count}} changes since {{date}}',
+    removeCaptured: 'Remove reference',
     netlist: 'netlist',
     clean: 'Board matches {{source}}',
     problems_one: '{{count}} difference from {{source}}',
     problems_other: '{{count}} differences from {{source}}',
-    missing: '{{designator}} is in the netlist but not on the board.',
-    extra: '{{designator}} is on the board but not in the netlist.',
-    value: '{{designator}}: value {{actual}}, netlist says {{expected}}.',
+    missing: '{{designator}} is in the reference but not on the board.',
+    extra: '{{designator}} is on the board but not in the reference.',
+    value: '{{designator}}: value {{actual}}, reference says {{expected}}.',
     unknownPin: '{{designator}} has no pin {{pin}} (different pin numbering?).',
     short: 'Short: nets {{nets}} are connected ({{pins}}).',
     open: 'Net {{net}} is not connected: {{groups}}.',
@@ -399,7 +407,7 @@ export const en = {
     splitHint:
       'The pieces get the designator plus a letter (J1a, J1b …) and number their pins from 1 again.',
     splitUnavailable:
-      'Not available while a netlist is loaded, its designators would no longer match.',
+      'Not available while a reference is set, its designators would no longer match.',
     fixedNote: 'Parts marked as fixed are never moved, and stay on the same holes.',
     previewAlt: 'Preview of the board',
     variantSplit_one: ', {{count}} connector broken apart',

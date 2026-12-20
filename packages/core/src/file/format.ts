@@ -419,6 +419,7 @@ function referenceNetlist(v: unknown): ReferenceNetlist {
     const r = obj(c, p);
     return {
       ref: str(r.ref, `${p}.ref`),
+      ...opt('id', optStr(r.id, `${p}.id`)),
       ...opt('value', optStr(r.value, `${p}.value`)),
       ...opt('footprint', optStr(r.footprint, `${p}.footprint`)),
     };
@@ -440,7 +441,12 @@ function referenceNetlist(v: unknown): ReferenceNetlist {
       }),
     };
   });
-  return { ...opt('source', optStr(o.source, `${path}.source`)), components, nets };
+  return {
+    ...opt('source', optStr(o.source, `${path}.source`)),
+    ...opt('capturedAt', optStr(o.capturedAt, `${path}.capturedAt`)),
+    components,
+    nets,
+  };
 }
 
 /** Validates a document and rebuilds it with known fields only. */

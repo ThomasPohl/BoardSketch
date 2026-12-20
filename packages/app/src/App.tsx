@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { AssemblyPanel } from './board/AssemblyPanel';
 import { BoardView } from './board/BoardView';
 import { LayoutHints } from './board/LayoutHints';
-import { ReferenceCheckPanel, useNetlistImport } from './board/ReferenceCheck';
+import { captureReference, ReferenceCheckPanel, useNetlistImport } from './board/ReferenceCheck';
 import { FileName } from './components/FileName';
 import { MainViewSwitch } from './components/MainViewSwitch';
 import { Menu, type MenuItem } from './components/Menu';
@@ -86,6 +86,12 @@ export function App() {
       title: t('reference.importHint'),
       onSelect: netlist.open,
       separated: true,
+    },
+    {
+      id: 'captureReference',
+      label: t('reference.capture'),
+      title: t('reference.captureHint'),
+      onSelect: () => captureReference(() => window.confirm(t('reference.confirmReplace'))),
     },
   ];
 
