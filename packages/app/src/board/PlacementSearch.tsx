@@ -8,13 +8,14 @@ import {
   layoutMetrics,
   type PlacementVariant,
 } from '@board-sketch/core';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { fitView } from '../commands/zoom';
 import { documentStore, useDocument, useDocumentStore } from '../store/documentStore';
 import { boardSvg } from './exportImage';
 import { LayoutChanges } from './LayoutChanges';
 import { type PlacementRun, runPlacementSearch } from './placementSearch';
+import { previewColumn, previewTop } from './previewPosition';
 
 const EFFORTS = { quick: 400, normal: 1000, thorough: 2500 } as const;
 type Effort = keyof typeof EFFORTS;
@@ -34,8 +35,9 @@ type State =
 interface Preview {
   readonly index: number;
   readonly left: number;
-  readonly top: number;
   readonly width: number;
+  /** Top of the row that was pointed at; the preview is moved up from there if needed. */
+  readonly rowTop: number;
 }
 
 /** What a variant can be the best of among all variants found. */
@@ -81,6 +83,7 @@ export function PlacementSearch({ onApplied }: { onApplied: () => void }) {
   const [keepSelected, setKeepSelected] = useState(true);
   const [state, setState] = useState<State>({ status: 'idle' });
   const [preview, setPreview] = useState<Preview | null>(null);
+  const previewBox = useRef<HTMLDivElement>(null);
   const run = useRef<PlacementRun | null>(null);
   /** The document the variants belong to. */
   const searched = useRef(doc);
@@ -135,15 +138,31 @@ export function PlacementSearch({ onApplied }: { onApplied: () => void }) {
   /** Shows the preview of a variant next to the dialog, beside the row that was pointed at. */
   const showPreview = (index: number, row: HTMLElement) => {
     const rect = row.getBoundingClientRect();
-    const dialog = row.closest('dialog')?.getBoundingClientRect();
-    const width = Math.min(PREVIEW_WIDTH, window.innerWidth - 16);
-    let left = (dialog?.right ?? rect.right) + 12;
-    if (left + width > window.innerWidth - 8) {
-      left = Math.max(8, (dialog?.left ?? rect.left) - 12 - width);
-    }
-    const top = Math.max(8, Math.min(rect.top - 20, window.innerHeight - width - 16));
-    setPreview({ index, left, top, width });
+    const dialog = row.closest('dialog')?.getBoundingClientRect() ?? rect;
+    const { left, width } = previewColumn(dialog, PREVIEW_WIDTH, window.innerWidth);
+    setPreview({ index, left, width, rowTop: rect.top });
   };
+
+  // The height of the preview is only known once it is drawn, and it changes when the images
+  // have loaded: keep moving it up so that it never reaches below the window.
+  useLayoutEffect(() => {
+    const box = previewBox.current;
+    if (!box || !preview) {
+      return;
+    }
+    const { rowTop } = preview;
+    const place = () => {
+      box.style.top = `${previewTop(rowTop, box.offsetHeight, window.innerHeight)}px`;
+    };
+    place();
+    const observer = new ResizeObserver(place);
+    observer.observe(box);
+    window.addEventListener('resize', place);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('resize', place);
+    };
+  }, [preview]);
 
   const variants = state.status === 'done' ? state.variants : [];
   const shown = preview ? variants[preview.index] : undefined;
@@ -276,8 +295,9 @@ export function PlacementSearch({ onApplied }: { onApplied: () => void }) {
       )}
       {preview && url && (
         <div
+          ref={previewBox}
           className="variant-preview"
-          style={{ left: preview.left, top: preview.top, width: preview.width }}
+          style={{ left: preview.left, top: preview.rowTop, width: preview.width }}
         >
           {currentUrl && shown && (
             <figure>
