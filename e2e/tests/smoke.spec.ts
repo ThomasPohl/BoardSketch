@@ -68,3 +68,35 @@ test('the output menu offers the exports of the current view', async ({ page }) 
   await expect(page.getByRole('button', { name: 'SVG image' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Shopping list' })).toBeVisible();
 });
+
+test('variant previews of the optimize dialog stay inside the window', async ({ page }) => {
+  // A short window: the preview with two stacked boards is taller than it is wide.
+  await page.setViewportSize({ width: 1280, height: 640 });
+  await fileMenu(page, 'Open example');
+  await page.getByRole('button', { name: 'Optimize…' }).click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByRole('button', { name: 'Search placements' }).click();
+  const variants = dialog.locator('button.placement-variant');
+  await expect(variants.first()).toBeVisible({ timeout: 60_000 });
+
+  // The lowest variant in the list is where the preview used to reach below the window.
+  const last = variants.last();
+  await last.scrollIntoViewIfNeeded();
+  await last.hover();
+  const preview = page.locator('.variant-preview');
+  await expect(preview).toBeVisible();
+  // Wait until both boards are drawn, so the preview has its final height.
+  await expect
+    .poll(() =>
+      preview
+        .locator('img')
+        .evaluateAll((imgs) => imgs.every((img) => (img as HTMLImageElement).complete)),
+    )
+    .toBe(true);
+  await expect
+    .poll(async () => {
+      const box = await preview.boundingBox();
+      return box !== null && box.y >= 0 && box.y + box.height <= 640;
+    })
+    .toBe(true);
+});
