@@ -14,9 +14,9 @@
   },
   "dependencies": {
     "@board-sketch/core": "workspace:*",
-    "i18next": "^27.2.11",
+    "i18next": "^27.2.13",
     "i18next-browser-languagedetector": "^8.2.0",
-    "lucide-react": "^1.89.0",
+    "lucide-react": "^1.94.0",
     "react": "^19.1.1",
     "react-dom": "^19.1.1",
     "react-i18next": "^18.0.3",
